@@ -17,6 +17,7 @@ final class BlockFieldCatalog
     private const DEFINITIONS = [
         'texte' => [
             'creatable' => true,
+            'design' => ['align'],
             'defaults' => ['title' => '', 'content' => ''],
             'fields' => [
                 ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],

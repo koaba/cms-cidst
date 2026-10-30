@@ -177,6 +177,19 @@
                                     <p x-show="fieldError(field.key)" class="text-xs font-medium text-red-600" x-text="fieldError(field.key)"></p>
                                 </div>
                             </template>
+                                                        <template x-if="designOptions.includes('align')">
+                                <div class="space-y-1 border-t border-cidst-border pt-4">
+                                    <label class="block text-sm font-medium text-cidst-ink" for="design-align">Alignement du texte</label>
+                                    <select id="design-align" x-model="current.data.design.align"
+                                            class="w-full rounded-lg border-cidst-border text-sm focus:border-cidst-red focus:ring-cidst-red">
+                                        <option value="">Par défaut</option>
+                                        <option value="left">Gauche</option>
+                                        <option value="center">Centre</option>
+                                        <option value="right">Droite</option>
+                                    </select>
+                                    <p x-show="fieldError('design.align')" class="text-xs font-medium text-red-600" x-text="fieldError('design.align')"></p>
+                                </div>
+                            </template>
                         </div>
                     </template>
                 </aside>

@@ -7,6 +7,12 @@ const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.conte
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 /** Blocs verrouilles : id et type seulement. Nouveaux blocs : sans id. */
+/** Retire data.design s'il ne contient aucune valeur choisie. */
+function cleanData(data) {
+    const design = Object.fromEntries(Object.entries(data.design ?? {}).filter(([, value]) => value !== '' && value != null));
+    const { design: _ignored, ...rest } = data;
+    return Object.keys(design).length ? { ...rest, design } : rest;
+}
 export function buildPayload(blocks) {
     return blocks.map((block) => (block.locked
         ? { id: block.id, type: block.type }
@@ -78,9 +84,7 @@ export function pageBuilder() {
                 childrenCount: raw.childrenCount ?? 0,
                 media: raw.media ?? null,
                 mediaId: null,
-                data: raw.locked ? {} : { ...clone(this.types[raw.type]?.defaults ?? {}), ...(raw.data ?? {}) },
-            };
-        },
+                               data: raw.locked ? {} : this.withDesign(raw.type, { ...clone(this.types[raw.type]?.defaults ?? {}), ...(raw.data ?? {}) }),
 
         get palette() {
             return Object.entries(this.types)
@@ -117,7 +121,15 @@ export function pageBuilder() {
                 default: return '';
             }
         },
+        /** Garantit un objet design pour les types qui en declarent, afin de lier les champs. */
+        withDesign(type, data) {
+            if (this.types[type]?.design) data.design = { ...(data.design ?? {}) };
+            return data;
+        },
 
+        get designOptions() {
+            return this.current && !this.current.locked ? (this.types[this.current.type]?.design ?? []) : [];
+        },
         select(uid) { this.selectedUid = uid; },
 
         pickImage() {
@@ -177,7 +189,7 @@ export function pageBuilder() {
                 childrenCount: 0,
                 media: null,
                 mediaId: null,
-                data: clone(definition.defaults),
+                data: this.withDesign(type, clone(definition.defaults)),
             };
 
             this.blocks.splice(at ?? this.insertionIndex(), 0, block);
