@@ -54,6 +54,23 @@ it('ne supprime que les orphelins quand les deux cas coexistent', function () {
         ->and(Media::find($orphan->id))->toBeNull();
 });
 
+it('conserve un media utilise sans pivot', function (Closure $lier) {
+    $media = pmMedia('couverture.jpg');
+    $article = Article::factory()->create();
+    $lier($article, $media);
+
+    $this->artisan('media:prune')
+        ->expectsOutput('Aucun média orphelin à supprimer.')
+        ->assertExitCode(0);
+
+    expect(Media::find($media->id))->not->toBeNull();
+    Storage::disk('public')->assertExists('media/couverture.jpg');
+})->with([
+    'couverture (cover_media_id)' => [fn (Article $article, Media $media) => $article->coverMedia()->associate($media)->save()],
+    'colonne articles.image' => [fn (Article $article, Media $media) => $article->forceFill(['image' => $media->path])->save()],
+    'image Open Graph' => [fn (Article $article, Media $media) => $article->seo()->create(['og_image' => $media->path])],
+]);
+
 it('ne fait rien sur une mediatheque vide', function () {
     $this->artisan('media:prune')
         ->expectsOutput('Aucun média orphelin à supprimer.')
