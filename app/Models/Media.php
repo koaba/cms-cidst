@@ -102,6 +102,19 @@ class Media extends Model
         return Storage::disk('public')->url($this->thumbnail_path ?? $this->path);
     }
 
+    /** Image a montrer dans une grille ; null quand le media n'a rien d'affichable (PDF ou video sans miniature). */
+    public function getPreviewUrlAttribute(): ?string
+    {
+        if ($this->type === 'video' && $this->source_type === 'external') {
+            return $this->youtube_thumbnail;
+        }
+
+        $path = $this->thumbnail_path
+            ?? (str_starts_with((string) $this->mime_type, 'image/') ? $this->path : null);
+
+        return $path ? Storage::disk('public')->url($path) : null;
+    }
+
     public function getEmbedUrlAttribute(): ?string
     {
         if ($this->type !== 'video' || $this->source_type !== 'external') {
