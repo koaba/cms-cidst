@@ -27,7 +27,7 @@
             @endforeach
         </div>
     @endif
-    <div class="prose">{{ $article->content }}</div>
+    <div class="prose">{!! nl2br(e($article->content)) !!}</div>
     @php
         // media() mélange images et PDF depuis l'ajout des documents joints : on sépare ici pour l'affichage.
         $galleryImages = $article->media->filter(fn ($m) => str_starts_with($m->mime_type, 'image/'));
