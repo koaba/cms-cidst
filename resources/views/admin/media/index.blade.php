@@ -22,7 +22,13 @@
         <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             @foreach ($media as $item)
                 <div class="border rounded overflow-hidden bg-cidst-surface">
-                    <img src="{{ asset('storage/' . $item->path) }}" alt="{{ $item->original_name }}" class="w-full h-32 object-cover">
+                    @if ($item->preview_url)
+                        <img src="{{ $item->preview_url }}" alt="{{ $item->original_name }}" loading="lazy" class="w-full h-32 object-cover">
+                    @else
+                        <div data-media-placeholder class="w-full h-32 flex items-center justify-center bg-base-200 text-base-content/60 text-sm font-medium">
+                            {{ $item->type === 'video' ? 'Vidéo' : ($item->mime_type === 'application/pdf' ? 'PDF' : 'Fichier') }}
+                        </div>
+                    @endif
                     <div class="p-2">
                         <p class="text-sm font-medium truncate" title="{{ $item->original_name }}">
                             {{ $item->original_name }}
