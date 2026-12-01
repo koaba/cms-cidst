@@ -2,9 +2,11 @@
 if [ ! -t 0 ]; then
     HAS_REF=0
     NOTHING_TO_CHECK=1
+    PUSH_MASTER=0
     while read -r local_ref local_sha remote_ref remote_sha; do
         HAS_REF=1
         case "$remote_ref" in
+            refs/heads/master) PUSH_MASTER=1; NOTHING_TO_CHECK=0 ;;
             refs/tags/*) ;;
             *)
                 case "$local_sha" in
@@ -46,6 +48,13 @@ if ! npm run test:js --silent; then
     exit 1
 fi
 
+# Branche de travail : la CI rejoue toute la suite. Elle reste obligatoire pour master.
+if [ "${PUSH_MASTER:-1}" -eq 0 ]; then
+    echo "Pest complet ignore hors master : verifier la CI avant de fusionner."
+    exit 0
+fi
+
+echo "Pest (suite complete, plusieurs minutes)..."
 if ! php vendor/bin/pest --parallel --compact; then
     echo ""
     echo "Push bloque : des tests echouent. Corrige-les avant de pousser."
