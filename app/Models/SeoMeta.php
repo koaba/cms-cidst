@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class SeoMeta extends Model
 {
@@ -19,7 +20,7 @@ class SeoMeta extends Model
         return ['no_index' => 'boolean'];
     }
 
-    public function seoable()
+    public function seoable(): MorphTo
     {
         return $this->morphTo();
     }
