@@ -7,12 +7,6 @@ parameters:
 			path: app/Console/Commands/MigrateVideosToMedia.php
 
 		-
-			message: '#^Relation ''mediables'' is not found in App\\Models\\Media model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Console/Commands/PruneUnusedMedia.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
 			identifier: property.notFound
 			count: 1
@@ -273,7 +267,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Media\:\:\$mediables\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Models/Media.php
 
 		-
@@ -349,12 +343,6 @@ parameters:
 			path: app/Services/MediaOverviewService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Media\:\:\$mediables_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/MediaOverviewService.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Media\:\:\$total\.$#'
 			identifier: property.notFound
 			count: 1
@@ -364,12 +352,6 @@ parameters:
 			message: '#^Relation ''media'' is not found in App\\Models\\PageBlock model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
-			path: app/Services/MediaOverviewService.php
-
-		-
-			message: '#^Relation ''mediables'' is not found in App\\Models\\Media model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
 			path: app/Services/MediaOverviewService.php
 
 		-
