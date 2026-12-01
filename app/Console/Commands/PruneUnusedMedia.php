@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\Media;
-use App\Services\MediaOverviewService;
 use Illuminate\Console\Command;
 
 class PruneUnusedMedia extends Command
@@ -12,11 +11,9 @@ class PruneUnusedMedia extends Command
 
     protected $description = 'Supprime les médias de la médiathèque qui ne sont utilisés par aucun contenu';
 
-    public function handle(MediaOverviewService $overview)
+    public function handle()
     {
-        // isInUse() est la regle unique : une couverture ou une image Open Graph n'a pas de pivot.
-        $unused = Media::doesntHave('mediables')->get()
-            ->reject(fn (Media $media) => $overview->isInUse($media));
+        $unused = Media::query()->unused()->get();
 
         if ($unused->isEmpty()) {
             $this->info('Aucun média orphelin à supprimer.');
