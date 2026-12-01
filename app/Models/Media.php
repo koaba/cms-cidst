@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Jobs\ProcessMediaImage;
 use App\Support\VideoEmbed;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,27 +35,26 @@ class Media extends Model
 
     public function usages(): array
     {
-        if ($this->preloadedUsages !== null) {
-            return $this->preloadedUsages;
+        if ($this->preloadedUsages === null) {
+            self::preloadUsages([$this]);
         }
 
-        return $this->mediables
-            ->map(function ($pivot) {
-                $model = class_exists($pivot->mediable_type)
-                    ? $pivot->mediable_type::find($pivot->mediable_id)
-                    : null;
+        return $this->preloadedUsages;
+    }
 
-                return self::usageOf($pivot->mediable_type, $model);
-            })
-            ->filter()
-            ->values()
-            ->all();
+    /** Media sans aucun usage : ni pivot, ni couverture, ni articles.image, ni image Open Graph. */
+    public function scopeUnused(Builder $query): void
+    {
+        $query->doesntHave('mediables')
+            ->whereNotIn('id', Article::query()->whereNotNull('cover_media_id')->select('cover_media_id'))
+            ->where(fn (Builder $q) => $q->whereNull('path')->orWhere(fn (Builder $q) => $q
+                ->whereNotIn('path', Article::query()->whereNotNull('image')->select('image'))
+                ->whereNotIn('path', SeoMeta::query()->whereNotNull('og_image')->select('og_image'))));
     }
 
     /**
-     * Calcule les usages de toute une collection en une requete par type de
-     * contenu lie (au lieu d'un find() par pivot). usages() renvoie ensuite
-     * le resultat precharge.
+     * Calcule les usages de toute une collection avec un nombre de requetes
+     * independant du nombre de medias. usages() renvoie ensuite le resultat.
      *
      * @param  iterable<Media>  $media
      */
@@ -76,21 +76,36 @@ class Media extends Model
                 ->keyBy(fn (Model $model) => $model->getKey());
         }
 
+        // Usages sans pivot : couverture et ancienne colonne image des articles, image Open Graph.
+        $paths = $media->pluck('path')->filter()->all();
+        $articles = Article::query()->whereIn('cover_media_id', $media->modelKeys())->orWhereIn('image', $paths)->get();
+        $metas = SeoMeta::query()->with('seoable')->whereIn('og_image', $paths)->get();
+
         foreach ($media as $item) {
-            $item->preloadedUsages = $item->mediables
-                ->map(fn ($pivot) => self::usageOf($pivot->mediable_type, $models[$pivot->mediable_type][$pivot->mediable_id] ?? null))
+            $direct = $articles->filter(fn (Article $article) => (int) $article->cover_media_id === $item->id
+                || ($item->path && $article->image === $item->path));
+            $shared = $item->path
+                ? $metas->where('og_image', $item->path)->map(fn (SeoMeta $meta) => $meta->seoable)
+                : [];
+
+            $item->preloadedUsages = collect($item->mediables)
+                ->map(fn ($pivot) => $models[$pivot->mediable_type][$pivot->mediable_id] ?? null)
+                ->concat($direct)
+                ->concat($shared)
                 ->filter()
+                ->unique(fn (Model $model) => $model::class.':'.$model->getKey())
+                ->map(fn (Model $model) => self::usageOf($model))
                 ->values()
                 ->all();
         }
     }
 
-    private static function usageOf(string $type, ?Model $model): ?array
+    private static function usageOf(Model $model): array
     {
-        return $model ? [
-            'type' => class_basename($type),
+        return [
+            'type' => class_basename($model),
             'title' => $model->title ?? $model->name ?? $model->label ?? '(sans titre)',
-        ] : null;
+        ];
     }
 
     public function getThumbnailUrlAttribute(): string
