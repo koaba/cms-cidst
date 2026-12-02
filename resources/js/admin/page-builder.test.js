@@ -214,3 +214,87 @@ test('une valeur d apparence vide retire la cle, et design disparait quand il es
     assert.equal('design' in data, false);
     assert.deepEqual(applyDesign({}, 'align', 'left'), { design: { align: 'left' } });
 });
+// ------------------------------------------------------------ galerie
+
+const gallery = (items = []) => ({ uid: 'b9', id: 9, type: 'galerie', locked: false, data: { layout: 'grid' }, mediaId: null, mediaItems: items });
+
+test('envoie la liste ordonnee des images d une galerie, alt et legende vides en null', () => {
+    const [item] = buildPayload([gallery([{ id: 3, url: '/x.jpg', name: 'x', alt: '', caption: 'Vue' }, { id: 4, alt: 'B', caption: '' }])]);
+
+    assert.deepEqual(item.media_items, [{ id: 3, alt: null, caption: 'Vue' }, { id: 4, alt: 'B', caption: null }]);
+});
+
+test('n envoie pas media_items pour un bloc sans liste d images', () => {
+    const [item] = buildPayload([{ uid: 'b1', id: 1, type: 'texte', locked: false, data: {}, mediaId: null }]);
+
+    assert.equal(item.media_items, undefined);
+});
+
+test('une galerie ajoutee commence avec une liste vide', () => {
+    const b = builder({ types: { galerie: { creatable: true, label: 'Galerie', mediaMultiple: true, defaults: { layout: 'grid' } } } });
+    stubBrowser();
+
+    b.add('galerie');
+
+    assert.deepEqual(b.current.mediaItems, []);
+});
+
+test('reordonne et retire les images d une galerie', () => {
+    const b = builder();
+    stubBrowser();
+    b.blocks = [gallery([{ id: 1 }, { id: 2 }, { id: 3 }])];
+    b.selectedUid = 'b9';
+
+    b.moveGalleryItem(0, 1);
+    assert.deepEqual(b.current.mediaItems.map((i) => i.id), [2, 1, 3]);
+
+    b.moveGalleryItem(2, 1);
+    assert.deepEqual(b.current.mediaItems.map((i) => i.id), [2, 1, 3]);
+
+    b.removeGalleryItem(1);
+    assert.deepEqual(b.current.mediaItems.map((i) => i.id), [2, 3]);
+    assert.equal(b.dirty, true);
+});
+
+test('le selecteur ajoute les nouvelles images sans doublon, ignore les non-images et respecte la limite', () => {
+    const b = builder();
+    let confirm;
+    stubBrowser();
+    globalThis.window.MediaPicker = { open: (options) => { confirm = options.onConfirm; } };
+    b.blocks = [gallery([{ id: 1 }])];
+    b.selectedUid = 'b9';
+
+    b.pickGallery();
+    confirm([{ id: 1, mime: 'image/png' }, { id: 2, url: '/2.jpg', name: '2', mime: 'image/jpeg' }, { id: 3, mime: 'application/pdf' }]);
+
+    assert.deepEqual(b.current.mediaItems.map((i) => i.id), [1, 2]);
+    assert.equal(b.current.mediaItems[1].alt, '');
+
+    b.current.mediaItems = Array.from({ length: 19 }, (_, i) => ({ id: 100 + i }));
+    b.pickGallery();
+    confirm([{ id: 7 }, { id: 8 }]);
+
+    assert.equal(b.current.mediaItems.length, 20);
+    assert.equal(b.statusKind, 'error');
+});
+
+test('un champ showWhen n est visible que si les autres champs ont ces valeurs', () => {
+    const b = builder();
+    b.blocks = [gallery()];
+    b.selectedUid = 'b9';
+    const field = { key: 'autoplay', showWhen: { layout: 'carousel' } };
+
+    assert.equal(b.fieldVisible(field), false);
+    b.current.data.layout = 'carousel';
+    assert.equal(b.fieldVisible(field), true);
+    assert.equal(b.fieldVisible({ key: 'layout' }), true);
+});
+
+test('remonte l erreur de la liste d images, y compris celle d un element', () => {
+    const b = builder();
+    b.blocks = [gallery()];
+    b.selectedUid = 'b9';
+    b.errors = mapErrors({ 'blocks.0.media_items.1.alt': ['Trop long.'] }, ['b9']);
+
+    assert.equal(b.mediaItemsError(), 'Trop long.');
+});
