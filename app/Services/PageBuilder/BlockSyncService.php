@@ -241,7 +241,7 @@ class BlockSyncService
             return null;
         }
 
-        $existing = PageBlock::query()->where('parent_id', $accordion?->id ?? 0)->where('type', self::ITEM_TYPE)->get()->keyBy('id');
+        $existing = PageBlock::query()->where('parent_id', $accordion->id ?? 0)->where('type', self::ITEM_TYPE)->get()->keyBy('id');
         $seen = [];
         $items = [];
 
@@ -289,7 +289,7 @@ class BlockSyncService
             return null;
         }
 
-        $existing = PageBlock::query()->where('parent_id', $itemBlock?->id ?? 0)->get()->keyBy('id');
+        $existing = PageBlock::query()->where('parent_id', $itemBlock->id ?? 0)->get()->keyBy('id');
         $nestable = self::nestableTypes();
         $seen = [];
         $items = [];
