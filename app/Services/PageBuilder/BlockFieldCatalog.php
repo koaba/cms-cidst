@@ -12,6 +12,10 @@ use InvalidArgumentException;
  * soient celles des regles (hors champs media), pour eviter toute derive.
  * Les cles sont celles deja stockees dans page_blocks.data.
  *
+ * Cle `media` : un seul media (image, video). Cle `mediaMultiple` : une liste
+ * ordonnee d'images, avec alt et legende par image (galerie). Cle `showWhen`
+ * d'un champ : il n'est affiche que si les autres champs ont ces valeurs.
+ *
  * Les options d'apparence vivent dans la section facultative `design`, decrite
  * a part de `fields` et `defaults` : elles sont stockees dans data.design
  * (jamais dans data.style) et absentes tant que l'utilisateur n'en choisit pas.
@@ -128,15 +132,28 @@ final class BlockFieldCatalog
                 ['key' => 'url', 'type' => 'text', 'label' => 'Lien de la vidéo', 'max' => 255, 'help' => 'Utilisé seulement avec la source « Lien YouTube ou Vimeo ».'],
             ],
         ],
+        'galerie' => [
+            'creatable' => true,
+            'mediaMultiple' => true,
+            'defaults' => ['layout' => 'grid', 'autoplay' => false, 'autoplay_interval' => 4],
+            'fields' => [
+                ['key' => 'layout', 'type' => 'select', 'label' => 'Présentation', 'options' => [
+                    ['value' => 'grid', 'label' => 'Grille'],
+                    ['value' => 'carousel', 'label' => 'Carrousel'],
+                ]],
+                ['key' => 'autoplay', 'type' => 'checkbox', 'label' => 'Défilement automatique', 'showWhen' => ['layout' => 'carousel']],
+                ['key' => 'autoplay_interval', 'type' => 'number', 'label' => 'Durée d\'affichage (secondes)', 'min' => 2, 'max' => 30, 'showWhen' => ['layout' => 'carousel']],
+            ],
+        ],
     ];
 
-    /** @return array<string, array{creatable: bool, media?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
+    /** @return array<string, array{creatable: bool, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
     public static function all(): array
     {
         return self::DEFINITIONS;
     }
 
-    /** @return array{creatable: bool, media?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
+    /** @return array{creatable: bool, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
     public static function for(string $type): array
     {
         return self::DEFINITIONS[$type]
