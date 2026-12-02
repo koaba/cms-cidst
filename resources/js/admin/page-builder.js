@@ -185,6 +185,7 @@ export function pageBuilder() {
                 case 'image': return clip(data.alt || block.media?.name);
                 case 'video': return clip(data.title || (data.source_type === 'url' ? data.url : block.media?.name));
                 case 'galerie': return `${block.mediaItems?.length ?? 0} image(s) · ${data.layout === 'carousel' ? 'carrousel' : 'grille'}`;
+                case 'pdf': return clip(data.title || this.types.pdf?.fields.find((f) => f.key === 'pdf_document_id')?.options.find((o) => String(o.value) === String(data.pdf_document_id))?.label);
                 case 'bouton': return clip(data.label);
                 case 'citation': return clip(data.content);
                 case 'separateur': return data.style === 'epais' ? 'Trait épais' : 'Trait fin';
