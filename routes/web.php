@@ -108,6 +108,7 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin, UserRole::
     Route::resource('admin/news-tickers', AdminNewsTickerController::class)->names('admin.news-tickers')->middlewareFor('destroy', 'confirm.delete');
     Route::get('admin/media', [AdminMediaController::class, 'index'])->name('admin.media.index');
     Route::get('admin/media/picker', [AdminMediaController::class, 'picker'])->name('admin.media.picker');
+    Route::post('admin/media', [AdminMediaController::class, 'store'])->middleware('throttle:30,1')->name('admin.media.store');
     Route::post('admin/media/reorder', [MediaOrderController::class, 'update'])->name('admin.media.reorder');
 });
 
