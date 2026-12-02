@@ -298,3 +298,152 @@ test('remonte l erreur de la liste d images, y compris celle d un element', () =
 
     assert.equal(b.mediaItemsError(), 'Trop long.');
 });
+
+// ------------------------------------------------------------ colonnes : enfants rangés par colonne
+
+function columnsBuilder() {
+    const b = pageBuilder();
+    b.types = {
+        colonnes: { label: 'Colonnes', creatable: true, container: 'columns', defaults: { title: '', column_count: 2 }, fields: [] },
+        texte: { label: 'Texte', creatable: true, defaults: { title: '', content: '' }, fields: [] },
+        bouton: { label: 'Bouton', creatable: true, defaults: { label: '' }, fields: [] },
+    };
+    b.nestableTypes = ['texte', 'bouton'];
+    b.blocks = [b.hydrate({
+        id: 3, type: 'colonnes', label: 'Colonnes', locked: false, data: { column_count: 2 },
+        children: [
+            { id: 11, type: 'texte', label: 'Texte', locked: false, slot_index: 0, data: { content: 'A' } },
+            { id: 12, type: 'texte', label: 'Texte', locked: false, slot_index: 1, data: { content: 'B' } },
+            { id: 13, type: 'texte', label: 'Texte', locked: false, slot_index: 0, data: { content: 'C' } },
+        ],
+    })];
+
+    return b;
+}
+
+test('un conteneur envoie la liste de ses enfants avec leur colonne, sans les enfants verrouilles', () => {
+    const b = columnsBuilder();
+    b.blocks[0].children.push({ uid: 'x', id: 99, type: 'inconnu', locked: true, slotIndex: 1, data: {} });
+    b.addChild(b.blocks[0], 1, 'bouton');
+
+    const [payload] = JSON.parse(JSON.stringify(buildPayload(b.blocks)));
+
+    assert.deepEqual(payload.children.map((child) => [child.id, child.type, child.slot_index]), [
+        [11, 'texte', 0], [12, 'texte', 1], [13, 'texte', 0], [undefined, 'bouton', 1],
+    ]);
+    assert.equal('id' in payload.children[3], false);
+});
+
+test('un bloc sans enfants ne porte pas de cle children', () => {
+    const payload = buildPayload([{ id: 5, type: 'texte', locked: false, data: {}, mediaId: null }]);
+
+    assert.equal('children' in payload[0], false);
+});
+
+test('les colonnes et les enfants d une colonne se lisent par numero de colonne', () => {
+    const b = columnsBuilder();
+    const [cols] = b.blocks;
+
+    assert.deepEqual(b.columnSlots(cols), [0, 1]);
+    assert.deepEqual(b.slotChildren(cols, 0).map((child) => child.id), [11, 13]);
+    assert.deepEqual(b.slotChildren(cols, 1).map((child) => child.id), [12]);
+    assert.equal(b.summary(cols), '2 colonne(s) · 3 bloc(s)');
+});
+
+test('ajouter un enfant le range dans la colonne, le selectionne et refuse un type non imbricable', () => {
+    const b = columnsBuilder();
+    const [cols] = b.blocks;
+
+    b.addChild(cols, 1, 'colonnes');
+    b.addChild(cols, 1, '');
+    assert.equal(cols.children.length, 3);
+
+    b.addChild(cols, 1, 'bouton');
+    const added = cols.children.at(-1);
+
+    assert.equal(added.slotIndex, 1);
+    assert.equal(added.parentUid, cols.uid);
+    assert.equal(b.selectedUid, added.uid);
+    assert.equal(b.current, added);
+    assert.equal(b.dirty, true);
+});
+
+test('deplace un enfant seulement parmi ceux de sa colonne', () => {
+    const b = columnsBuilder();
+    const [cols] = b.blocks;
+    const [a, , c] = cols.children;
+
+    // Descendre A (colonne 0) l'echange avec C, jamais avec B qui est dans la colonne 1.
+    b.moveChild(cols, a, 1);
+    assert.deepEqual(b.slotChildren(cols, 0).map((child) => child.id), [13, 11]);
+    assert.deepEqual(b.slotChildren(cols, 1).map((child) => child.id), [12]);
+
+    // C est maintenant premier : le monter ne change rien.
+    b.moveChild(cols, c, -1);
+    assert.deepEqual(b.slotChildren(cols, 0).map((child) => child.id), [13, 11]);
+
+    // C redescend, puis ne peut plus descendre (dernier de sa colonne).
+    b.moveChild(cols, c, 1);
+    assert.deepEqual(b.slotChildren(cols, 0).map((child) => child.id), [11, 13]);
+    b.moveChild(cols, c, 1);
+    assert.deepEqual(b.slotChildren(cols, 0).map((child) => child.id), [11, 13]);
+});
+
+test('retirer un enfant existant demande confirmation et compte une suppression', () => {
+    const calls = stubBrowser({ confirm: () => false });
+    const b = columnsBuilder();
+    const [cols] = b.blocks;
+
+    b.removeChild(cols, cols.children[0]);
+    assert.equal(cols.children.length, 3);
+    assert.equal(calls.confirm, 1);
+
+    stubBrowser({ confirm: () => true });
+    b.selectedUid = cols.children[0].uid;
+    b.removeChild(cols, cols.children[0]);
+
+    assert.equal(cols.children.length, 2);
+    assert.equal(b.pendingDeletions, 1);
+    assert.equal(b.selectedUid, cols.uid);
+});
+
+test('les erreurs d un enfant sont rattachees a son uid, celles du conteneur a son bloc', () => {
+    const errors = mapErrors({
+        'blocks.0.children.1.data.content': ['Requis.'],
+        'blocks.0.children.0.media_items': ['Choisissez une image.'],
+        'blocks.0.data.column_count': ['Trop petit.'],
+    }, ['b3'], [['b11', 'b12']]);
+
+    assert.deepEqual(errors.b12, { content: ['Requis.'] });
+    assert.deepEqual(errors.b11, { media_items: ['Choisissez une image.'] });
+    assert.deepEqual(errors.b3, { column_count: ['Trop petit.'] });
+});
+
+test('apres enregistrement, les ids des enfants crees sont relus par colonne et par position', async () => {
+    stubBrowser({ fetch: () => reply(200, { success: true, version: 'v2', blocks: [{
+        id: 3, type: 'colonnes', order: 0, children: [
+            { id: 11, type: 'texte', slot_index: 0, order: 0 },
+            { id: 13, type: 'texte', slot_index: 0, order: 1 },
+            { id: 12, type: 'texte', slot_index: 1, order: 0 },
+            { id: 40, type: 'bouton', slot_index: 1, order: 1 },
+        ],
+    }] }) });
+    const b = columnsBuilder();
+    b.addChild(b.blocks[0], 1, 'bouton');
+
+    await b.save();
+
+    assert.deepEqual(b.blocks[0].children.map((child) => child.id), [11, 12, 13, 40]);
+    assert.equal(b.dirty, false);
+});
+
+test('recharge la page si le nombre d enfants renvoyes par colonne diverge', async () => {
+    const calls = stubBrowser({ fetch: () => reply(200, { success: true, blocks: [{
+        id: 3, type: 'colonnes', order: 0, children: [{ id: 11, type: 'texte', slot_index: 0, order: 0 }],
+    }] }) });
+    const b = columnsBuilder();
+
+    await b.save();
+
+    assert.equal(calls.reload, 1);
+});

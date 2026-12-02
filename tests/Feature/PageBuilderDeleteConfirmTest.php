@@ -58,7 +58,7 @@ it('exempte le Super Admin du code dans le builder', function () {
 });
 
 it('ne demande pas de code pour un bloc verrouille absent du payload, car il est conserve', function () {
-    $cols = $this->page->blocks()->create(['type' => 'colonnes', 'data' => ['column_count' => 2], 'order' => 2]);
+    $cols = $this->page->blocks()->create(['type' => 'accordeon', 'data' => ['column_count' => 2], 'order' => 2]);
 
     $this->actingAs(publicationUser())->postJson(route('admin.pages.builder.save', $this->page), [
         'blocks' => [

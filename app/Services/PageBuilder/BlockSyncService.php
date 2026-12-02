@@ -21,9 +21,14 @@ use Illuminate\Validation\ValidationException;
  * Page Builder : creation, modification, reordonnancement, suppression.
  *
  * Regle de securite : liste blanche. Un type absent du catalogue de champs
- * (colonnes, accordeon, galerie... et tout type futur) n'est jamais
+ * (accordeon et tout type futur) n'est jamais
  * modifie ni supprime ici : seul son ordre change. Rien n'est ecrit
  * tant que tous les blocs du payload ne sont pas valides.
+ *
+ * Un bloc conteneur (colonnes) porte aussi ses enfants : la cle `children` du
+ * payload est alors la liste complete et ordonnee de ses blocs (absente = enfants
+ * intacts). Les enfants sont des feuilles, limites aux types de
+ * config('page_blocks.nestable_in_columns') presents au catalogue.
  */
 class BlockSyncService
 {
@@ -35,7 +40,7 @@ class BlockSyncService
     /**
      * @param  list<array{id?: int|null, type: string, data?: array|null}>  $items  blocs dans l'ordre voulu
      * @param  (Closure(int): void)|null  $beforeDeleting  appelee dans la transaction avec le nombre de blocs a supprimer ; peut lever pour tout annuler
-     * @return list<array{id: int, type: string, order: int}> blocs racine apres sauvegarde
+     * @return list<array<string, mixed>> blocs racine apres sauvegarde (id, type, order ; + children pour un conteneur)
      */
     public function sync(Page $page, array $items, ?string $expectedVersion = null, ?Closure $beforeDeleting = null): array
     {
@@ -59,7 +64,7 @@ class BlockSyncService
 
             $this->apply($page, $plan, $roots);
 
-            return $page->blocks()->whereNull('parent_id')->orderBy('order')->get(['id', 'type', 'order'])->toArray();
+            return $this->savedTree($page);
         });
 
         // Apres le commit (les observers de PageBlock tournent avant) : evite qu'une requete
@@ -122,22 +127,98 @@ class BlockSyncService
                 throw ValidationException::withMessages(["blocks.$i.type" => 'Ce type de bloc n\'est pas modifiable dans le Page Builder.']);
             }
 
-            $data = $this->validatedData($i, $type, $item['data'] ?? [], $block);
+            $entry = ['block' => $block] + $this->planLeaf("blocks.$i", $type, $item, $block);
 
-            $plan[] = [
-                'block' => $block,
-                'type' => $type,
-                'data' => $data,
-                'media_id' => $this->validatedMediaId($i, $type, $item['media_id'] ?? null, $block, $data),
-                'clear_media' => in_array($type, self::mediaTypes(), true) && ! $this->usesMedia($type, $data),
-                'media_items' => $this->validatedMediaItems($i, $type, $item['media_items'] ?? null, $block),
-            ];
+            if (self::isContainer($type)) {
+                $entry['children'] = $this->planChildren($i, $item, $block, $entry['data']);
+            }
+
+            $plan[] = $entry;
         }
 
         return $plan;
     }
 
-    private function validatedData(int $index, string $type, array $input, ?PageBlock $block): array
+    /**
+     * Valide les donnees et le media d'un bloc feuille (racine ou enfant).
+     * $path est le prefixe des erreurs : « blocks.2 » ou « blocks.2.children.0 ».
+     *
+     * @return array{type: string, data: array, media_id: ?int, clear_media: bool, media_items: ?array}
+     */
+    private function planLeaf(string $path, string $type, array $item, ?PageBlock $block): array
+    {
+        $data = $this->validatedData($path, $type, $item['data'] ?? [], $block);
+
+        return [
+            'type' => $type,
+            'data' => $data,
+            'media_id' => $this->validatedMediaId($path, $type, $item['media_id'] ?? null, $block, $data),
+            'clear_media' => in_array($type, self::mediaTypes(), true) && ! $this->usesMedia($type, $data),
+            'media_items' => $this->validatedMediaItems($path, $type, $item['media_items'] ?? null, $block),
+        ];
+    }
+
+    /**
+     * Enfants d'un bloc conteneur : null = cle absente, enfants intacts.
+     * Sinon la liste est autoritaire : `items` (crees ou modifies, avec leur colonne)
+     * et `removed` (blocs editables absents de la liste). Un enfant d'un type que le
+     * builder ne connait pas n'est jamais touche.
+     *
+     * @return array{items: list<array<string, mixed>>, removed: Collection<int, PageBlock>}|null
+     */
+    private function planChildren(int $index, array $item, ?PageBlock $parent, array $parentData): ?array
+    {
+        $list = $item['children'] ?? null;
+
+        if ($list === null) {
+            return null;
+        }
+
+        $count = (int) ($parentData['column_count'] ?? 0);
+        $existing = $parent ? $parent->children()->get()->keyBy('id') : new Collection;
+        $nestable = self::nestableTypes();
+        $seen = [];
+        $items = [];
+
+        foreach (array_values($list) as $j => $child) {
+            $path = "blocks.$index.children.$j";
+            $id = $child['id'] ?? null;
+            $block = null;
+
+            if ($id !== null) {
+                $block = $existing->get($id) ?? throw ValidationException::withMessages(["$path.id" => 'Ce bloc n\'est pas dans ce bloc colonnes.']);
+
+                if (isset($seen[$id])) {
+                    throw ValidationException::withMessages(["$path.id" => 'Ce bloc apparait plusieurs fois.']);
+                }
+
+                $seen[$id] = true;
+            }
+
+            $type = $block->type ?? $child['type'];
+
+            if ($block && $child['type'] !== $type) {
+                throw ValidationException::withMessages(["$path.type" => 'Le type d\'un bloc existant ne peut pas changer.']);
+            }
+
+            if (! in_array($type, $nestable, true)) {
+                throw ValidationException::withMessages(["$path.type" => 'Ce type de bloc ne peut pas etre place dans une colonne.']);
+            }
+
+            if ((int) $child['slot_index'] >= $count) {
+                throw ValidationException::withMessages(["blocks.$index.data.column_count" => 'Deplacez ou supprimez d\'abord les blocs des colonnes retirees.']);
+            }
+
+            $items[] = ['block' => $block, 'slot' => (int) $child['slot_index']] + $this->planLeaf($path, $type, $child, $block);
+        }
+
+        return [
+            'items' => $items,
+            'removed' => $existing->filter(fn (PageBlock $block) => ! isset($seen[$block->id]) && $this->isEditable($block->type))->values(),
+        ];
+    }
+
+    private function validatedData(string $path, string $type, array $input, ?PageBlock $block): array
     {
         $rules = BlockRegistry::rulesFor($type);
         $mediaFields = $rules instanceof DeclaresMediaFields ? $rules->mediaFields() : [];
@@ -151,7 +232,7 @@ class BlockSyncService
         if ($validator->fails()) {
             $errors = [];
             foreach ($validator->errors()->messages() as $field => $messages) {
-                $errors["blocks.$index.data.$field"] = $messages;
+                $errors["$path.data.$field"] = $messages;
             }
 
             throw ValidationException::withMessages($errors);
@@ -168,7 +249,7 @@ class BlockSyncService
      * Un type dont le media depend d'un champ (video : source « upload ») ne demande rien
      * quand ce champ vaut autre chose.
      */
-    private function validatedMediaId(int $index, string $type, mixed $mediaId, ?PageBlock $block, array $data): ?int
+    private function validatedMediaId(string $path, string $type, mixed $mediaId, ?PageBlock $block, array $data): ?int
     {
         if (! in_array($type, self::mediaTypes(), true) || ! $this->usesMedia($type, $data)) {
             return null;
@@ -182,7 +263,7 @@ class BlockSyncService
             $conditional = isset(BlockFieldCatalog::for($type)['mediaWhen']);
 
             if ($block === null || ($conditional && ! $block->media()->exists())) {
-                throw ValidationException::withMessages(["blocks.$index.media_id" => "Choisissez $label dans la mediatheque."]);
+                throw ValidationException::withMessages(["$path.media_id" => "Choisissez $label dans la mediatheque."]);
             }
 
             return null;
@@ -191,7 +272,7 @@ class BlockSyncService
         $valid = Media::query()->whereKey((int) $mediaId)->where('mime_type', 'like', $kind.'/%')->exists();
 
         if (! $valid) {
-            throw ValidationException::withMessages(["blocks.$index.media_id" => ucfirst($label).' introuvable : choisissez-en une dans la mediatheque.']);
+            throw ValidationException::withMessages(["$path.media_id" => ucfirst($label).' introuvable : choisissez-en une dans la mediatheque.']);
         }
 
         return (int) $mediaId;
@@ -216,13 +297,13 @@ class BlockSyncService
      *
      * @return list<array{id: int, alt: ?string, caption: ?string}>|null null = rien a changer
      */
-    private function validatedMediaItems(int $index, string $type, mixed $items, ?PageBlock $block): ?array
+    private function validatedMediaItems(string $path, string $type, mixed $items, ?PageBlock $block): ?array
     {
         if (! in_array($type, self::galleryTypes(), true)) {
             return null;
         }
 
-        $error = fn (string $message) => ValidationException::withMessages(["blocks.$index.media_items" => $message]);
+        $error = fn (string $message) => ValidationException::withMessages(["$path.media_items" => $message]);
 
         if ($items === null) {
             return $block === null ? throw $error('Choisissez au moins une image dans la mediatheque.') : null;
@@ -272,14 +353,18 @@ class BlockSyncService
         return true;
     }
 
-    /** Nombre de blocs racine editables absents du plan : ceux que apply() va supprimer. */
+    /** Nombre de blocs editables que apply() va supprimer : racines absentes du plan et enfants retires. */
     private function countDeletions(array $plan, Collection $roots): int
     {
         $keptIds = collect($plan)->pluck('block.id')->filter()->all();
 
-        return $roots
+        $removedRoots = $roots
             ->filter(fn (PageBlock $block) => ! in_array($block->id, $keptIds, true) && $this->isEditable($block->type))
             ->count();
+
+        $removedChildren = collect($plan)->sum(fn (array $entry) => ($entry['children']['removed'] ?? collect())->count());
+
+        return $removedRoots + $removedChildren;
     }
 
     private function apply(Page $page, array $plan, Collection $roots): void
@@ -301,11 +386,13 @@ class BlockSyncService
                 }
                 $this->attachChosenMedia($entry['block'], $entry['media_id'] ?? null);
                 $this->syncGalleryItems($entry['block'], $entry['media_items'] ?? null);
+                $this->applyChildren($page, $entry['block'], $entry['children'] ?? null);
                 $keptIds[] = $entry['block']->id;
             } else {
                 $created = $page->blocks()->create($attributes + ['type' => $entry['type']]);
                 $this->attachChosenMedia($created, $entry['media_id'] ?? null);
                 $this->syncGalleryItems($created, $entry['media_items'] ?? null);
+                $this->applyChildren($page, $created, $entry['children'] ?? null);
             }
         }
 
@@ -317,13 +404,95 @@ class BlockSyncService
             }
 
             if ($this->isEditable($block->type)) {
-                // Blocs feuilles : pas d'enfants, donc pas besoin de la recursion du controleur.
-                $block->detachAndPruneOrphanMedia($block);
-                $block->delete();
+                $this->deleteWithChildren($block);
             } else {
                 $block->update(['order' => $order++]);
             }
         }
+    }
+
+    /**
+     * Cree, modifie et reordonne les enfants (ordre par colonne), puis supprime les retires.
+     * La suppression vient en dernier : un media deplace d'un enfant retire vers un nouvel
+     * enfant ne doit pas etre purge avant d'etre rattache.
+     *
+     * @param  array{items: list<array<string, mixed>>, removed: Collection<int, PageBlock>}|null  $children
+     */
+    private function applyChildren(Page $page, PageBlock $parent, ?array $children): void
+    {
+        if ($children === null) {
+            return;
+        }
+
+        $orders = [];
+
+        foreach ($children['items'] as $item) {
+            $slot = $item['slot'];
+            $orders[$slot] = ($orders[$slot] ?? -1) + 1;
+            $attributes = ['order' => $orders[$slot], 'slot_index' => $slot, 'data' => $item['data']];
+
+            if ($item['block']) {
+                $block = $item['block'];
+                $block->update($attributes);
+
+                if ($item['clear_media']) {
+                    $this->blockMedia->clearMedia($block);
+                }
+            } else {
+                $block = $page->blocks()->create($attributes + ['type' => $item['type'], 'parent_id' => $parent->id]);
+            }
+
+            $this->attachChosenMedia($block, $item['media_id']);
+            $this->syncGalleryItems($block, $item['media_items']);
+        }
+
+        foreach ($children['removed'] as $removed) {
+            $removed->detachAndPruneOrphanMedia($removed);
+            $removed->delete();
+        }
+    }
+
+    /** Supprime un bloc et ses enfants, en purgeant les medias devenus orphelins. */
+    private function deleteWithChildren(PageBlock $block): void
+    {
+        foreach ($block->children()->get() as $child) {
+            $child->detachAndPruneOrphanMedia($child);
+            $child->delete();
+        }
+
+        $block->detachAndPruneOrphanMedia($block);
+        $block->delete();
+    }
+
+    /**
+     * Blocs racine apres sauvegarde. Un conteneur ajoute `children` (ses enfants editables
+     * par colonne puis par ordre) : le builder y relit les ids des enfants crees.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function savedTree(Page $page): array
+    {
+        $children = $page->blocks()->whereNotNull('parent_id')->whereIn('type', self::editableTypes())
+            ->orderBy('slot_index')->orderBy('order')->orderBy('id')
+            ->get(['id', 'parent_id', 'type', 'slot_index', 'order'])
+            ->groupBy('parent_id');
+
+        return $page->blocks()->whereNull('parent_id')->orderBy('order')->get(['id', 'type', 'order'])
+            ->map(function (PageBlock $block): array {
+                return $block->toArray();
+            })
+            ->map(function (array $block) use ($children): array {
+                if (! self::isContainer($block['type'])) {
+                    return $block;
+                }
+
+                $block['children'] = ($children->get($block['id']) ?? collect())
+                    ->map(fn (PageBlock $child): array => ['id' => $child->id, 'type' => $child->type, 'slot_index' => $child->slot_index, 'order' => $child->order])
+                    ->values()->all();
+
+                return $block;
+            })
+            ->values()->all();
     }
 
     private function attachChosenMedia(PageBlock $block, ?int $mediaId): void
@@ -347,7 +516,7 @@ class BlockSyncService
         $state = $page->blocks()
             ->whereNull('parent_id')
             ->whereIn('type', self::editableTypes())
-            ->with('media')
+            ->with(['media', 'children.media'])
             ->orderBy('order')
             ->orderBy('id')
             ->get()
@@ -357,6 +526,14 @@ class BlockSyncService
                 $block->order,
                 $this->canonical($block->data ?? []),
                 $block->media->map(fn (Media $media) => [$media->id, data_get($media, 'pivot.alt'), data_get($media, 'pivot.caption')])->all(),
+                $block->children->map(fn (PageBlock $child) => [
+                    $child->id,
+                    $child->type,
+                    $child->slot_index,
+                    $child->order,
+                    $this->canonical($child->data ?? []),
+                    $child->media->map(fn (Media $media) => [$media->id, data_get($media, 'pivot.alt'), data_get($media, 'pivot.caption')])->all(),
+                ])->all(),
             ])
             ->all();
 
@@ -395,6 +572,23 @@ class BlockSyncService
     public static function galleryTypes(): array
     {
         return array_keys(array_filter(BlockFieldCatalog::all(), fn (array $definition) => $definition['mediaMultiple'] ?? false));
+    }
+
+    /** Types conteneurs : entrees du catalogue marquees container (colonnes). */
+    public static function containerTypes(): array
+    {
+        return array_keys(array_filter(BlockFieldCatalog::all(), fn (array $definition) => isset($definition['container'])));
+    }
+
+    /** Types autorisables dans une colonne : liste de la config, limitee aux types editables. */
+    public static function nestableTypes(): array
+    {
+        return array_values(array_intersect((array) config('page_blocks.nestable_in_columns'), self::editableTypes()));
+    }
+
+    private static function isContainer(string $type): bool
+    {
+        return in_array($type, self::containerTypes(), true);
     }
 
     /** Nature du media d'un type a media unique : « image » (defaut) ou « video ». */

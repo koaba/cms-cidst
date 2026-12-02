@@ -21,7 +21,7 @@ function uiBlock(Page $page, string $type, array $data, int $order, array $extra
 
 it('affiche le builder avec les blocs racine dans l\'ordre', function () {
     $texte = uiBlock($this->page, 'texte', ['title' => 'Intro', 'content' => 'Corps'], 1);
-    $cols = uiBlock($this->page, 'colonnes', ['column_count' => 2], 0);
+    $cols = uiBlock($this->page, 'accordeon', ['column_count' => 2], 0);
     uiBlock($this->page, 'texte', ['content' => 'Enfant'], 0, ['parent_id' => $cols->id, 'slot_index' => 0]);
 
     $this->actingAs($this->admin)
@@ -39,7 +39,7 @@ it('affiche le builder avec les blocs racine dans l\'ordre', function () {
 });
 
 it('n\'expose pas les donnees d\'un bloc verrouille', function () {
-    $cols = uiBlock($this->page, 'colonnes', ['column_count' => 2], 0);
+    $cols = uiBlock($this->page, 'accordeon', ['column_count' => 2], 0);
     uiBlock($this->page, 'texte', ['content' => 'Enfant'], 0, ['parent_id' => $cols->id, 'slot_index' => 0]);
 
     $this->actingAs($this->admin)

@@ -28,13 +28,13 @@ function builderSave($test, Page $page, array $blocks, ?User $user = null)
 // Preservation de ce que le builder ne connait pas
 // -----------------------------------------------------------------
 
-it('preserve un bloc colonnes et ses enfants', function () {
+it('preserve un bloc accordeon et ses enfants', function () {
     $texte = builderBlock($this->page, 'texte', ['title' => null, 'content' => 'A'], 0);
-    $cols = builderBlock($this->page, 'colonnes', ['column_count' => 2], 1);
+    $cols = builderBlock($this->page, 'accordeon', ['column_count' => 2], 1);
     $child = builderBlock($this->page, 'texte', ['content' => 'Enfant'], 0, ['parent_id' => $cols->id, 'slot_index' => 1]);
 
     builderSave($this, $this->page, [
-        ['id' => $cols->id, 'type' => 'colonnes'],
+        ['id' => $cols->id, 'type' => 'accordeon'],
         ['id' => $texte->id, 'type' => 'texte', 'data' => ['title' => null, 'content' => 'A2']],
     ])->assertOk();
 
@@ -49,10 +49,10 @@ it('preserve un bloc colonnes et ses enfants', function () {
 });
 
 it('ignore les donnees envoyees pour un bloc verrouille', function () {
-    $cols = builderBlock($this->page, 'colonnes', ['column_count' => 2], 0);
+    $cols = builderBlock($this->page, 'accordeon', ['column_count' => 2], 0);
 
     builderSave($this, $this->page, [
-        ['id' => $cols->id, 'type' => 'colonnes', 'data' => ['column_count' => 9]],
+        ['id' => $cols->id, 'type' => 'accordeon', 'data' => ['column_count' => 9]],
     ])->assertOk();
 
     expect($cols->fresh()->data)->toBe(['column_count' => 2]);
@@ -60,7 +60,7 @@ it('ignore les donnees envoyees pour un bloc verrouille', function () {
 
 it('conserve un bloc verrouille absent du payload et le place a la suite', function () {
     $a = builderBlock($this->page, 'texte', ['content' => 'A'], 0);
-    $cols = builderBlock($this->page, 'colonnes', ['column_count' => 2], 1);
+    $cols = builderBlock($this->page, 'accordeon', ['column_count' => 2], 1);
     $b = builderBlock($this->page, 'texte', ['content' => 'B'], 2);
 
     builderSave($this, $this->page, [
@@ -139,7 +139,7 @@ it('refuse l\'id d\'un bloc d\'une autre page sans rien ecrire', function () {
 });
 
 it('refuse l\'id d\'un bloc enfant', function () {
-    $cols = builderBlock($this->page, 'colonnes', ['column_count' => 2], 0);
+    $cols = builderBlock($this->page, 'accordeon', ['column_count' => 2], 0);
     $child = builderBlock($this->page, 'texte', ['content' => 'Enfant'], 0, ['parent_id' => $cols->id, 'slot_index' => 0]);
 
     builderSave($this, $this->page, [
@@ -184,7 +184,7 @@ it('refuse de changer le type d\'un bloc existant', function () {
 
 it('refuse de creer un type non editable dans le builder', function () {
     builderSave($this, $this->page, [
-        ['type' => 'colonnes', 'data' => ['column_count' => 2]],
+        ['type' => 'accordeon', 'data' => ['column_count' => 2]],
     ])->assertUnprocessable()->assertJsonValidationErrors('blocks.0.type');
 
     expect($this->page->blocks()->count())->toBe(0);

@@ -33,5 +33,5 @@ it('fournit une valeur par defaut pour chaque champ', function (string $type) {
 })->with(fn () => BlockSyncService::editableTypes());
 
 it('refuse un type absent du catalogue', function () {
-    BlockFieldCatalog::for('colonnes');
+    BlockFieldCatalog::for('type_inexistant');
 })->throws(InvalidArgumentException::class);

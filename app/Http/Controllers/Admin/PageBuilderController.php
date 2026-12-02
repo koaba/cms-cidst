@@ -26,27 +26,10 @@ class PageBuilderController extends Controller
         $blocks = $page->blocks()
             ->whereNull('parent_id')
             ->withCount('children')
-            ->with('media')
+            ->with(['media', 'children.media'])
             ->orderBy('order')
             ->get()
-            ->map(function (PageBlock $block) use ($page, $labels) {
-                $editable = in_array($block->type, BlockSyncService::editableTypes(), true);
-
-                $base = [
-                    'id' => $block->id,
-                    'type' => $block->type,
-                    'label' => $labels[$block->type] ?? $block->type,
-                    'locked' => ! $editable,
-                ];
-
-                // Un bloc verrouille n'expose jamais ses donnees au builder.
-                return $base + ($editable
-                    ? ['data' => $block->data ?? []] + $this->mediaPayload($block)
-                    : [
-                        'childrenCount' => $block->children_count,
-                        'editUrl' => route('admin.pages.blocks.edit', [$page, $block->id]),
-                    ]);
-            })
+            ->map(fn (PageBlock $block) => $this->blockPayload($block, $page, $labels))
             ->all();
 
         $types = collect(BlockFieldCatalog::all())
@@ -59,11 +42,52 @@ class PageBuilderController extends Controller
                 'saveUrl' => route('admin.pages.builder.save', $page),
                 'classicUrl' => route('admin.pages.blocks.index', $page),
                 'types' => $types,
+                'nestableTypes' => BlockSyncService::nestableTypes(),
                 'blocks' => $blocks,
                 'version' => $sync->version($page),
                 'requiresDeleteCode' => $verifier->isRequiredFor(auth()->user()),
             ],
         ]);
+    }
+
+    /**
+     * Donnees d'un bloc pour le builder. Un bloc que le builder ne connait pas est verrouille :
+     * ses donnees ne sont jamais exposees. Un conteneur expose ses enfants, rendus de la meme facon.
+     *
+     * @param  array<string, string>  $labels
+     * @return array<string, mixed>
+     */
+    private function blockPayload(PageBlock $block, Page $page, array $labels, bool $nested = false): array
+    {
+        $editable = in_array($block->type, BlockSyncService::editableTypes(), true);
+
+        $base = [
+            'id' => $block->id,
+            'type' => $block->type,
+            'label' => $labels[$block->type] ?? $block->type,
+            'locked' => ! $editable,
+        ];
+
+        if ($nested) {
+            $base['slot_index'] = $block->slot_index;
+        }
+
+        if (! $editable) {
+            return $base + ['childrenCount' => $nested ? 0 : $block->children_count] + ($nested ? [] : [
+                'editUrl' => route('admin.pages.blocks.edit', [$page, $block->id]),
+            ]);
+        }
+
+        $payload = $base + ['data' => $block->data ?? []] + $this->mediaPayload($block);
+
+        if (! $nested && in_array($block->type, BlockSyncService::containerTypes(), true)) {
+            $payload['children'] = $block->children
+                ->sortBy([['slot_index', 'asc'], ['order', 'asc'], ['id', 'asc']])
+                ->map(fn (PageBlock $child) => $this->blockPayload($child, $page, $labels, true))
+                ->values()->all();
+        }
+
+        return $payload;
     }
 
     /** Remplit les listes de choix dynamiques d'un type (champ `optionsFrom`). */
@@ -118,7 +142,16 @@ class PageBuilderController extends Controller
 
         // validated() reconstruit le tableau regle par regle : un nouveau bloc (sans id) arrive apres les blocs qui en ont.
         // On remet les blocs dans l'ordre du payload (cles numeriques) avant de synchroniser.
-        $items = collect($payload['blocks'])->sortKeys()->values()->all();
+        // Meme remise en ordre pour la liste des enfants de chaque bloc conteneur.
+        $items = collect($payload['blocks'])->sortKeys()->values()
+            ->map(function (array $item) {
+                if (isset($item['children'])) {
+                    $item['children'] = collect($item['children'])->sortKeys()->values()->all();
+                }
+
+                return $item;
+            })
+            ->all();
 
         try {
             $blocks = $sync->sync($page, $items, $payload['version'] ?? null, function () use ($request, $verifier) {
