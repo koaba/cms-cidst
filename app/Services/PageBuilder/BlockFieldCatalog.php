@@ -158,6 +158,15 @@ final class BlockFieldCatalog
                 ['key' => 'column_count', 'type' => 'number', 'label' => 'Nombre de colonnes', 'required' => true, 'min' => 2, 'max' => 6, 'help' => 'Réduire le nombre de colonnes exige de vider d\'abord les colonnes retirées.'],
             ],
         ],
+        'accordeon' => [
+            'creatable' => true,
+            'container' => 'accordion',
+            'defaults' => ['title' => ''],
+            'fields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
+            ],
+            'note' => 'Les items (titre + contenu) se gèrent dans le bloc.',
+        ],
     ];
 
     /** @return array<string, array{creatable: bool, container?: string, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */

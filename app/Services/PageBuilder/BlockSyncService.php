@@ -12,6 +12,7 @@ use App\Support\PublicPageCache;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -25,13 +26,19 @@ use Illuminate\Validation\ValidationException;
  * modifie ni supprime ici : seul son ordre change. Rien n'est ecrit
  * tant que tous les blocs du payload ne sont pas valides.
  *
- * Un bloc conteneur (colonnes) porte aussi ses enfants : la cle `children` du
- * payload est alors la liste complete et ordonnee de ses blocs (absente = enfants
- * intacts). Les enfants sont des feuilles, limites aux types de
- * config('page_blocks.nestable_in_columns') presents au catalogue.
+ * Un bloc conteneur porte aussi ses enfants : la cle `children` du payload est alors la
+ * liste complete et ordonnee de ses blocs (absente = enfants intacts). Deux formes :
+ *  - colonnes : des feuilles, chacune dans sa colonne (slot_index) ;
+ *  - accordeon : des items (type accordeon_item, titre), chacun portant `children`, la liste
+ *    de ses feuilles. La position d'un item donne son slot_index et son ordre.
+ * Profondeur maximale : racine > item > feuille. Les feuilles sont limitees aux types de
+ * config('page_blocks.nestable_in_columns') presents au catalogue : jamais un conteneur.
  */
 class BlockSyncService
 {
+    /** Type interne des items d'un accordeon (absent du catalogue : jamais cree seul). */
+    public const ITEM_TYPE = 'accordeon_item';
+
     /** Nombre maximal d'images d'une galerie (meme limite que l'editeur classique). */
     public const MAX_GALLERY_ITEMS = 20;
 
@@ -130,7 +137,9 @@ class BlockSyncService
             $entry = ['block' => $block] + $this->planLeaf("blocks.$i", $type, $item, $block);
 
             if (self::isContainer($type)) {
-                $entry['children'] = $this->planChildren($i, $item, $block, $entry['data']);
+                $entry['children'] = self::containerKind($type) === 'accordion'
+                    ? $this->planItems($i, $item, $block)
+                    : $this->planChildren($i, $item, $block, $entry['data']);
             }
 
             $plan[] = $entry;
@@ -210,6 +219,107 @@ class BlockSyncService
             }
 
             $items[] = ['block' => $block, 'slot' => (int) $child['slot_index']] + $this->planLeaf($path, $type, $child, $block);
+        }
+
+        return [
+            'items' => $items,
+            'removed' => $existing->filter(fn (PageBlock $block) => ! isset($seen[$block->id]) && $this->isEditable($block->type))->values(),
+        ];
+    }
+
+    /**
+     * Items d'un accordeon : null = cle absente, items intacts. Sinon la liste est autoritaire.
+     * Chaque item est valide (titre), puis son contenu ; la position donne la colonne (slot_index).
+     *
+     * @return array{items: list<array<string, mixed>>, removed: Collection<int, PageBlock>}|null
+     */
+    private function planItems(int $index, array $item, ?PageBlock $accordion): ?array
+    {
+        $list = $item['children'] ?? null;
+
+        if ($list === null) {
+            return null;
+        }
+
+        $existing = PageBlock::query()->where('parent_id', $accordion?->id ?? 0)->where('type', self::ITEM_TYPE)->get()->keyBy('id');
+        $seen = [];
+        $items = [];
+
+        foreach (array_values($list) as $j => $child) {
+            $path = "blocks.$index.children.$j";
+            $id = $child['id'] ?? null;
+            $block = null;
+
+            if ($id !== null) {
+                $block = $existing->get($id) ?? throw ValidationException::withMessages(["$path.id" => 'Cet item n\'est pas dans cet accordeon.']);
+
+                if (isset($seen[$id])) {
+                    throw ValidationException::withMessages(["$path.id" => 'Cet item apparait plusieurs fois.']);
+                }
+
+                $seen[$id] = true;
+            }
+
+            if ($child['type'] !== self::ITEM_TYPE) {
+                throw ValidationException::withMessages(["$path.type" => 'Un accordeon ne contient que des items.']);
+            }
+
+            $items[] = ['block' => $block, 'slot' => $j]
+                + $this->planLeaf($path, self::ITEM_TYPE, $child, $block)
+                + ['children' => $this->planContents($path, $child, $block)];
+        }
+
+        return [
+            'items' => $items,
+            'removed' => $existing->filter(fn (PageBlock $block) => ! isset($seen[$block->id]))->values(),
+        ];
+    }
+
+    /**
+     * Contenu d'un item : meme forme que les enfants d'une colonne (tous dans la colonne 0, ordre de la liste).
+     * Un bloc de type inconnu du builder n'est jamais touche.
+     *
+     * @return array{items: list<array<string, mixed>>, removed: Collection<int, PageBlock>}|null
+     */
+    private function planContents(string $itemPath, array $item, ?PageBlock $itemBlock): ?array
+    {
+        $list = $item['children'] ?? null;
+
+        if ($list === null) {
+            return null;
+        }
+
+        $existing = PageBlock::query()->where('parent_id', $itemBlock?->id ?? 0)->get()->keyBy('id');
+        $nestable = self::nestableTypes();
+        $seen = [];
+        $items = [];
+
+        foreach (array_values($list) as $k => $content) {
+            $path = "$itemPath.children.$k";
+            $id = $content['id'] ?? null;
+            $block = null;
+
+            if ($id !== null) {
+                $block = $existing->get($id) ?? throw ValidationException::withMessages(["$path.id" => 'Ce bloc n\'est pas dans cet item.']);
+
+                if (isset($seen[$id])) {
+                    throw ValidationException::withMessages(["$path.id" => 'Ce bloc apparait plusieurs fois.']);
+                }
+
+                $seen[$id] = true;
+            }
+
+            $type = $block->type ?? $content['type'];
+
+            if ($block && $content['type'] !== $type) {
+                throw ValidationException::withMessages(["$path.type" => 'Le type d\'un bloc existant ne peut pas changer.']);
+            }
+
+            if (! in_array($type, $nestable, true)) {
+                throw ValidationException::withMessages(["$path.type" => 'Ce type de bloc ne peut pas etre place dans un item d\'accordeon.']);
+            }
+
+            $items[] = ['block' => $block, 'slot' => 0] + $this->planLeaf($path, $type, $content, $block);
         }
 
         return [
@@ -362,9 +472,30 @@ class BlockSyncService
             ->filter(fn (PageBlock $block) => ! in_array($block->id, $keptIds, true) && $this->isEditable($block->type))
             ->count();
 
-        $removedChildren = collect($plan)->sum(fn (array $entry) => ($entry['children']['removed'] ?? collect())->count());
+        $removedChildren = collect($plan)->sum(fn (array $entry) => $this->countRemoved($entry['children'] ?? null));
 
         return $removedRoots + $removedChildren;
+    }
+
+    /**
+     * Blocs que retire une liste d'enfants : ceux qui en disparaissent, plus ceux retires
+     * du contenu des items conserves.
+     *
+     * @param  array{items: list<array<string, mixed>>, removed: Collection<int, PageBlock>}|null  $children
+     */
+    private function countRemoved(?array $children): int
+    {
+        if ($children === null) {
+            return 0;
+        }
+
+        $count = $children['removed']->count();
+
+        foreach ($children['items'] as $item) {
+            $count += $this->countRemoved($item['children'] ?? null);
+        }
+
+        return $count;
     }
 
     private function apply(Page $page, array $plan, Collection $roots): void
@@ -386,13 +517,13 @@ class BlockSyncService
                 }
                 $this->attachChosenMedia($entry['block'], $entry['media_id'] ?? null);
                 $this->syncGalleryItems($entry['block'], $entry['media_items'] ?? null);
-                $this->applyChildren($page, $entry['block'], $entry['children'] ?? null);
+                $this->applyContainer($page, $entry['block'], $entry['children'] ?? null);
                 $keptIds[] = $entry['block']->id;
             } else {
                 $created = $page->blocks()->create($attributes + ['type' => $entry['type']]);
                 $this->attachChosenMedia($created, $entry['media_id'] ?? null);
                 $this->syncGalleryItems($created, $entry['media_items'] ?? null);
-                $this->applyChildren($page, $created, $entry['children'] ?? null);
+                $this->applyContainer($page, $created, $entry['children'] ?? null);
             }
         }
 
@@ -408,6 +539,46 @@ class BlockSyncService
             } else {
                 $block->update(['order' => $order++]);
             }
+        }
+    }
+
+    /** Applique les enfants d'un conteneur selon sa forme : items d'accordeon ou blocs par colonne. */
+    private function applyContainer(Page $page, PageBlock $container, ?array $children): void
+    {
+        if ($children === null) {
+            return;
+        }
+
+        if (self::containerKind($container->type) === 'accordion') {
+            $this->applyItems($page, $container, $children);
+        } else {
+            $this->applyChildren($page, $container, $children);
+        }
+    }
+
+    /**
+     * Cree, modifie et reordonne les items (position = slot_index = ordre), applique le contenu
+     * de chacun, puis supprime les items retires avec leur contenu.
+     *
+     * @param  array{items: list<array<string, mixed>>, removed: Collection<int, PageBlock>}  $items
+     */
+    private function applyItems(Page $page, PageBlock $accordion, array $items): void
+    {
+        foreach ($items['items'] as $item) {
+            $attributes = ['order' => $item['slot'], 'slot_index' => $item['slot'], 'data' => $item['data']];
+
+            if ($item['block']) {
+                $block = $item['block'];
+                $block->update($attributes);
+            } else {
+                $block = PageBlock::query()->create($attributes + ['page_id' => $page->getKey(), 'parent_id' => $accordion->id, 'type' => self::ITEM_TYPE]);
+            }
+
+            $this->applyChildren($page, $block, $item['children'] ?? null);
+        }
+
+        foreach ($items['removed'] as $removed) {
+            $this->deleteWithChildren($removed);
         }
     }
 
@@ -452,12 +623,11 @@ class BlockSyncService
         }
     }
 
-    /** Supprime un bloc et ses enfants, en purgeant les medias devenus orphelins. */
+    /** Supprime un bloc et tous ses descendants, en purgeant les medias devenus orphelins. */
     private function deleteWithChildren(PageBlock $block): void
     {
-        foreach ($block->children()->get() as $child) {
-            $child->detachAndPruneOrphanMedia($child);
-            $child->delete();
+        foreach (PageBlock::query()->where('parent_id', $block->id)->get() as $child) {
+            $this->deleteWithChildren($child);
         }
 
         $block->detachAndPruneOrphanMedia($block);
@@ -466,13 +636,14 @@ class BlockSyncService
 
     /**
      * Blocs racine apres sauvegarde. Un conteneur ajoute `children` (ses enfants editables
-     * par colonne puis par ordre) : le builder y relit les ids des enfants crees.
+     * par colonne puis par ordre ; pour un accordeon, ses items, chacun avec ses blocs) :
+     * le builder y relit les ids des enfants crees.
      *
      * @return list<array<string, mixed>>
      */
     private function savedTree(Page $page): array
     {
-        $children = $page->blocks()->whereNotNull('parent_id')->whereIn('type', self::editableTypes())
+        $children = $page->blocks()->whereNotNull('parent_id')->whereIn('type', [...self::editableTypes(), self::ITEM_TYPE])
             ->reorder('slot_index')->orderBy('order')->orderBy('id')
             ->get(['id', 'parent_id', 'type', 'slot_index', 'order'])
             ->groupBy('parent_id');
@@ -486,9 +657,7 @@ class BlockSyncService
                     return $block;
                 }
 
-                $block['children'] = ($children->get($block['id']) ?? collect())
-                    ->map(fn (PageBlock $child): array => ['id' => $child->id, 'type' => $child->type, 'slot_index' => $child->slot_index, 'order' => $child->order])
-                    ->values()->all();
+                $block['children'] = $this->savedChildren($children, $block['id']);
 
                 return $block;
             })
@@ -510,13 +679,33 @@ class BlockSyncService
         }
     }
 
+    /**
+     * Enfants d'un bloc dans l'arbre sauvegarde ; un item d'accordeon porte aussi ses blocs.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function savedChildren(BaseCollection $children, int $parentId): array
+    {
+        return ($children->get($parentId) ?? collect())
+            ->map(function (PageBlock $child) use ($children): array {
+                $node = ['id' => $child->id, 'type' => $child->type, 'slot_index' => $child->slot_index, 'order' => $child->order];
+
+                if ($child->type === self::ITEM_TYPE) {
+                    $node['children'] = $this->savedChildren($children, $child->id);
+                }
+
+                return $node;
+            })
+            ->values()->all();
+    }
+
     /** Empreinte de l'etat des blocs racine editables (detecte une sauvegarde depuis un builder perime). */
     public function version(Page $page): string
     {
         $state = $page->blocks()
             ->whereNull('parent_id')
             ->whereIn('type', self::editableTypes())
-            ->with(['media', 'children.media'])
+            ->with(['media', 'children.media', 'children.children.media'])
             ->orderBy('order')
             ->orderBy('id')
             ->get()
@@ -526,14 +715,21 @@ class BlockSyncService
                 $block->order,
                 $this->canonical($block->data ?? []),
                 $block->media->map(fn (Media $media) => [$media->id, data_get($media, 'pivot.alt'), data_get($media, 'pivot.caption')])->all(),
-                $block->children->map(fn (PageBlock $child) => [
+                $block->children->sortBy([['slot_index', 'asc'], ['order', 'asc'], ['id', 'asc']])->map(fn (PageBlock $child) => [
                     $child->id,
                     $child->type,
                     $child->slot_index,
                     $child->order,
                     $this->canonical($child->data ?? []),
                     $child->media->map(fn (Media $media) => [$media->id, data_get($media, 'pivot.alt'), data_get($media, 'pivot.caption')])->all(),
-                ])->all(),
+                    $child->getRelation('children')->sortBy([['order', 'asc'], ['id', 'asc']])->map(fn (PageBlock $content) => [
+                        $content->id,
+                        $content->type,
+                        $content->order,
+                        $this->canonical($content->data ?? []),
+                        $content->getRelation('media')->map(fn (Media $media) => [$media->id, data_get($media, 'pivot.alt'), data_get($media, 'pivot.caption')])->all(),
+                    ])->values()->all(),
+                ])->values()->all(),
             ])
             ->all();
 
@@ -574,7 +770,7 @@ class BlockSyncService
         return array_keys(array_filter(BlockFieldCatalog::all(), fn (array $definition) => $definition['mediaMultiple'] ?? false));
     }
 
-    /** Types conteneurs : entrees du catalogue marquees container (colonnes). */
+    /** Types conteneurs : entrees du catalogue marquees container (colonnes, accordeon). */
     public static function containerTypes(): array
     {
         return array_keys(array_filter(BlockFieldCatalog::all(), fn (array $definition) => isset($definition['container'])));
@@ -589,6 +785,12 @@ class BlockSyncService
     private static function isContainer(string $type): bool
     {
         return in_array($type, self::containerTypes(), true);
+    }
+
+    /** Forme des enfants d'un conteneur : « columns » (blocs par colonne) ou « accordion » (items). */
+    private static function containerKind(string $type): ?string
+    {
+        return BlockFieldCatalog::all()[$type]['container'] ?? null;
     }
 
     /** Nature du media d'un type a media unique : « image » (defaut) ou « video ». */
