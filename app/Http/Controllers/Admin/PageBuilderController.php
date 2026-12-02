@@ -71,10 +71,10 @@ class PageBuilderController extends Controller
     {
         $definition['fields'] = array_map(function (array $field) {
             if (($field['optionsFrom'] ?? null) === 'pdf_documents') {
-                $field['options'] = PdfDocument::query()->orderBy('title')->get(['id', 'title'])
-                    ->map(fn (PdfDocument $document) => ['value' => $document->id, 'label' => $document->title])
-                    ->prepend(['value' => '', 'label' => '-- Choisir --'])
-                    ->values()->all();
+                $documents = PdfDocument::query()->orderBy('title')->get(['id', 'title'])
+                    ->map(fn (PdfDocument $document): array => ['value' => $document->id, 'label' => $document->title])
+                    ->all();
+                $field['options'] = [['value' => '', 'label' => '-- Choisir --'], ...$documents];
             }
 
             return $field;
