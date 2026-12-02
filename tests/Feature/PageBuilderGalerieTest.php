@@ -3,6 +3,7 @@
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\User;
+use App\Services\PageBuilder\BlockSyncService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
@@ -140,9 +141,9 @@ it('change la version de la page quand seul l alt d une image change', function 
     $media = Media::factory()->create();
     pbgSave($this, [pbgGalerie([['id' => $media->id, 'alt' => 'Avant']])])->assertOk();
     $block = $this->page->blocks()->first();
-    $before = app(\App\Services\PageBuilder\BlockSyncService::class)->version($this->page);
+    $before = app(BlockSyncService::class)->version($this->page);
 
     $block->media()->updateExistingPivot($media->id, ['alt' => 'Apres']);
 
-    expect(app(\App\Services\PageBuilder\BlockSyncService::class)->version($this->page->fresh()))->not->toBe($before);
+    expect(app(BlockSyncService::class)->version($this->page->fresh()))->not->toBe($before);
 });
