@@ -138,8 +138,43 @@
                                 </div>
                             </template>
 
+                            {{-- Galerie : liste ordonnee d'images avec alt et legende par image --}}
+                            <template x-if="showsGallery">
+                                <div class="space-y-2">
+                                    <span class="block text-sm font-medium text-cidst-text">Images <span class="text-cidst-primary">*</span>
+                                        <span class="text-xs font-normal text-cidst-muted" x-text="'(' + current.mediaItems.length + ' / {{ \App\Services\PageBuilder\BlockSyncService::MAX_GALLERY_ITEMS }})'"></span>
+                                    </span>
+                                    <p x-show="current.mediaItems.length === 0" class="rounded-lg border-2 border-dashed border-cidst-border p-4 text-center text-sm text-cidst-muted">Aucune image choisie.</p>
+                                    <ul class="space-y-2">
+                                        <template x-for="(item, itemIndex) in current.mediaItems" x-bind:key="item.id">
+                                            <li class="space-y-2 rounded-lg border border-cidst-border bg-cidst-bg p-2">
+                                                <div class="flex items-center gap-2">
+                                                    <img x-bind:src="item.url" alt="" class="h-12 w-12 shrink-0 rounded object-cover">
+                                                    <span class="min-w-0 flex-1 truncate text-xs text-cidst-muted" x-text="item.name"></span>
+                                                    <button type="button" class="rounded p-1.5 text-cidst-muted hover:bg-cidst-surface hover:text-cidst-text disabled:opacity-30"
+                                                            aria-label="Monter l'image" x-bind:disabled="itemIndex === 0" x-on:click="moveGalleryItem(itemIndex, -1)">&uarr;</button>
+                                                    <button type="button" class="rounded p-1.5 text-cidst-muted hover:bg-cidst-surface hover:text-cidst-text disabled:opacity-30"
+                                                            aria-label="Descendre l'image" x-bind:disabled="itemIndex === current.mediaItems.length - 1" x-on:click="moveGalleryItem(itemIndex, 1)">&darr;</button>
+                                                    <button type="button" class="rounded p-1.5 text-cidst-danger hover:bg-cidst-danger-soft"
+                                                            aria-label="Retirer l'image" x-on:click="removeGalleryItem(itemIndex)">&times;</button>
+                                                </div>
+                                                <input type="text" maxlength="255" x-model="item.alt" placeholder="Texte alternatif" aria-label="Texte alternatif de l'image"
+                                                       class="w-full rounded-lg border-cidst-border text-sm focus:border-cidst-primary focus:ring-cidst-primary">
+                                                <input type="text" maxlength="255" x-model="item.caption" placeholder="Légende" aria-label="Légende de l'image"
+                                                       class="w-full rounded-lg border-cidst-border text-sm focus:border-cidst-primary focus:ring-cidst-primary">
+                                            </li>
+                                        </template>
+                                    </ul>
+                                    <button type="button"
+                                            class="rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary focus:outline-none focus:ring-2 focus:ring-cidst-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                                            x-bind:disabled="current.mediaItems.length >= {{ \App\Services\PageBuilder\BlockSyncService::MAX_GALLERY_ITEMS }}"
+                                            x-on:click="pickGallery()">Ajouter des images</button>
+                                    <p x-show="mediaItemsError()" class="text-xs font-medium text-cidst-danger" x-text="mediaItemsError()"></p>
+                                </div>
+                            </template>
+
                             <template x-for="field in fields" x-bind:key="current.uid + ':' + field.key">
-                                <div class="space-y-1">
+                                <div class="space-y-1" x-show="fieldVisible(field)">
                                     <label x-show="field.type !== 'checkbox'" class="block text-sm font-medium text-cidst-text" x-bind:for="'field-' + field.key">
                                         <span x-text="field.label"></span><span x-show="field.required" class="text-cidst-primary"> *</span>
                                     </label>
