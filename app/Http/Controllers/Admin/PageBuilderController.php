@@ -72,12 +72,12 @@ class PageBuilderController extends Controller
     private function mediaPayload(PageBlock $block): array
     {
         if (in_array($block->type, BlockSyncService::galleryTypes(), true)) {
-            return ['mediaItems' => $block->media->map(fn (Media $media) => [
+            return ['mediaItems' => $block->getRelation('media')->map(fn (Media $media) => [
                 'id' => $media->id,
                 'url' => $media->thumbnail_url,
                 'name' => $media->original_name,
-                'alt' => $media->pivot->alt,
-                'caption' => $media->pivot->caption,
+                'alt' => data_get($media, 'pivot.alt'),
+                'caption' => data_get($media, 'pivot.caption'),
             ])->values()->all()];
         }
 
