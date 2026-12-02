@@ -94,6 +94,25 @@ final class BlockFieldCatalog
                 ]],
             ],
         ],
+        'section_fond' => [
+            'creatable' => true,
+            'defaults' => [
+                'title' => '', 'text' => '', 'bg_color' => 'gray',
+                'button_label' => '', 'button_url' => '', 'button_new_tab' => false,
+            ],
+            'fields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
+                ['key' => 'text', 'type' => 'textarea', 'label' => 'Texte', 'required' => true],
+                ['key' => 'bg_color', 'type' => 'select', 'label' => 'Couleur de fond', 'options' => [
+                    ['value' => 'gray', 'label' => 'Gris clair'],
+                    ['value' => 'blue', 'label' => 'Bleu'],
+                    ['value' => 'dark', 'label' => 'Sombre'],
+                ]],
+                ['key' => 'button_label', 'type' => 'text', 'label' => 'Texte du bouton', 'max' => 100],
+                ['key' => 'button_url', 'type' => 'text', 'label' => 'Lien du bouton', 'max' => 255, 'help' => 'Lien interne (/contact) ou externe (https://...).'],
+                ['key' => 'button_new_tab', 'type' => 'checkbox', 'label' => 'Ouvrir le bouton dans un nouvel onglet'],
+            ],
+        ],
     ];
 
     /** @return array<string, array{creatable: bool, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
