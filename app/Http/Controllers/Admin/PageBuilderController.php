@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\SaveBuilderRequest;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Models\PdfDocument;
 use App\Services\DeleteCodeVerifier;
 use App\Services\PageBuilder\BlockFieldCatalog;
 use App\Services\PageBuilder\BlockSyncService;
@@ -49,7 +50,7 @@ class PageBuilderController extends Controller
             ->all();
 
         $types = collect(BlockFieldCatalog::all())
-            ->map(fn (array $definition, string $type) => $definition + ['label' => $labels[$type] ?? $type])
+            ->map(fn (array $definition, string $type) => $this->withOptions($definition) + ['label' => $labels[$type] ?? $type])
             ->all();
 
         return view('admin.pages.builder', [
@@ -63,6 +64,23 @@ class PageBuilderController extends Controller
                 'requiresDeleteCode' => $verifier->isRequiredFor(auth()->user()),
             ],
         ]);
+    }
+
+    /** Remplit les listes de choix dynamiques d'un type (champ `optionsFrom`). */
+    private function withOptions(array $definition): array
+    {
+        $definition['fields'] = array_map(function (array $field) {
+            if (($field['optionsFrom'] ?? null) === 'pdf_documents') {
+                $field['options'] = PdfDocument::query()->orderBy('title')->get(['id', 'title'])
+                    ->map(fn (PdfDocument $document) => ['value' => $document->id, 'label' => $document->title])
+                    ->prepend(['value' => '', 'label' => '-- Choisir --'])
+                    ->values()->all();
+            }
+
+            return $field;
+        }, $definition['fields']);
+
+        return $definition;
     }
 
     /**

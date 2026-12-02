@@ -145,6 +145,14 @@ final class BlockFieldCatalog
                 ['key' => 'autoplay_interval', 'type' => 'number', 'label' => 'Durée d\'affichage (secondes)', 'min' => 2, 'max' => 30, 'showWhen' => ['layout' => 'carousel']],
             ],
         ],
+        'pdf' => [
+            'creatable' => true,
+            'defaults' => ['title' => '', 'pdf_document_id' => ''],
+            'fields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
+                ['key' => 'pdf_document_id', 'type' => 'select', 'label' => 'Document PDF', 'required' => true, 'optionsFrom' => 'pdf_documents', 'help' => 'Pour ajouter un nouveau document, utilisez d\'abord le menu « Documents PDF ».'],
+            ],
+        ],
     ];
 
     /** @return array<string, array{creatable: bool, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
