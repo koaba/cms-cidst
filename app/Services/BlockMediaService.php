@@ -134,7 +134,7 @@ class BlockMediaService
         $block->detachOwnedMedia($block->media()->pluck('media.id')->all());
     }
 
-    private function storeMedia(UploadedFile $file, string $type, array $extra = [], bool $watermark = false): Media
+    public function storeMedia(UploadedFile $file, string $type, array $extra = [], bool $watermark = false): Media
     {
         return $this->uploader->fromUpload(
             $file,
