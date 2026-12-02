@@ -12,7 +12,6 @@ use App\Support\PublicPageCache;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +27,9 @@ use Illuminate\Validation\ValidationException;
  */
 class BlockSyncService
 {
+    /** Nombre maximal d'images d'une galerie (meme limite que l'editeur classique). */
+    public const MAX_GALLERY_ITEMS = 20;
+
     public function __construct(private BlockMediaService $blockMedia) {}
 
     /**
@@ -128,6 +130,7 @@ class BlockSyncService
                 'data' => $data,
                 'media_id' => $this->validatedMediaId($i, $type, $item['media_id'] ?? null, $block, $data),
                 'clear_media' => in_array($type, self::mediaTypes(), true) && ! $this->usesMedia($type, $data),
+                'media_items' => $this->validatedMediaItems($i, $type, $item['media_items'] ?? null, $block),
             ];
         }
 
@@ -138,7 +141,12 @@ class BlockSyncService
     {
         $rules = BlockRegistry::rulesFor($type);
         $mediaFields = $rules instanceof DeclaresMediaFields ? $rules->mediaFields() : [];
-        $validator = Validator::make($input, Arr::except($rules->rules($block === null, $block), $mediaFields), $rules->messages());
+        $fieldRules = array_filter(
+            $rules->rules($block === null, $block),
+            fn (string $key) => ! $this->isMediaRuleKey($key, $mediaFields),
+            ARRAY_FILTER_USE_KEY,
+        );
+        $validator = Validator::make($input, $fieldRules, $rules->messages());
 
         if ($validator->fails()) {
             $errors = [];
@@ -189,6 +197,65 @@ class BlockSyncService
         return (int) $mediaId;
     }
 
+    /** Une regle est-elle celle d'un champ media (« images ») ou de ses elements (« images.* ») ? */
+    private function isMediaRuleKey(string $key, array $mediaFields): bool
+    {
+        foreach ($mediaFields as $field) {
+            if ($key === $field || str_starts_with($key, $field.'.')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * media_items : liste ordonnee des images d'une galerie, choisies dans la mediatheque.
+     * Obligatoire pour un nouveau bloc ; absente ensuite = les images actuelles sont conservees.
+     * Presente, elle remplace la liste : 1 a 20 images distinctes, toutes des images.
+     *
+     * @return list<array{id: int, alt: ?string, caption: ?string}>|null null = rien a changer
+     */
+    private function validatedMediaItems(int $index, string $type, mixed $items, ?PageBlock $block): ?array
+    {
+        if (! in_array($type, self::galleryTypes(), true)) {
+            return null;
+        }
+
+        $error = fn (string $message) => ValidationException::withMessages(["blocks.$index.media_items" => $message]);
+
+        if ($items === null) {
+            return $block === null ? throw $error('Choisissez au moins une image dans la mediatheque.') : null;
+        }
+
+        $list = array_values(array_map(fn (array $item) => [
+            'id' => (int) $item['id'],
+            'alt' => $item['alt'] ?? null,
+            'caption' => $item['caption'] ?? null,
+        ], $items));
+        $ids = array_column($list, 'id');
+
+        if ($list === []) {
+            throw $error('Choisissez au moins une image dans la mediatheque.');
+        }
+
+        if (count($list) > self::MAX_GALLERY_ITEMS) {
+            throw $error('Une galerie contient au plus '.self::MAX_GALLERY_ITEMS.' images.');
+        }
+
+        if (count(array_unique($ids)) !== count($ids)) {
+            throw $error('Une image ne peut figurer qu\'une fois dans la galerie.');
+        }
+
+        $found = Media::query()->whereIn('id', $ids)->where('mime_type', 'like', 'image/%')->count();
+
+        if ($found !== count($ids)) {
+            throw $error('Image introuvable : choisissez des images dans la mediatheque.');
+        }
+
+        return $list;
+    }
+
     /** Le bloc garde-t-il un media avec ces donnees ? (video en lien externe : non). */
     private function usesMedia(string $type, array $data): bool
     {
@@ -233,10 +300,12 @@ class BlockSyncService
                     $this->blockMedia->clearMedia($entry['block']);
                 }
                 $this->attachChosenMedia($entry['block'], $entry['media_id'] ?? null);
+                $this->syncGalleryItems($entry['block'], $entry['media_items'] ?? null);
                 $keptIds[] = $entry['block']->id;
             } else {
                 $created = $page->blocks()->create($attributes + ['type' => $entry['type']]);
                 $this->attachChosenMedia($created, $entry['media_id'] ?? null);
+                $this->syncGalleryItems($created, $entry['media_items'] ?? null);
             }
         }
 
@@ -264,6 +333,14 @@ class BlockSyncService
         }
     }
 
+    /** @param  list<array{id: int, alt: ?string, caption: ?string}>|null  $items */
+    private function syncGalleryItems(PageBlock $block, ?array $items): void
+    {
+        if ($items !== null) {
+            $this->blockMedia->syncGallery($block, $items);
+        }
+    }
+
     /** Empreinte de l'etat des blocs racine editables (detecte une sauvegarde depuis un builder perime). */
     public function version(Page $page): string
     {
@@ -279,7 +356,7 @@ class BlockSyncService
                 $block->type,
                 $block->order,
                 $this->canonical($block->data ?? []),
-                $block->media->pluck('id')->all(),
+                $block->media->map(fn (Media $media) => [$media->id, $media->pivot->alt, $media->pivot->caption])->all(),
             ])
             ->all();
 
@@ -312,6 +389,12 @@ class BlockSyncService
     public static function mediaTypes(): array
     {
         return array_keys(array_filter(BlockFieldCatalog::all(), fn (array $definition) => $definition['media'] ?? false));
+    }
+
+    /** Types a liste d'images : entrees du catalogue marquees mediaMultiple. */
+    public static function galleryTypes(): array
+    {
+        return array_keys(array_filter(BlockFieldCatalog::all(), fn (array $definition) => $definition['mediaMultiple'] ?? false));
     }
 
     /** Nature du media d'un type a media unique : « image » (defaut) ou « video ». */
