@@ -75,7 +75,7 @@ class PageBuilderController extends Controller
 
         return ['media' => $media ? [
             'id' => $media->id,
-            'url' => $media->thumbnail_url,
+            'url' => BlockSyncService::mediaKind($block->type) === 'video' ? ($media->preview_url ?? '') : $media->thumbnail_url,
             'name' => $media->original_name,
         ] : null];
     }

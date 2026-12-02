@@ -122,17 +122,18 @@
 
                             <p x-show="!current.locked && types[current.type]?.note" class="rounded-lg bg-cidst-bg p-2 text-xs text-cidst-muted" x-text="types[current.type]?.note"></p>
 
-                            <template x-if="!current.locked && types[current.type]?.media">
+                            <template x-if="showsMedia">
                                 <div class="space-y-2">
-                                    <span class="block text-sm font-medium text-cidst-text">Image <span class="text-cidst-primary">*</span></span>
-                                    <template x-if="current.media">
+                                    <span class="block text-sm font-medium text-cidst-text"><span x-text="mediaKind === 'video' ? 'Vidéo' : 'Image'"></span> <span class="text-cidst-primary">*</span></span>
+                                    <template x-if="current.media && current.media.url">
                                         <img x-bind:src="current.media.url" x-bind:alt="current.media.name"
                                              class="h-32 w-full rounded-lg border border-cidst-border object-cover">
                                     </template>
-                                    <p x-show="!current.media" class="rounded-lg border-2 border-dashed border-cidst-border p-4 text-center text-sm text-cidst-muted">Aucune image choisie.</p>
+                                    <p x-show="current.media && !current.media.url" class="rounded-lg border border-cidst-border bg-cidst-bg p-4 text-center text-sm text-cidst-text" x-text="current.media?.name"></p>
+                                    <p x-show="!current.media" class="rounded-lg border-2 border-dashed border-cidst-border p-4 text-center text-sm text-cidst-muted" x-text="mediaKind === 'video' ? 'Aucune vidéo choisie.' : 'Aucune image choisie.'"></p>
                                     <button type="button"
                                             class="rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary focus:outline-none focus:ring-2 focus:ring-cidst-primary/40"
-                                            x-on:click="pickImage()" x-text="current.media ? 'Changer' : 'Choisir une image'"></button>
+                                            x-on:click="pickMedia()" x-text="current.media ? 'Changer' : (mediaKind === 'video' ? 'Choisir une vidéo' : 'Choisir une image')"></button>
                                     <p x-show="fieldError('media_id')" class="text-xs font-medium text-cidst-danger" x-text="fieldError('media_id')"></p>
                                 </div>
                             </template>

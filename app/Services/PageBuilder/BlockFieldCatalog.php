@@ -113,15 +113,30 @@ final class BlockFieldCatalog
                 ['key' => 'button_new_tab', 'type' => 'checkbox', 'label' => 'Ouvrir le bouton dans un nouvel onglet'],
             ],
         ],
+        'video' => [
+            'creatable' => true,
+            'media' => true,
+            'mediaKind' => 'video',
+            'mediaWhen' => ['source_type' => 'upload'],
+            'defaults' => ['title' => '', 'source_type' => 'upload', 'url' => ''],
+            'fields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
+                ['key' => 'source_type', 'type' => 'select', 'label' => 'Source de la vidéo', 'options' => [
+                    ['value' => 'upload', 'label' => 'Vidéo de la médiathèque (MP4, WebM)'],
+                    ['value' => 'url', 'label' => 'Lien YouTube ou Vimeo'],
+                ]],
+                ['key' => 'url', 'type' => 'text', 'label' => 'Lien de la vidéo', 'max' => 255, 'help' => 'Utilisé seulement avec la source « Lien YouTube ou Vimeo ».'],
+            ],
+        ],
     ];
 
-    /** @return array<string, array{creatable: bool, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
+    /** @return array<string, array{creatable: bool, media?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
     public static function all(): array
     {
         return self::DEFINITIONS;
     }
 
-    /** @return array{creatable: bool, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
+    /** @return array{creatable: bool, media?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
     public static function for(string $type): array
     {
         return self::DEFINITIONS[$type]

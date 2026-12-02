@@ -45,12 +45,12 @@ class BlockMediaService
      * moindre ecriture. L'ancien media n'est supprime que s'il n'est plus
      * utilise nulle part (meme regle que detachOwnedMedia).
      */
-    public function attachExisting(PageBlock $block, int $mediaId): void
+    public function attachExisting(PageBlock $block, int $mediaId, string $kind = 'image'): void
     {
         $media = Media::findOrFail($mediaId);
 
-        if (! str_starts_with((string) $media->mime_type, 'image/')) {
-            throw new InvalidArgumentException('Seule une image peut etre rattachee a ce bloc.');
+        if (! str_starts_with((string) $media->mime_type, $kind.'/')) {
+            throw new InvalidArgumentException("Seul un media de type {$kind} peut etre rattache a ce bloc.");
         }
 
         $previousIds = $block->media()->pluck('media.id')
@@ -127,6 +127,12 @@ class BlockMediaService
         $data = $block->data;
         $data['pdf_document_id'] = $this->resolvePdfDocument($request);
         $block->update(['data' => $data]);
+    }
+
+    /** Detache les medias du bloc ; ceux qui ne servent plus nulle part sont supprimes. */
+    public function clearMedia(PageBlock $block): void
+    {
+        $this->detachAll($block);
     }
 
     private function detachAll(PageBlock $block): void
