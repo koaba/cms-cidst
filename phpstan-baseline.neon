@@ -409,31 +409,7 @@ parameters:
 			path: app/Services/PageBuilder/BlockSyncService.php
 
 		-
-			message: '#^Method App\\Services\\PageBuilder\\BlockSyncService\:\:plan\(\) should return list\<array\{block\: App\\Models\\PageBlock\|null, type\: string, data\: array\|null\}\> but returns list\<array\{block\: Illuminate\\Database\\Eloquent\\Model, type\: mixed, data\: null\}\|array\{block\: Illuminate\\Database\\Eloquent\\Model\|null, type\: mixed, data\: array, media_id\: int\|null\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
-
-		-
-			message: '#^Offset ''media'' on array\{creatable\: bool, defaults\: array, fields\: list\<array\>, design\?\: array\{fields\: list\<array\>\}, note\?\: string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: bool\)\|null, Closure\(App\\Models\\PageBlock\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
-
-		-
-			message: '#^Parameter \#4 \$block of method App\\Services\\PageBuilder\\BlockSyncService\:\:validatedData\(\) expects App\\Models\\PageBlock\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
-
-		-
-			message: '#^Parameter \#4 \$block of method App\\Services\\PageBuilder\\BlockSyncService\:\:validatedMediaId\(\) expects App\\Models\\PageBlock\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Services/PageBuilder/BlockSyncService.php
