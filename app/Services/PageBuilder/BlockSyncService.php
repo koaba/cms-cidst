@@ -101,6 +101,7 @@ class BlockSyncService
         $plan = [];
 
         foreach ($items as $i => $item) {
+            /** @var PageBlock|null $block */
             $block = isset($item['id']) ? $roots->get($item['id']) : null;
             $type = $block->type ?? $item['type'];
 
@@ -119,11 +120,14 @@ class BlockSyncService
                 throw ValidationException::withMessages(["blocks.$i.type" => 'Ce type de bloc n\'est pas modifiable dans le Page Builder.']);
             }
 
+            $data = $this->validatedData($i, $type, $item['data'] ?? [], $block);
+
             $plan[] = [
                 'block' => $block,
                 'type' => $type,
-                'data' => $this->validatedData($i, $type, $item['data'] ?? [], $block),
-                'media_id' => $this->validatedMediaId($i, $type, $item['media_id'] ?? null, $block),
+                'data' => $data,
+                'media_id' => $this->validatedMediaId($i, $type, $item['media_id'] ?? null, $block, $data),
+                'clear_media' => in_array($type, self::mediaTypes(), true) && ! $this->usesMedia($type, $data),
             ];
         }
 
@@ -151,30 +155,54 @@ class BlockSyncService
     }
 
     /**
-     * media_id : image choisie dans la mediatheque (types a image unique).
-     * Obligatoire a la creation ; absent ensuite = l'image actuelle est conservee.
+     * media_id : media choisi dans la mediatheque (types a media unique).
+     * Obligatoire tant que le bloc n'en a pas ; absent ensuite = le media actuel est conserve.
+     * Un type dont le media depend d'un champ (video : source « upload ») ne demande rien
+     * quand ce champ vaut autre chose.
      */
-    private function validatedMediaId(int $index, string $type, mixed $mediaId, ?PageBlock $block): ?int
+    private function validatedMediaId(int $index, string $type, mixed $mediaId, ?PageBlock $block, array $data): ?int
     {
-        if (! in_array($type, self::mediaTypes(), true)) {
+        if (! in_array($type, self::mediaTypes(), true) || ! $this->usesMedia($type, $data)) {
             return null;
         }
 
+        $kind = self::mediaKind($type);
+        $label = $kind === 'video' ? 'une video' : 'une image';
+
         if ($mediaId === null || $mediaId === '') {
-            if ($block === null) {
-                throw ValidationException::withMessages(["blocks.$index.media_id" => 'Choisissez une image dans la mediatheque.']);
+            // Un bloc dont le media est conditionnel (video) doit en avoir un des que la condition est vraie.
+            $conditional = isset(BlockFieldCatalog::for($type)['mediaWhen']);
+
+            if ($block === null || ($conditional && ! $block->media()->exists())) {
+                throw ValidationException::withMessages(["blocks.$index.media_id" => "Choisissez $label dans la mediatheque."]);
             }
 
             return null;
         }
 
-        $isImage = Media::query()->whereKey((int) $mediaId)->where('mime_type', 'like', 'image/%')->exists();
+        $valid = Media::query()->whereKey((int) $mediaId)->where('mime_type', 'like', $kind.'/%')->exists();
 
-        if (! $isImage) {
-            throw ValidationException::withMessages(["blocks.$index.media_id" => 'Image introuvable : choisissez une image de la mediatheque.']);
+        if (! $valid) {
+            throw ValidationException::withMessages(["blocks.$index.media_id" => ucfirst($label).' introuvable : choisissez-en une dans la mediatheque.']);
         }
 
         return (int) $mediaId;
+    }
+
+    /** Le bloc garde-t-il un media avec ces donnees ? (video en lien externe : non). */
+    private function usesMedia(string $type, array $data): bool
+    {
+        if (! in_array($type, self::mediaTypes(), true)) {
+            return false;
+        }
+
+        foreach (BlockFieldCatalog::for($type)['mediaWhen'] ?? [] as $key => $expected) {
+            if (($data[$key] ?? null) !== $expected) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** Nombre de blocs racine editables absents du plan : ceux que apply() va supprimer. */
@@ -201,6 +229,9 @@ class BlockSyncService
 
             if ($entry['block']) {
                 $entry['block']->update($attributes);
+                if ($entry['clear_media'] ?? false) {
+                    $this->blockMedia->clearMedia($entry['block']);
+                }
                 $this->attachChosenMedia($entry['block'], $entry['media_id'] ?? null);
                 $keptIds[] = $entry['block']->id;
             } else {
@@ -229,7 +260,7 @@ class BlockSyncService
     private function attachChosenMedia(PageBlock $block, ?int $mediaId): void
     {
         if ($mediaId !== null) {
-            $this->blockMedia->attachExisting($block, $mediaId);
+            $this->blockMedia->attachExisting($block, $mediaId, self::mediaKind($block->type));
         }
     }
 
@@ -281,6 +312,12 @@ class BlockSyncService
     public static function mediaTypes(): array
     {
         return array_keys(array_filter(BlockFieldCatalog::all(), fn (array $definition) => $definition['media'] ?? false));
+    }
+
+    /** Nature du media d'un type a media unique : « image » (defaut) ou « video ». */
+    public static function mediaKind(string $type): string
+    {
+        return BlockFieldCatalog::for($type)['mediaKind'] ?? 'image';
     }
 
     private function isEditable(string $type): bool
