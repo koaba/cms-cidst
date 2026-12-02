@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveBuilderRequest;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Services\DeleteCodeVerifier;
@@ -64,9 +65,22 @@ class PageBuilderController extends Controller
         ]);
     }
 
-    /** Image actuelle des blocs a image unique (null si aucune). Aucune cle pour les autres types. */
+    /**
+     * Image actuelle des blocs a image unique (null si aucune), ou liste ordonnee des images
+     * d'une galerie avec alt et legende. Aucune cle pour les autres types.
+     */
     private function mediaPayload(PageBlock $block): array
     {
+        if (in_array($block->type, BlockSyncService::galleryTypes(), true)) {
+            return ['mediaItems' => $block->media->map(fn (Media $media) => [
+                'id' => $media->id,
+                'url' => $media->thumbnail_url,
+                'name' => $media->original_name,
+                'alt' => $media->pivot->alt,
+                'caption' => $media->pivot->caption,
+            ])->values()->all()];
+        }
+
         if (! in_array($block->type, BlockSyncService::mediaTypes(), true)) {
             return [];
         }
