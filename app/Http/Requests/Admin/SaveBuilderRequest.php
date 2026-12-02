@@ -6,8 +6,9 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Valide l'enveloppe envoyee par le Page Builder : la liste des blocs racine
- * et la version de reference. Le contenu de chaque bloc est valide plus loin,
- * par les regles de son type (BlockSyncService).
+ * et la version de reference. Un conteneur porte `children` : des blocs (colonnes) ou des
+ * items, eux-memes porteurs de `children` (accordeon). Le contenu de chaque bloc est valide
+ * plus loin, par les regles de son type (BlockSyncService).
  */
 class SaveBuilderRequest extends FormRequest
 {
@@ -34,13 +35,23 @@ class SaveBuilderRequest extends FormRequest
             'blocks.*.children.*' => ['array'],
             'blocks.*.children.*.id' => ['nullable', 'integer'],
             'blocks.*.children.*.type' => ['required', 'string'],
-            'blocks.*.children.*.slot_index' => ['required', 'integer', 'min:0', 'max:5'],
+            'blocks.*.children.*.slot_index' => ['required', 'integer', 'min:0', 'max:59'],
             'blocks.*.children.*.data' => ['nullable', 'array'],
             'blocks.*.children.*.media_id' => ['nullable', 'integer'],
             'blocks.*.children.*.media_items' => ['nullable', 'array', 'max:20'],
             'blocks.*.children.*.media_items.*.id' => ['required', 'integer'],
             'blocks.*.children.*.media_items.*.alt' => ['nullable', 'string', 'max:255'],
             'blocks.*.children.*.media_items.*.caption' => ['nullable', 'string', 'max:255'],
+            'blocks.*.children.*.children' => ['nullable', 'array', 'max:60'],
+            'blocks.*.children.*.children.*' => ['array'],
+            'blocks.*.children.*.children.*.id' => ['nullable', 'integer'],
+            'blocks.*.children.*.children.*.type' => ['required', 'string'],
+            'blocks.*.children.*.children.*.data' => ['nullable', 'array'],
+            'blocks.*.children.*.children.*.media_id' => ['nullable', 'integer'],
+            'blocks.*.children.*.children.*.media_items' => ['nullable', 'array', 'max:20'],
+            'blocks.*.children.*.children.*.media_items.*.id' => ['required', 'integer'],
+            'blocks.*.children.*.children.*.media_items.*.alt' => ['nullable', 'string', 'max:255'],
+            'blocks.*.children.*.children.*.media_items.*.caption' => ['nullable', 'string', 'max:255'],
             'version' => ['nullable', 'string'],
         ];
     }

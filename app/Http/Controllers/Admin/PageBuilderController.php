@@ -26,7 +26,7 @@ class PageBuilderController extends Controller
         $blocks = $page->blocks()
             ->whereNull('parent_id')
             ->withCount('children')
-            ->with(['media', 'children.media'])
+            ->with(['media', 'children.media', 'children.children.media'])
             ->orderBy('order')
             ->get()
             ->map(fn (PageBlock $block) => $this->blockPayload($block, $page, $labels))
@@ -83,11 +83,36 @@ class PageBuilderController extends Controller
         if (! $nested && in_array($block->type, BlockSyncService::containerTypes(), true)) {
             $payload['children'] = $block->children
                 ->sortBy([['slot_index', 'asc'], ['order', 'asc'], ['id', 'asc']])
-                ->map(fn (PageBlock $child) => $this->blockPayload($child, $page, $labels, true))
+                ->map(fn (PageBlock $child) => $child->type === BlockSyncService::ITEM_TYPE
+                    ? $this->itemPayload($child, $page, $labels)
+                    : $this->blockPayload($child, $page, $labels, true))
                 ->values()->all();
         }
 
         return $payload;
+    }
+
+    /**
+     * Item d'accordeon : un titre et la liste de ses blocs de contenu. Les relations
+     * `children` et `media` sont chargees par show().
+     *
+     * @param  array<string, string>  $labels
+     * @return array<string, mixed>
+     */
+    private function itemPayload(PageBlock $item, Page $page, array $labels): array
+    {
+        return [
+            'id' => $item->id,
+            'type' => BlockSyncService::ITEM_TYPE,
+            'label' => (string) config('page_blocks.internal_types.'.BlockSyncService::ITEM_TYPE),
+            'locked' => false,
+            'slot_index' => $item->slot_index,
+            'data' => $item->data ?? [],
+            'children' => $item->getRelation('children')
+                ->sortBy([['order', 'asc'], ['id', 'asc']])
+                ->map(fn (PageBlock $content) => $this->blockPayload($content, $page, $labels, true))
+                ->values()->all(),
+        ];
     }
 
     /** Remplit les listes de choix dynamiques d'un type (champ `optionsFrom`). */
@@ -136,21 +161,27 @@ class PageBuilderController extends Controller
         ] : null];
     }
 
+    /** Remet en ordre (cles numeriques) les enfants d'un bloc, puis ceux de chaque enfant. */
+    private function inOrder(array $block): array
+    {
+        if (isset($block['children'])) {
+            $block['children'] = collect($block['children'])->sortKeys()->values()
+                ->map(fn (array $child) => $this->inOrder($child))
+                ->all();
+        }
+
+        return $block;
+    }
+
     public function save(SaveBuilderRequest $request, Page $page, BlockSyncService $sync, DeleteCodeVerifier $verifier): JsonResponse
     {
         $payload = $request->validated();
 
         // validated() reconstruit le tableau regle par regle : un nouveau bloc (sans id) arrive apres les blocs qui en ont.
         // On remet les blocs dans l'ordre du payload (cles numeriques) avant de synchroniser.
-        // Meme remise en ordre pour la liste des enfants de chaque bloc conteneur.
+        // Meme remise en ordre, a chaque niveau, pour les enfants d'un conteneur (et le contenu de ses items).
         $items = collect($payload['blocks'])->sortKeys()->values()
-            ->map(function (array $item) {
-                if (isset($item['children'])) {
-                    $item['children'] = collect($item['children'])->sortKeys()->values()->all();
-                }
-
-                return $item;
-            })
+            ->map(fn (array $item) => $this->inOrder($item))
             ->all();
 
         try {
