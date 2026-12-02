@@ -30,6 +30,17 @@ class SaveBuilderRequest extends FormRequest
             'blocks.*.media_items.*.id' => ['required', 'integer'],
             'blocks.*.media_items.*.alt' => ['nullable', 'string', 'max:255'],
             'blocks.*.media_items.*.caption' => ['nullable', 'string', 'max:255'],
+            'blocks.*.children' => ['nullable', 'array', 'max:60'],
+            'blocks.*.children.*' => ['array'],
+            'blocks.*.children.*.id' => ['nullable', 'integer'],
+            'blocks.*.children.*.type' => ['required', 'string'],
+            'blocks.*.children.*.slot_index' => ['required', 'integer', 'min:0', 'max:5'],
+            'blocks.*.children.*.data' => ['nullable', 'array'],
+            'blocks.*.children.*.media_id' => ['nullable', 'integer'],
+            'blocks.*.children.*.media_items' => ['nullable', 'array', 'max:20'],
+            'blocks.*.children.*.media_items.*.id' => ['required', 'integer'],
+            'blocks.*.children.*.media_items.*.alt' => ['nullable', 'string', 'max:255'],
+            'blocks.*.children.*.media_items.*.caption' => ['nullable', 'string', 'max:255'],
             'version' => ['nullable', 'string'],
         ];
     }

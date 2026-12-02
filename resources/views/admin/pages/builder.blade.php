@@ -85,7 +85,45 @@
                                     <span x-show="block.id === null" class="rounded bg-cidst-primary/10 px-2 py-0.5 text-xs text-cidst-primary">Nouveau</span>
                                 </div>
                                 <p class="mt-1 truncate text-sm text-cidst-muted" x-text="summary(block)"></p>
-                                <p x-show="blockError(block.uid)" class="mt-1 text-xs font-medium text-cidst-danger" x-text="blockError(block.uid)"></p>
+                                <p x-show="containerError(block)" class="mt-1 text-xs font-medium text-cidst-danger" x-text="containerError(block)"></p>
+
+                                {{-- Conteneur (colonnes) : une zone par colonne, avec ses blocs --}}
+                                <template x-if="isContainer(block)">
+                                    <div class="mt-3 space-y-2">
+                                        <template x-for="slot in columnSlots(block)" x-bind:key="block.uid + ':col:' + slot">
+                                            <div class="rounded-lg border border-dashed border-cidst-border bg-cidst-bg p-2">
+                                                <p class="text-xs font-semibold text-cidst-muted" x-text="'Colonne ' + (slot + 1)"></p>
+                                                <ul class="mt-1 space-y-1">
+                                                    <template x-for="(child, childIndex) in slotChildren(block, slot)" x-bind:key="child.uid">
+                                                        <li class="flex items-center gap-1 rounded-md border bg-cidst-surface px-2 py-1.5 text-sm"
+                                                            x-bind:class="selectedUid === child.uid ? 'border-cidst-primary ring-1 ring-cidst-primary/30' : 'border-cidst-border'">
+                                                            <button type="button" class="min-w-0 flex-1 text-left focus:outline-none focus:ring-2 focus:ring-cidst-primary/40" x-on:click.stop="select(child.uid)">
+                                                                <span class="font-medium text-cidst-text" x-text="child.label"></span>
+                                                                <span x-show="child.id === null" class="ml-1 text-xs text-cidst-primary">Nouveau</span>
+                                                                <span class="block truncate text-xs text-cidst-muted" x-text="summary(child)"></span>
+                                                                <span x-show="blockError(child.uid)" class="block text-xs font-medium text-cidst-danger" x-text="blockError(child.uid)"></span>
+                                                            </button>
+                                                            <button type="button" class="rounded p-1 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
+                                                                    aria-label="Monter le bloc dans la colonne" x-bind:disabled="childIndex === 0" x-on:click.stop="moveChild(block, child, -1)">&uarr;</button>
+                                                            <button type="button" class="rounded p-1 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
+                                                                    aria-label="Descendre le bloc dans la colonne" x-bind:disabled="childIndex === slotChildren(block, slot).length - 1" x-on:click.stop="moveChild(block, child, 1)">&darr;</button>
+                                                            <button type="button" class="rounded p-1 text-cidst-danger hover:bg-cidst-danger-soft"
+                                                                    aria-label="Retirer le bloc de la colonne" x-on:click.stop="removeChild(block, child)">&times;</button>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                                <select class="mt-2 w-full rounded-lg border-cidst-border text-sm focus:border-cidst-primary focus:ring-cidst-primary"
+                                                        aria-label="Ajouter un bloc dans la colonne"
+                                                        x-on:click.stop x-on:change.stop="addChild(block, slot, $event.target.value); $event.target.value = ''">
+                                                    <option value="">+ Ajouter un bloc…</option>
+                                                    <template x-for="item in nestablePalette" x-bind:key="item.type">
+                                                        <option x-bind:value="item.type" x-text="item.label"></option>
+                                                    </template>
+                                                </select>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
                             </div>
                             <div class="flex shrink-0 gap-1">
                                 <button type="button" class="rounded p-1.5 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
@@ -112,6 +150,22 @@
                                 <h2 class="font-display text-lg font-semibold text-cidst-text" x-text="current.label"></h2>
                                 <button type="button" class="rounded p-1.5 text-cidst-muted hover:bg-cidst-bg lg:hidden" aria-label="Fermer" x-on:click="close()">&times;</button>
                             </div>
+
+                            {{-- Bloc range dans une colonne : retour au conteneur et choix de la colonne --}}
+                            <template x-if="current.parentUid">
+                                <div class="space-y-2">
+                                    <button type="button" class="text-sm text-cidst-muted hover:underline" x-on:click="select(current.parentUid)">&larr; Retour aux colonnes</button>
+                                    <div class="space-y-1">
+                                        <label class="block text-sm font-medium text-cidst-text" for="child-slot">Colonne</label>
+                                        <select id="child-slot" x-model.number="current.slotIndex"
+                                                class="w-full rounded-lg border-cidst-border text-sm focus:border-cidst-primary focus:ring-cidst-primary">
+                                            <template x-for="slot in siblingSlots" x-bind:key="slot">
+                                                <option x-bind:value="slot" x-text="'Colonne ' + (slot + 1)"></option>
+                                            </template>
+                                        </select>
+                                    </div>
+                                </div>
+                            </template>
 
                             <template x-if="current.locked">
                                 <div class="space-y-3 text-sm text-cidst-muted">

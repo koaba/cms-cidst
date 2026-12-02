@@ -153,15 +153,24 @@ final class BlockFieldCatalog
                 ['key' => 'pdf_document_id', 'type' => 'select', 'label' => 'Document PDF', 'required' => true, 'optionsFrom' => 'pdf_documents', 'help' => 'Pour ajouter un nouveau document, utilisez d\'abord le menu « Documents PDF ».'],
             ],
         ],
+        'colonnes' => [
+            'creatable' => true,
+            'container' => 'columns',
+            'defaults' => ['title' => '', 'column_count' => 2],
+            'fields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
+                ['key' => 'column_count', 'type' => 'number', 'label' => 'Nombre de colonnes', 'required' => true, 'min' => 2, 'max' => 6, 'help' => 'Réduire le nombre de colonnes exige de vider d\'abord les colonnes retirées.'],
+            ],
+        ],
     ];
 
-    /** @return array<string, array{creatable: bool, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
+    /** @return array<string, array{creatable: bool, container?: string, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
     public static function all(): array
     {
         return self::DEFINITIONS;
     }
 
-    /** @return array{creatable: bool, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
+    /** @return array{creatable: bool, container?: string, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
     public static function for(string $type): array
     {
         return self::DEFINITIONS[$type]

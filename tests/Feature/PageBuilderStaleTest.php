@@ -103,7 +103,7 @@ it("change de version quand l'image d'un bloc change", function () {
 });
 
 it('ne change pas de version quand un bloc verrouille ou un enfant change', function () {
-    $cols = $this->page->blocks()->create(['type' => 'colonnes', 'data' => ['column_count' => 2], 'order' => 1]);
+    $cols = $this->page->blocks()->create(['type' => 'accordeon', 'data' => ['column_count' => 2], 'order' => 1]);
     $v1 = staleVersion($this);
 
     $cols->update(['data' => ['column_count' => 3]]);
