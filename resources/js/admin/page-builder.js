@@ -6,11 +6,20 @@
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
+/** Meme limite que le serveur (BlockSyncService::MAX_GALLERY_ITEMS). */
+export const MAX_GALLERY_ITEMS = 20;
+
 /** Blocs verrouilles : id et type seulement. Nouveaux blocs : sans id. */
 export function buildPayload(blocks) {
     return blocks.map((block) => (block.locked
         ? { id: block.id, type: block.type }
-        : { id: block.id ?? undefined, type: block.type, data: block.data, media_id: block.mediaId ?? undefined }));
+        : {
+            id: block.id ?? undefined,
+            type: block.type,
+            data: block.data,
+            media_id: block.mediaId ?? undefined,
+            media_items: block.mediaItems?.map(({ id, alt, caption }) => ({ id, alt: alt || null, caption: caption || null })),
+        }));
 }
 
 /**
@@ -105,6 +114,7 @@ export function pageBuilder() {
                 childrenCount: raw.childrenCount ?? 0,
                 media: raw.media ?? null,
                 mediaId: null,
+                mediaItems: raw.mediaItems ?? null,
                 data: raw.locked ? {} : { ...clone(this.types[raw.type]?.defaults ?? {}), ...(raw.data ?? {}) },
             };
         },
@@ -136,6 +146,16 @@ export function pageBuilder() {
             return Object.entries(definition.mediaWhen ?? {}).every(([key, value]) => this.current.data[key] === value);
         },
 
+        /** Le bloc courant est-il une galerie (liste d'images) ? */
+        get showsGallery() {
+            return !!this.current && !this.current.locked && Array.isArray(this.current.mediaItems);
+        },
+
+        /** Un champ a `showWhen` n'est affiche que si les autres champs ont ces valeurs. */
+        fieldVisible(field) {
+            return Object.entries(field.showWhen ?? {}).every(([key, value]) => this.current?.data[key] === value);
+        },
+
         get designFields() {
             return this.current && !this.current.locked ? (this.types[this.current.type]?.design?.fields ?? []) : [];
         },
@@ -164,6 +184,7 @@ export function pageBuilder() {
                 case 'banniere_hero': return clip(data.titre);
                 case 'image': return clip(data.alt || block.media?.name);
                 case 'video': return clip(data.title || (data.source_type === 'url' ? data.url : block.media?.name));
+                case 'galerie': return `${block.mediaItems?.length ?? 0} image(s) · ${data.layout === 'carousel' ? 'carrousel' : 'grille'}`;
                 case 'bouton': return clip(data.label);
                 case 'citation': return clip(data.content);
                 case 'separateur': return data.style === 'epais' ? 'Trait épais' : 'Trait fin';
@@ -196,6 +217,52 @@ export function pageBuilder() {
                 },
             });
         },
+
+        pickGallery() {
+            const block = this.current;
+            if (!block || !window.MediaPicker || !Array.isArray(block.mediaItems)) return;
+
+            window.MediaPicker.open({
+                mode: 'multiple',
+                accept: 'image/*',
+                onConfirm: (items) => {
+                    const known = new Set(block.mediaItems.map((item) => item.id));
+                    const fresh = items.filter((item) => !known.has(item.id) && (!item.mime || item.mime.startsWith('image/')));
+                    const room = MAX_GALLERY_ITEMS - block.mediaItems.length;
+
+                    block.mediaItems.push(...fresh.slice(0, room).map((item) => ({ id: item.id, url: item.url, name: item.name, alt: '', caption: '' })));
+
+                    if (fresh.length > 0) this.markDirty();
+                    if (fresh.length > room) {
+                        this.setStatus(`Une galerie contient au plus ${MAX_GALLERY_ITEMS} images : les suivantes n\u2019ont pas \u00e9t\u00e9 ajout\u00e9es.`, 'error');
+                    }
+                },
+            });
+        },
+
+        moveGalleryItem(index, delta) {
+            const list = this.current?.mediaItems;
+            const target = index + delta;
+            if (!list || target < 0 || target >= list.length) return;
+
+            const [item] = list.splice(index, 1);
+            list.splice(target, 0, item);
+            this.markDirty();
+        },
+
+        removeGalleryItem(index) {
+            this.current?.mediaItems?.splice(index, 1);
+            this.markDirty();
+        },
+
+        /** Premiere erreur de la liste d'images (`media_items`, `media_items.N.alt`...). */
+        mediaItemsError() {
+            const errors = this.errors[this.selectedUid] ?? {};
+            const key = Object.keys(errors).find((name) => name === 'media_items' || name.startsWith('media_items.'));
+
+            return key ? (errors[key][0] ?? '') : '';
+        },
+
         close() { this.selectedUid = null; },
 
         reload() {
@@ -233,6 +300,7 @@ export function pageBuilder() {
                 childrenCount: 0,
                 media: null,
                 mediaId: null,
+                mediaItems: definition.mediaMultiple ? [] : null,
                 data: clone(definition.defaults),
             };
 
