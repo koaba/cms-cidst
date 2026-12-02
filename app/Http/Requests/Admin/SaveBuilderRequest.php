@@ -26,6 +26,10 @@ class SaveBuilderRequest extends FormRequest
             'blocks.*.type' => ['required', 'string'],
             'blocks.*.data' => ['nullable', 'array'],
             'blocks.*.media_id' => ['nullable', 'integer'],
+            'blocks.*.media_items' => ['nullable', 'array', 'max:20'],
+            'blocks.*.media_items.*.id' => ['required', 'integer'],
+            'blocks.*.media_items.*.alt' => ['nullable', 'string', 'max:255'],
+            'blocks.*.media_items.*.caption' => ['nullable', 'string', 'max:255'],
             'version' => ['nullable', 'string'],
         ];
     }
