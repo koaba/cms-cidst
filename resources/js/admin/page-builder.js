@@ -123,6 +123,19 @@ export function pageBuilder() {
             return this.current && !this.current.locked ? (this.types[this.current.type]?.fields ?? []) : [];
         },
 
+        /** « image » ou « video » : nature du media unique du bloc courant. */
+        get mediaKind() {
+            return this.types[this.current?.type]?.mediaKind ?? 'image';
+        },
+
+        /** Le selecteur de media est-il utile pour ce bloc ? (video : seulement avec la source « upload »). */
+        get showsMedia() {
+            const definition = this.types[this.current?.type];
+            if (!this.current || this.current.locked || !definition?.media) return false;
+
+            return Object.entries(definition.mediaWhen ?? {}).every(([key, value]) => this.current.data[key] === value);
+        },
+
         get designFields() {
             return this.current && !this.current.locked ? (this.types[this.current.type]?.design?.fields ?? []) : [];
         },
@@ -150,6 +163,7 @@ export function pageBuilder() {
                 case 'texte': return clip(data.title || data.content);
                 case 'banniere_hero': return clip(data.titre);
                 case 'image': return clip(data.alt || block.media?.name);
+                case 'video': return clip(data.title || (data.source_type === 'url' ? data.url : block.media?.name));
                 case 'bouton': return clip(data.label);
                 case 'citation': return clip(data.content);
                 case 'separateur': return data.style === 'epais' ? 'Trait épais' : 'Trait fin';
@@ -159,17 +173,20 @@ export function pageBuilder() {
 
         select(uid) { this.selectedUid = uid; },
 
-        pickImage() {
+        pickMedia() {
             const block = this.current;
             if (!block || !window.MediaPicker) return;
 
+            const kind = this.mediaKind;
+
             window.MediaPicker.open({
                 mode: 'single',
+                accept: kind === 'video' ? 'video/mp4,video/webm' : 'image/*',
                 onConfirm: ([item]) => {
                     if (!item) return;
 
-                    if (item.mime && !item.mime.startsWith('image/')) {
-                        this.setStatus('Ce fichier n\u2019est pas une image.', 'error');
+                    if (item.mime && !item.mime.startsWith(`${kind}/`)) {
+                        this.setStatus(kind === 'video' ? 'Ce fichier n\u2019est pas une vid\u00e9o.' : 'Ce fichier n\u2019est pas une image.', 'error');
                         return;
                     }
 
