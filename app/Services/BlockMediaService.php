@@ -65,6 +65,30 @@ class BlockMediaService
         $block->detachOwnedMedia($previousIds);
     }
 
+    /**
+     * Remplace la liste des images d'une galerie par `$items`, dans cet ordre,
+     * avec alt et legende par image. Les images retirees ne sont supprimees
+     * que si elles ne servent plus nulle part. Rattacher avant de detacher :
+     * une image conservee ne passe jamais par la suppression d'orphelin.
+     *
+     * @param  list<array{id: int, alt?: string|null, caption?: string|null}>  $items
+     */
+    public function syncGallery(PageBlock $block, array $items): void
+    {
+        $pivot = [];
+        foreach ($items as $position => $item) {
+            $pivot[$item['id']] = ['order' => $position, 'alt' => $item['alt'] ?? null, 'caption' => $item['caption'] ?? null];
+        }
+
+        $removed = $block->media()->pluck('media.id')
+            ->map(fn ($id) => (int) $id)
+            ->reject(fn (int $id) => isset($pivot[$id]))
+            ->all();
+
+        $block->media()->syncWithoutDetaching($pivot);
+        $block->detachOwnedMedia($removed);
+    }
+
     private function handleSingleImage(Request $request, PageBlock $block): void
     {
         if ($request->boolean('delete_image')) {
