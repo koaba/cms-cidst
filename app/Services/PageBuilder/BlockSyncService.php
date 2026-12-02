@@ -473,7 +473,7 @@ class BlockSyncService
     private function savedTree(Page $page): array
     {
         $children = $page->blocks()->whereNotNull('parent_id')->whereIn('type', self::editableTypes())
-            ->orderBy('slot_index')->orderBy('order')->orderBy('id')
+            ->reorder('slot_index')->orderBy('order')->orderBy('id')
             ->get(['id', 'parent_id', 'type', 'slot_index', 'order'])
             ->groupBy('parent_id');
 

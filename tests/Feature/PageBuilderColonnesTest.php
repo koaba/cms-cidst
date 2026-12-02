@@ -77,7 +77,7 @@ it('cree des colonnes avec leurs enfants, ordonnes dans chaque colonne', functio
     $response = pbcSave($this, [pbcColonnes(2, [pbcTexte('A1', 0), pbcTexte('B1', 1), pbcTexte('A2', 0)])])->assertOk();
 
     $cols = $this->page->blocks()->whereNull('parent_id')->firstOrFail();
-    $children = $cols->children()->orderBy('slot_index')->orderBy('order')->get();
+    $children = $cols->children()->reorder('slot_index')->orderBy('order')->get();
 
     expect($cols->data)->toBe(['title' => 'Mes colonnes', 'column_count' => 2])
         ->and($children->map(fn (PageBlock $c) => [$c->slot_index, $c->order, $c->data['content']])->all())
@@ -89,7 +89,7 @@ it('cree des colonnes avec leurs enfants, ordonnes dans chaque colonne', functio
 it('modifie, deplace, reordonne et retire des enfants en gardant leurs ids', function () {
     pbcSave($this, [pbcColonnes(3, [pbcTexte('A', 0), pbcTexte('B', 0), pbcTexte('C', 1)])])->assertOk();
     $cols = $this->page->blocks()->whereNull('parent_id')->firstOrFail();
-    [$a, $b, $c] = $cols->children()->orderBy('slot_index')->orderBy('order')->get()->all();
+    [$a, $b, $c] = $cols->children()->reorder('slot_index')->orderBy('order')->get()->all();
 
     pbcSave($this, [pbcColonnes(3, [
         pbcTexte('B modifie', 0, $b->id),
@@ -182,7 +182,7 @@ it('change la version quand un enfant change, et demande le code a Publication p
     setDeleteCode('4242');
     pbcSave($this, [pbcColonnes(2, [pbcTexte('A', 0), pbcTexte('B', 1)])])->assertOk();
     $cols = $this->page->blocks()->whereNull('parent_id')->firstOrFail();
-    $first = $cols->children()->orderBy('slot_index')->firstOrFail();
+    $first = $cols->children()->reorder('slot_index')->firstOrFail();
     $v1 = pbcVersion($this);
 
     $first->update(['data' => ['title' => null, 'content' => 'A modifie']]);
