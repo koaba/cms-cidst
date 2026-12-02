@@ -356,7 +356,7 @@ class BlockSyncService
                 $block->type,
                 $block->order,
                 $this->canonical($block->data ?? []),
-                $block->media->map(fn (Media $media) => [$media->id, $media->pivot->alt, $media->pivot->caption])->all(),
+                $block->media->map(fn (Media $media) => [$media->id, data_get($media, 'pivot.alt'), data_get($media, 'pivot.caption')])->all(),
             ])
             ->all();
 
