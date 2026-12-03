@@ -35,8 +35,8 @@ for sapi in fpm cli; do
     cat > "/etc/php/8.3/$sapi/conf.d/99-cidst.ini" <<'INI'
 memory_limit = 256M
 max_execution_time = 60
-upload_max_filesize = 20M
-post_max_size = 25M
+upload_max_filesize = 40M
+post_max_size = 45M
 INI
 done
 systemctl restart php8.3-fpm
@@ -129,7 +129,7 @@ server {
     server_name __DOMAINE__;
     root /var/www/cidst/public;
     index index.php;
-    client_max_body_size 25M;
+    client_max_body_size 45M;
 
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
