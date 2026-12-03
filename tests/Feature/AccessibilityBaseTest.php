@@ -4,6 +4,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+/*
+ * RAPPEL : CONTROLE VISUEL MANUEL (non automatisable ici), a faire avant la fin du projet.
+ *
+ * 1. Arriver sur une page du site public, appuyer UNE fois sur la touche Tab : le lien
+ *    "Aller au contenu" doit apparaitre en haut a gauche. Meme controle dans l'administration.
+ * 2. Activer "reduire les animations" dans le systeme : le bandeau d'actualites ne defile plus
+ *    et affiche les actualites a plat, sans rien couper.
+ * 3. Menu admin sur mobile : le bouton change d'etat (aria-expanded) a l'ouverture et a la fermeture.
+ *
+ * Liste complete du controle visuel : docs/passation.txt, section 8, point 1.
+ */
+
 it('propose un lien d evitement vers le contenu sur le site public', function () {
     $this->get('/contact')
         ->assertOk()
