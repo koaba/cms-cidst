@@ -40,7 +40,7 @@
             >
             <div id="pdf-thumbnails-preview" class="flex flex-wrap gap-2 mb-2"></div>
             <input type="hidden" name="pdf_thumbnails" id="pdf-thumbnails-data">
-            <p class="text-xs text-base-content/60 mt-1">Au moins 1 fichier requis, 10 max, 10 Mo max chacun.</p>
+            <p class="text-xs text-base-content/60 mt-1">Au moins 1 fichier requis, 10 max, {{ round(config('media.max_pdf_upload_kb') / 1024, 1) }} Mo max chacun.</p>
             @error('pdfs') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
             <ul id="pdfs-preview" class="text-sm mt-2 space-y-1"></ul>
             <label class="flex items-center gap-2 text-sm text-base-content/80 mt-2">

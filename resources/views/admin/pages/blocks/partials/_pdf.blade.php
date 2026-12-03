@@ -102,7 +102,7 @@
             >
             <p class="text-xs text-base-content/60 mt-1">
                 Max {{ config('media.max_pdfs', 10) }} fichiers,
-                {{ config('media.max_pdf_upload_kb', 10240) / 1024 }} Mo chacun.
+                {{ round(config('media.max_pdf_upload_kb') / 1024, 1) }} Mo chacun.
             </p>
             @error('pdfs')
                 <p class="text-cidst-danger text-sm mt-1">{{ $message }}</p>

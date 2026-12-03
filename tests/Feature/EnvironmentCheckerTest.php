@@ -141,3 +141,27 @@ it('avertit quand la compression des PDF est activee sans Ghostscript', function
 it('accepte la compression des PDF activee avec Ghostscript', function () {
     expect(envLevels(['pdf_compression' => true, 'ghostscript' => true]))->toHaveKey('pdf_compression', 'ok');
 });
+
+it('ne signale rien quand la limite d\'envoi des PDF n\'est pas mesuree', function () {
+    expect(envLevels())->toHaveKey('pdf_upload_limits', 'ok');
+});
+
+it('avertit quand upload_max_filesize est inferieur a la limite des PDF', function () {
+    expect(envLevels(['pdf_max_upload_kb' => 20480, 'upload_max_filesize' => '8M', 'post_max_size' => '32M']))
+        ->toHaveKey('pdf_upload_limits', 'warning');
+});
+
+it('avertit quand post_max_size est inferieur a la limite des PDF', function () {
+    expect(envLevels(['pdf_max_upload_kb' => 20480, 'upload_max_filesize' => '32M', 'post_max_size' => '10M']))
+        ->toHaveKey('pdf_upload_limits', 'warning');
+});
+
+it('accepte des limites PHP exactement egales a la limite des PDF', function () {
+    expect(envLevels(['pdf_max_upload_kb' => 20480, 'upload_max_filesize' => '20M', 'post_max_size' => '20M']))
+        ->toHaveKey('pdf_upload_limits', 'ok');
+});
+
+it('accepte un upload_max_filesize illimite et un post_max_size a 0', function () {
+    expect(envLevels(['pdf_max_upload_kb' => 20480, 'upload_max_filesize' => '-1', 'post_max_size' => '0']))
+        ->toHaveKey('pdf_upload_limits', 'ok');
+});

@@ -50,3 +50,12 @@ it('ne lance pas Ghostscript quand proc_open est desactive', function () {
     expect($collected)->not->toBeNull()
         ->and($collected['ghostscript'])->toBeFalse();
 });
+
+it('expose la limite d\'envoi des PDF de la configuration', function () {
+    config(['media.max_pdf_upload_kb' => 12345]);
+
+    $collected = probeWithDisabled([]);
+
+    expect($collected)->not->toBeNull()
+        ->and($collected['pdf_max_upload_kb'])->toBe(12345);
+});

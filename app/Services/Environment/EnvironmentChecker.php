@@ -46,6 +46,7 @@ class EnvironmentChecker
             $this->procOpen(),
             $this->pdfThumbnail(),
             $this->pdfCompression(),
+            $this->pdfUploadLimits(),
             $this->memoryLimit(),
             $this->executionTime(),
             $this->appUrl(),
@@ -170,6 +171,36 @@ class EnvironmentChecker
         return ($this->probe['ghostscript'] ?? false)
             ? $this->result('pdf_compression', 'ok', 'Compression des PDF activee : Ghostscript disponible.')
             : $this->result('pdf_compression', 'warning', 'Compression des PDF activee mais Ghostscript est introuvable : les PDF seront envoyes sans compression.');
+    }
+
+    private function pdfUploadLimits(): array
+    {
+        $maxKb = (int) ($this->probe['pdf_max_upload_kb'] ?? 0);
+
+        // Sonde absente : rien n'a ete mesure, on ne signale rien.
+        if ($maxKb <= 0) {
+            return $this->result('pdf_upload_limits', 'ok', 'Limite d\'envoi des PDF non mesuree.');
+        }
+
+        $maxBytes = $maxKb * 1024;
+        $maxMb = round($maxKb / 1024, 1);
+        $uploadRaw = (string) ($this->probe['upload_max_filesize'] ?? '-1');
+        $postRaw = (string) ($this->probe['post_max_size'] ?? '-1');
+        $upload = $this->toBytes($uploadRaw);
+        $post = $this->toBytes($postRaw);
+        $problems = [];
+
+        if ($upload !== -1 && $upload < $maxBytes) {
+            $problems[] = "upload_max_filesize = {$uploadRaw} : {$maxMb}M minimum pour des PDF de {$maxMb} Mo";
+        }
+
+        if ($post > 0 && $post < $maxBytes) {
+            $problems[] = "post_max_size = {$postRaw} : {$maxMb}M minimum pour des PDF de {$maxMb} Mo";
+        }
+
+        return $problems === []
+            ? $this->result('pdf_upload_limits', 'ok', "Envoi de PDF : limites PHP suffisantes pour {$maxMb} Mo par fichier (upload_max_filesize = {$uploadRaw}, post_max_size = {$postRaw}).")
+            : $this->result('pdf_upload_limits', 'warning', 'Envoi de PDF : '.implode(' ; ', $problems).'.');
     }
 
     private function memoryLimit(): array

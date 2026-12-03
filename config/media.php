@@ -15,7 +15,7 @@ return [
 
     // Documents PDF (articles, catégories, documents PDF autonomes)
     'max_pdfs' => 10,
-    'max_pdf_upload_kb' => 10240, // 10 Mo par PDF
+    'max_pdf_upload_kb' => (int) env('MEDIA_MAX_PDF_UPLOAD_KB', 20480), // 20 Mo par PDF ; rester <= upload_max_filesize et post_max_size de PHP
 
     // Conversion automatique des images JPEG et PNG en WebP a l'envoi (l'original n'est pas conserve).
     // Le WebP n'est garde que s'il est plus leger que l'original. Coupe-circuit : MEDIA_WEBP=false.
