@@ -64,7 +64,7 @@
                 data-data-input="pdf-thumbnails-data"
                 data-file-list="pdfs-preview"
             >
-            <p class="text-xs text-base-content/60 mt-1">10 fichiers max au total, 10 Mo max chacun.</p>
+            <p class="text-xs text-base-content/60 mt-1">10 fichiers max au total, {{ round(config('media.max_pdf_upload_kb') / 1024, 1) }} Mo max chacun.</p>
             @error('pdfs') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
             <ul id="pdfs-preview" class="text-sm mt-2 space-y-1"></ul>
             <div id="pdf-thumbnails-preview" class="flex flex-wrap gap-2 mb-2"></div>

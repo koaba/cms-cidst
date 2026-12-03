@@ -41,6 +41,7 @@ class EnvironmentProbe
             'pdftoppm' => ! in_array('proc_open', $disabled, true) && $this->pdftoppmAvailable(),
             'ghostscript' => ! in_array('proc_open', $disabled, true) && $this->ghostscriptAvailable(),
             'pdf_compression' => (bool) config('services.pdf_compression.enabled'),
+            'pdf_max_upload_kb' => (int) config('media.max_pdf_upload_kb'),
             'imagick' => extension_loaded('imagick'),
             'app_url' => (string) config('app.url'),
             'app_env' => (string) config('app.env'),

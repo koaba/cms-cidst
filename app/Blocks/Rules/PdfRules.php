@@ -17,7 +17,7 @@ class PdfRules implements BlockRules, DeclaresMediaFields
             'pdf_document_id' => 'required_if:pdf_source,existing|nullable|exists:pdf_documents,id',
             'pdf_title' => 'required_if:pdf_source,new|nullable|string|max:255',
             'pdfs' => 'required_if:pdf_source,new|nullable|array|max:'.config('media.max_pdfs', 10),
-            'pdfs.*' => 'mimes:pdf|max:'.config('media.max_pdf_upload_kb', 10240),
+            'pdfs.*' => 'mimes:pdf|max:'.config('media.max_pdf_upload_kb'),
             'apply_watermark' => 'nullable|boolean',
         ];
     }
