@@ -134,7 +134,7 @@ web (QUEUE sync + max_execution_time rendent impossible un travail long dans la 
 Limites volontaires : espace disque DOUBLE pour storage/app (premiere copie ~345 Mo sur la reference, en tache
   de fond) ; fichiers supprimes volontairement reapparaissent en ORPHELINS (invisibles) apres Restaurer ;
   miroir et archives sur le MEME serveur (seul "Tout telecharger" protege d'une panne) ; pas d'envoi
-  d'archive par le navigateur (upload 20 Mo) : restauration d'un fichier telecharge par SSH uniquement ; pas de
+  d'archive par le navigateur (upload 40 Mo) : restauration d'un fichier telecharge par SSH uniquement ; pas de
   chiffrement ; pas de copie hors serveur. Les dumps contiennent des hash de mots de passe : Super Admin
   seulement. Sans cron schedule:run (Laragon) : php artisan schedule:work.
 Exigence serveur : www-data doit pouvoir ecrire dans storage/ (dossiers storage/backups et miroir).
@@ -300,7 +300,7 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
   scripts\deployer.bat -> deployer.ps1 : cree scripts\deployer.config.json (jamais commite), verifie master
   propre et alignee, choisit le dernier tag stable-* (ou -Tag), npm run build, envoie build + script,
   installe, lance app:check-environment. public/build n'est PAS dans Git (pas de Node en production).
-  scripts/install-serveur.sh (root, Ubuntu 24.04) : paquets, PHP (upload 20M), base MySQL (mot de passe dans
+  scripts/install-serveur.sh (root, Ubuntu 24.04) : paquets, PHP (upload 40M), base MySQL (mot de passe dans
   /root/cidst-install.txt), code du tag dans /var/www/cidst, composer --no-dev, .env, key:generate,
   SAUVEGARDE root avant mise a jour (mysqldump + tar de storage/app dans /var/backups/cidst/AAAAMMJJ-HHMMSS,
   7 conservees, droits 700/600), migrate --force, cache:clear, storage:link, caches, Nginx (cree une seule

@@ -30,7 +30,7 @@ Limite connue : la commande lit le `php.ini` de la ligne de commande. Sur un heb
 - `pdftoppm` (Poppler) ou l'extension Imagick avec Ghostscript pour les miniatures PDF cote serveur.
 - Ghostscript (`gs`, ou `gswin64c` sous Windows) si `PDF_COMPRESSION_ENABLED=true` : les PDF sont alleges avant le filigrane.
 - `memory_limit` de 256M.
-- `upload_max_filesize` >= 20M et `post_max_size` >= 25M : un PDF peut peser 20 Mo (`MEDIA_MAX_PDF_UPLOAD_KB`, defaut 20480). `post_max_size` plafonne le total d'un envoi : plusieurs gros PDF se televersent en plusieurs enregistrements. `app:check-environment` avertit si PHP est plus bas que la limite de l'application.
+- `upload_max_filesize` >= 40M et `post_max_size` >= 45M : un PDF peut peser 40 Mo (`MEDIA_MAX_PDF_UPLOAD_KB`, defaut 40960). `post_max_size` plafonne le total d'un envoi : plusieurs gros PDF se televersent en plusieurs enregistrements. `app:check-environment` avertit si PHP est plus bas que la limite de l'application.
 
 ## Elements optionnels et degradations
 

@@ -40,7 +40,7 @@ base ne le reference). Elle ne restaure pas la base de donnees.
 
 ## Restauration depuis un fichier telecharge (SSH)
 
-Le navigateur ne peut pas envoyer une archive de plusieurs centaines de Mo (envoi limite a 20 Mo). Depuis
+Le navigateur ne peut pas envoyer une archive de plusieurs centaines de Mo (envoi limite a 40 Mo). Depuis
 le poste, envoyer les fichiers sur le serveur (scp), puis dans la session ssh :
 
     cd /var/www/cidst

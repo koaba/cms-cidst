@@ -28,8 +28,8 @@ function pdfLimiteEnvoi(int $kilooctets)
 
 beforeEach(fn () => Storage::fake('public'));
 
-it('fixe la limite d\'envoi des PDF a 20 Mo par defaut', function () {
-    expect(config('media.max_pdf_upload_kb'))->toBe(20480);
+it('fixe la limite d\'envoi des PDF a 40 Mo par defaut', function () {
+    expect(config('media.max_pdf_upload_kb'))->toBe(40960);
 });
 
 it('accepte un PDF de 15 Mo', function () {
@@ -37,11 +37,11 @@ it('accepte un PDF de 15 Mo', function () {
 });
 
 it('accepte un PDF exactement a la limite', function () {
-    pdfLimiteEnvoi(20480)->assertSessionHasNoErrors();
+    pdfLimiteEnvoi(40960)->assertSessionHasNoErrors();
 });
 
 it('refuse un PDF d\'un Ko au-dela de la limite', function () {
-    pdfLimiteEnvoi(20481)->assertSessionHasErrors('pdfs.0');
+    pdfLimiteEnvoi(40961)->assertSessionHasErrors('pdfs.0');
 });
 
 it('lit la limite dans la configuration', function () {
@@ -53,5 +53,5 @@ it('lit la limite dans la configuration', function () {
 it('affiche la limite configuree sur le formulaire de document PDF', function () {
     $html = test()->actingAs(pdfLimiteAdmin())->get(route('admin.pdf-documents.create'))->getContent();
 
-    expect($html)->toContain('20 Mo max chacun');
+    expect($html)->toContain('40 Mo max chacun');
 });
