@@ -1,16 +1,16 @@
-PASSATION TECHNIQUE #53 - CMS CIDST - 27 novembre 2026
-======================================================
+PASSATION TECHNIQUE - CMS CIDST - etat au 3 decembre 2026
+=========================================================
 
-Document AUTONOME : remplace les passations #47 a #52. Seuls docs/passation.md, passation-44.md,
-passation-45.md, passation-46.txt et passation-50.txt sont CONFIRMES dans le depot ; la #52 et la presente
-sont a ajouter dans docs/ [non verifie tant que non commitees].
-En cas de conflit entre un document, le code et les tests, LE CODE ET LES TESTS FONT FOI.
+UNIQUE document de passation du depot : il remplace toutes les passations precedentes (#44 a #54), supprimees
+le 03/12/2026 ; elles restent consultables dans l'historique Git (git show stable-2026-12-02-builder-video:docs/
+passation-46.txt, par exemple). A mettre a jour a chaque lot au lieu de creer un nouveau fichier.
+En cas de conflit entre ce document, le code et les tests, LE CODE ET LES TESTS FONT FOI.
 Convention : [non verifie] = pas confirme par une sortie de test ou par le code.
 
 Profil attendu : Laravel senior, code propre, precis, sans redondance, debogage rapide ; full stack avec
 sens du design (UI/UX, Tailwind, Alpine.js) ; CMS evolutif (un lot = une branche).
-Avant d'avancer : TOUJOURS verifier l'etat reel du depot (git status, git log, tags) : des travaux ont deja
-ete faits, et un lot a deja ete retrouve non commite apres une session perdue.
+Avant d'avancer : TOUJOURS verifier l'etat reel du depot (git status, git log --first-parent, tags, git stash
+list) : des travaux ont deja ete faits en dehors d'une session, et un lot a deja ete retrouve non commite.
 
 
 1. PROJET ET STACK
@@ -30,17 +30,23 @@ Production prevue : VPS Ubuntu 24.04, Nginx, PHP-FPM 8.3, MySQL, Let's Encrypt.
 CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESSION_DRIVER=database.
 
 
-2. ETAT AU 27/11/2026
+2. ETAT AU 03/12/2026
 ---------------------
-master == origin/master == 3a472b0 ("Merge branch 'feat/backup-mirror'"). Arbre propre, aucune branche de
-lot ouverte. Dernier hook : Pint propre, Larastan 0 erreur, Pest 1991 passes, 1 ignore (droits Unix 600 sous
-Windows), 6775 assertions.
-Tags stables sur master (du plus recent au plus ancien) :
-  stable-2026-11-26-backupmirror     (3a472b0)  copie miroir + restauration des fichiers
-  stable-2026-11-26-backupoptions    (4252b46)  portee, sauvegarde automatique, bloc du tableau de bord
-  stable-2026-11-25-backupdashboard  (1862669)  boutons de sauvegarde du tableau de bord
-  stable-2026-11-25-backupbeforeupdate, 11-25-deployhardening, 11-24-testscoverage, 11-24-festivaladmin,
-  11-24-festivalnewyear, 11-23-festivaldecor, 11-23-festivalthemes, 11-23-festivalscalendar
+master == origin/master == 387eb57 ("Merge branch 'feat/a11y-base'"), tag stable-2026-12-03-a11ybase.
+Le lot de nettoyage du 03/12 (une seule passation, fichiers inutiles retires) s'y ajoute des sa fusion.
+Dernier chiffre de suite complete COLLE : Pest 1991 passes, 1 ignore (droits Unix 600 sous Windows), 6775
+assertions (a 3a472b0, 27/11). Les lots suivants ont ajoute des tests ; leurs totaux n'ont pas ete colles
+[non verifie]. Pint propre, Larastan 0 erreur aux derniers hooks.
+Tags stables recents (du plus recent au plus ancien) :
+  stable-2026-12-03-a11ybase               accessibilite de base (lien d'evitement, menu admin, bandeau)
+  stable-2026-12-02-builder-video          champ video dans le builder (lot B)
+  stable-2026-12-02-media-upload           envoi de fichiers depuis la mediatheque (lot B0)
+  stable-2026-12-02-builder-section-fond   section_fond dans le builder (lot A)
+  stable-2026-12-01-couvertures            couvertures comptees comme medias utilises (lot 4)
+  stable-2026-12-01-vignettes-hook         vignettes PDF/video de la mediatheque + pre-push allege
+  stable-2026-11-30-mediaprune-paragraphes media:prune et retours a la ligne des articles
+  stable-2026-11-26-backupmirror, -backupoptions, 11-25-backupdashboard, -backupbeforeupdate, -deployhardening,
+  11-24-testscoverage, -festivaladmin, -festivalnewyear, 11-23-festivaldecor, -festivalthemes, -festivalscalendar
 Branches restantes sur origin (fusionnees, a supprimer si voulu) : feat/festival-themes,
   feat/festivals-calendar. Commande : git push origin --delete feat/festival-themes feat/festivals-calendar
 STASH A NE PAS PERDRE : stash@{0} "wip style-options" (cree sur feat/builder-style-options). Cette branche
@@ -53,7 +59,7 @@ STASH A NE PAS PERDRE : stash@{0} "wip style-options" (cree sur feat/builder-sty
 
 NON FAIT / [non verifie] :
   - AUCUN controle visuel (admin/festivals, page Sauvegardes avec le bloc miroir, site avec dates simulees,
-    Clair/Sombre, mobile).
+    Clair/Sombre, mobile, test de la touche Tab : voir section 8, point 1).
   - Icones du Nouvel An (star, firework, glass) et colombe (Pentecote) non validees visuellement ; fenetres
     before/after des fetes a valider.
   - scripts/install-serveur.sh et scripts/deployer.ps1 JAMAIS executes en reel.
@@ -63,7 +69,8 @@ NON FAIT / [non verifie] :
   - Mutations de controle non faites sur FestivalSettingsTest ni sur BackupSettings / BackupController.
 
 DECISIONS DU CLIENT : tout le cote serveur (deploiement, domaine, SMTP, production) est reporte A LA FIN ;
-d'abord regler les problemes et le design. Controle visuel complet avant la fin du projet.
+d'abord regler les problemes et le design. Controle visuel complet avant la fin du projet. Une seule
+passation dans le depot.
 
 
 3. LOTS SAUVEGARDES (3 lots fusionnes)
@@ -132,6 +139,60 @@ Limites volontaires : espace disque DOUBLE pour storage/app (premiere copie ~345
   seulement. Sans cron schedule:run (Laragon) : php artisan schedule:work.
 Exigence serveur : www-data doit pouvoir ecrire dans storage/ (dossiers storage/backups et miroir).
 Distinct de la sauvegarde ROOT du script d'installation (/var/backups/cidst, section 7).
+
+
+3.4 LOTS DU 27/11 AU 03/12 (releves dans git log et git diff --stat ; logique interne des lots du builder,
+    de l'envoi de fichiers et de la sauvegarde non relue en detail)
+---------------------------------------------------------------------------------------------
+media-prune : PruneUnusedMedia reutilise la regle d'usage de MediaOverviewService::isInUse (un media sans pivot mais
+  utilise n'est plus supprime) ;
+  tests ajoutes dans PruneUnusedMediaTest (couverture cover_media_id, colonne articles.image, image Open Graph).
+article-paragraphes : resources/views/public/articles/show.blade.php conserve les retours a la ligne ;
+  tests/Feature/ArticleParagraphsTest.php.
+media-vignettes : accesseur Media::preview_url (getPreviewUrlAttribute, URL d'apercu) ; admin/media/index.blade.php affiche des vignettes pour PDF et
+  video ; tests/Feature/MediaLibraryPreviewTest.php.
+hook-rapide : .husky/pre-push : Pint, Larastan et tests JS tournent toujours ; la suite Pest COMPLETE ne tourne que
+  pour un push vers master (message "Pest complet ignore hors master : verifier la CI avant de fusionner") ; un
+  push qui ne fait que supprimer une branche ou envoyer un tag ne verifie rien. Le push d'une branche de lot est
+  donc court, et la verification complete a lieu au push de master.
+couvertures (lot 4) : regle unique des medias inutilises dans Media::scopeUnused (aucun pivot, aucune couverture
+  cover_media_id, aucun articles.image, aucune image Open Graph) ; MediaOverviewService compte les couvertures ;
+  PruneUnusedMedia s'appuie sur ce scope ; SeoMeta : type de retour de la relation seoable ;
+  entrees perimees retirees de phpstan-baseline.neon ; tests/Feature/MediaCoverUsageTest.php.
+builder-section-fond (lot A) : section_fond dans App\Services\PageBuilder\BlockFieldCatalog ;
+  tests/Feature/PageBuilderSectionFondTest.php.
+media-upload (lot B0) : bouton "Envoyer un fichier" dans resources/views/components/admin/media-picker.blade.php ;
+  Admin\MediaController (envoi) ; route ajoutee dans routes/web.php ; BlockMediaService : stockage reutilisable ;
+  tests/Feature/MediaUploadTest.php.
+builder-video (lot B) : champ video dans le catalogue du builder, selecteur (resources/js/admin/page-builder.js),
+  apercu (PageBuilderController), synchronisation (BlockSyncService), rattachement et detachement
+  (BlockMediaService), vue admin/pages/builder.blade.php ; baseline Larastan mise a jour ;
+  tests/Feature/PageBuilderVideoTest.php et BlockTypeListsTest.
+a11y-base (assistant, 03/12) : voir 3.5.
+
+
+3.5 LOT a11y-base (details, verifie par le client)
+-------------------------------------------------
+Probleme releve par audit du code : pas de lien d'evitement, bouton du menu admin sans etat, bandeau d'actualites
+qui defilait meme avec "reduire les animations" (seul le balancement des decors de fete respectait le reglage).
+Changements :
+  resources/views/components/layout.blade.php : lien "Aller au contenu" (sr-only, visible au focus, jetons
+    cidst-primary) ; <main id="contenu" tabindex="-1" ... focus:outline-none>.
+  resources/views/components/admin/layout.blade.php : meme lien (bg-admin-nav) ; <main id="contenu" ...> ; le bouton
+    #admin-sidebar-toggle porte aria-controls="admin-sidebar" aria-expanded="false", mis a jour par
+    openSidebar()/closeSidebar().
+  resources/views/components/news-ticker.blade.php : classe news-ticker-box sur les DEUX variantes.
+  resources/css/shared.css : second bloc @media (prefers-reduced-motion: reduce) : .animate-marquee (animation
+    none, white-space normal), .animate-marquee-vertical (animation none, position static !important),
+    .news-ticker-box (height auto !important, white-space normal !important). Les actualites s'affichent a plat.
+  tests/Feature/AccessibilityBaseTest.php (5 tests, sans prefixe de fonctions : aucune fonction globale ; un RAPPEL du controle visuel manuel est
+    ecrit en tete du fichier).
+Verification : 5 mutations de controle toutes tuees ; npm run build : "not-sr-only" present dans app-*.css (admin) ET
+  public-*.css. Pint, Larastan propres.
+Audit : le SEO est complet et deja teste (canonical, Open Graph, Twitter, JSON-LD, sitemap, robots, noindex) ; la CSP
+  autorise fonts.bunny.net ; aucune image sans alt dans les vues publiques. Non traite : Breeze (dropdown-link,
+  nav-link, responsive-nav-link) utilise focus:outline-none avec un changement de fond/bordure en compensation
+  (profil et authentification) ; a revoir seulement si le controle visuel le justifie.
 
 
 4. ARCHITECTURE FONCTIONNELLE (resume)
@@ -258,6 +319,10 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
      Sauvegardes (bloc miroir, formulaire automatique, historique) et du site avec dates simulees : Noel
      2026-12-20, Nouvel An 2026-12-31, Paques 2027-03-25, Pentecote 2027-05-14, Independance 2027-06-20 ;
      vider la date simulee ensuite. Premiere fenetre reelle : Noel le 15/12/2026. Corriger selon les captures.
+     RAPPEL DU TEST SIMPLE (lot a11y-base) : en arrivant sur une page, appuyer UNE fois sur la touche Tab : le
+     lien "Aller au contenu" doit apparaitre en haut a gauche (site public ET administration). Avec "reduire les
+     animations" active dans le systeme, le bandeau d'actualites ne defile plus et s'affiche a plat. Sur mobile,
+     le bouton du menu admin change d'etat a l'ouverture et a la fermeture.
   2. Regler le stash "wip style-options" (section 2) : l'inspecter, puis le reprendre sur une branche
      feat/builder-style-options recreee depuis master, ou l'abandonner sciemment. Ne jamais le supprimer
      sans l'avoir lu.
@@ -312,10 +377,69 @@ Reprendre en 10 minutes :
   php artisan test --parallel --processes=4 ; vendor/bin/pint --test ; vendor/bin/phpstan analyse --memory-limit=1G
   Verifier d'abord : git status -sb ; git log --oneline -5 ; git tag --sort=-creatordate | head -5 ;
   git stash list.
-  Lire : ce document, docs/passation-50.txt (detail des fetes), docs/passation-46.txt, docs/sauvegardes.md,
+  Lire : ce document (annexe A pour les fetes), docs/sauvegardes.md,
   config/backup.php, app/Services/Backup/*.php (BackupService, BackupSettings, FileMirror),
   app/Console/Commands/{ProcessBackup,AutoBackup,SyncBackupFiles,RestoreBackupFiles}.php,
   app/Http/Controllers/Admin/BackupController.php, tests/Feature/Backup*.php, config/festivals.php,
   config/themes.php, config/admin_menu.php, app/Services/Festival/*.php, app/Services/WatermarkService.php,
   scripts/install-serveur.sh, docs/installation-serveur.md.
 On a deja avance sur le projet donc il faut bien verifier avant d'avancer.
+
+
+ANNEXE A : SYSTEME DES FETES, DETAIL (lots 3e-bis-1 a 4)
+---------------------------------------------------------
+config/festivals.php (UTF-8 reel) :
+  'enabled' => env('FESTIVALS_ENABLED', true) : coupe-circuit .env, PRIORITAIRE sur la base.
+  'festivals' : l'ORDRE compte (la premiere fenetre l'emporte ; FestivalCalendarTest garantit qu'aucune
+  fenetre ne se chevauche de 2026 a 2060). Chaque fete : label, rule, before, after, theme, decor.
+      noel          fixed 12-25   avant 10, apres 1  -> 15/12..26/12   theme fete-noel          decor noel
+      nouvelan      fixed 01-01   avant 5,  apres 1  -> 27/12..02/01   theme fete-nouvel-an     decor nouvelan
+                    (label "Fin d'annee et Nouvel An" ; un seul theme ; la fenetre deborde sur janvier)
+      paques        easter 0      avant 7,  apres 1                    theme fete-paques       decor paques
+      pentecote     easter 49     avant 3,  apres 1                    theme fete-pentecote    decor pentecote
+      independance  fixed 06-26   avant 7,  apres 1                    theme fete-independance decor independance
+  'icons'  : bibliotheque cle => libelle : hat, gift, egg, flame, dove, flag, star, firework, glass.
+  'decors' : par decor, 'logo' (icone du coin du logo) et 'strip' (7 icones du bandeau) = valeurs PAR DEFAUT,
+  surchargeables depuis l'administration.
+Icones : resources/views/partials/festival/icons/<cle>.blade.php (SVG inline, accepte $class). Couleurs de theme via
+  fill-cidst-primary / fill-cidst-secondary / stroke-cidst-primary ; couleurs fixes en attributs SVG.
+  Le build Tailwind PUBLIC ne scanne que views/public, pages, partials/**, components/*.blade.php (pas les
+  sous-dossiers de components) : le balisage des icones DOIT rester dans partials/.
+
+Classes (namespace App\Services\Festival) :
+  FestivalCalendar (pure, singleton dans AppServiceProvider::register) : easter(year), dayOf(key, year),
+    windowOf(key, year), activeOn(date) -> CLE DE FETE ou null (teste year-1, year, year+1), nextWindow(key, from).
+  FestivalSettings (final, injectee, PAS un singleton) :
+    enabled() = config('festivals.enabled') ET switchedOn() ; switchedOn() = interrupteur de la base seul
+    (colonne absente => true) ; simulatedOn() = date simulee enregistree ; today() = date simulee SEULEMENT si
+    l'utilisateur connecte est Super Admin, sinon now() ; activeKey(?date) = CLE DE FETE active ou null ;
+    options(cle), strip(cle) (cycle jusqu'a 7), normalize(array) (liste blanche), update(array).
+    Constantes PLACEMENTS (both|strip|logo|none), STRIP_SLOTS = 7.
+  FestivalTheme : key(?DateTimeInterface) renvoie la cle du THEME de la fete active (ex. 'fete-noel'), PAS la
+    cle de fete ; selectable() = themes de config/themes.php sans 'festive' => true.
+Composants : App\View\Components\ThemeStyle (ThemeStyleBuilder, FestivalTheme, bool $festive = false) : si
+  $festive, le theme de fete passe avant site_settings.theme ET avant les couleurs personnalisees ; la base
+  n'est jamais modifiee. App\View\Components\FestivalDecor (FestivalSettings, string $variant = 'strip').
+Vues : layout public <x-theme-style :festive="true" /> et <x-festival-decor /> (apres le news ticker) ;
+  main-menu <x-festival-decor variant="logo" /> ; layout admin <x-theme-style /> (jamais festif, jamais de decor).
+  Le cache PublicLayout ne contient que des donnees : le decor suit la date.
+Themes de fete (config/themes.php, 'festive' => true) : fete-noel, fete-nouvel-an (bleu nuit et or), fete-paques,
+  fete-pentecote, fete-independance. Fonds clairs UNIQUES, textes blancs, contraste >= 4,5 (verifie par tests).
+Themes choisissables dans Administration > Reglages : entre autres 'clair' et 'sombre' (palettes completes avec
+  couleurs d'etat surchargees pour 'sombre'). Il n'y a PAS de bascule clair/sombre utilisateur : c'est un
+  reglage de site qui s'applique au public ET a l'administration.
+
+Administration > Fetes (/admin/festivals, routes admin.festivals.edit GET et admin.festivals.update PUT,
+  groupe Super Admin ; FestivalController + UpdateFestivalSettingsRequest ; vue admin/festivals/edit.blade.php) :
+  interrupteur general, date de simulation (Y-m-d, vide = aucune), et par fete : activation, emplacement, icone
+  du logo, 7 listes d'icones du bandeau (les 4 premieres visibles sur mobile ; case vide ignoree), animation,
+  apercu des reglages ENREGISTRES, prochaine periode. La case de base affiche switchedOn() (jamais enabled()).
+  Avertissement si FESTIVALS_ENABLED=false.
+Colonnes de site_settings : festivals_enabled (bool, defaut true), festivals_simulated_on (date, null),
+  festivals_options (json) = { "<cle de fete>": { enabled, placement, logo, strip[], animated } }.
+PIEGE DE DEPLOIEMENT : SiteSetting::current() est mis en cache "pour toujours" (Cache::rememberForever + memo
+  conteneur, invalide a chaque sauvegarde). Apres une migration, le modele en cache n'a pas les nouvelles
+  colonnes. Le code est protege (getAttribute(...) ?? true), ET depuis feat/deploy-hardening le script
+  d'installation lance artisan cache:clear apres migrate. A la main : php artisan migrate puis cache:clear.
+Hors lot : choix du TYPE d'icones (SVG ou GIF) : seule la bibliotheque SVG existe. Les GIF exigent un envoi de
+  fichiers (stockage, validation, securite) : lot 3e-bis-5 PROPOSE, en attente de la decision du client.

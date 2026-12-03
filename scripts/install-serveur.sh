@@ -114,7 +114,7 @@ fi
 echo "== 7/9 Base, liens et caches =="
 artisan migrate --force
 # CACHE_STORE=database : les reglages du site sont en cache sans fin ; apres une migration ils n'ont pas
-# les nouvelles colonnes (passation #49, 4.3). Vider le cache a chaque installation ou mise a jour.
+# les nouvelles colonnes (voir docs/passation.txt, piege du cache). Vider le cache a chaque installation ou mise a jour.
 artisan cache:clear
 artisan storage:link || true
 artisan config:cache
