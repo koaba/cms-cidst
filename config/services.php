@@ -38,4 +38,10 @@ return [
         'driver' => env('PDF_THUMBNAIL_DRIVER', 'poppler'),
         'poppler_binary' => env('PDF_THUMBNAIL_POPPLER_BINARY', 'pdftoppm'),
     ],
+    'pdf_compression' => [
+        'enabled' => (bool) env('PDF_COMPRESSION_ENABLED', false),
+        'binary' => env('PDF_COMPRESSION_GS_BINARY', 'gs'),
+        'quality' => env('PDF_COMPRESSION_QUALITY', 'ebook'),
+        'timeout' => (int) env('PDF_COMPRESSION_TIMEOUT', 60),
+    ],
 ];

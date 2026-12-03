@@ -129,3 +129,15 @@ it('avertit quand APP_URL est inadaptee en production', function (string $url) {
     'local' => 'https://site.local',
     'sous-domaine localhost' => 'https://app.localhost',
 ]);
+
+it('signale la compression des PDF desactivee sans la juger', function () {
+    expect(envLevels(['pdf_compression' => false, 'ghostscript' => false]))->toHaveKey('pdf_compression', 'ok');
+});
+
+it('avertit quand la compression des PDF est activee sans Ghostscript', function () {
+    expect(envLevels(['pdf_compression' => true, 'ghostscript' => false]))->toHaveKey('pdf_compression', 'warning');
+});
+
+it('accepte la compression des PDF activee avec Ghostscript', function () {
+    expect(envLevels(['pdf_compression' => true, 'ghostscript' => true]))->toHaveKey('pdf_compression', 'ok');
+});

@@ -28,6 +28,7 @@ class MediaSyncService
         private WatermarkService $watermarkService,
         private PdfThumbnailProcessor $pdfThumbnailProcessor,
         private ImageOptimizer $imageOptimizer,
+        private PdfCompressor $pdfCompressor,
     ) {}
 
     /* ------------------------------------------------------------------ */
@@ -281,12 +282,19 @@ class MediaSyncService
 
     private function watermarkCallback(bool $apply, string $type): ?\Closure
     {
-        if (! $apply) {
-            return null;
+        if ($type === 'pdf') {
+            // Toujours compresse (sauf desactivation par .env), AVANT le filigrane qui reecrit le PDF.
+            return function (string $path) use ($apply): void {
+                $this->pdfCompressor->compress($path);
+
+                if ($apply) {
+                    $this->watermarkService->watermarkPdf($path);
+                }
+            };
         }
 
-        return $type === 'pdf'
-            ? fn (string $path) => $this->watermarkService->watermarkPdf($path)
-            : fn (string $path) => $this->watermarkService->watermarkImage($path);
+        return $apply
+            ? fn (string $path) => $this->watermarkService->watermarkImage($path)
+            : null;
     }
 }

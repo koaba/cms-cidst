@@ -43,3 +43,10 @@ it('expose APP_URL et APP_ENV de la configuration', function () {
         ->toHaveKey('app_url', (string) config('app.url'))
         ->toHaveKey('app_env', (string) config('app.env'));
 });
+
+it('ne lance pas Ghostscript quand proc_open est desactive', function () {
+    $collected = probeWithDisabled(['proc_open']);
+
+    expect($collected)->not->toBeNull()
+        ->and($collected['ghostscript'])->toBeFalse();
+});
