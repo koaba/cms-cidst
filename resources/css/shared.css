@@ -48,3 +48,11 @@
 @media (prefers-reduced-motion: reduce) {
     .festival-float { animation: none; }
 }
+
+/* Bandeau d'actualites (lot a11y-base) : si le visiteur reduit les animations, plus de defilement ;
+   les actualites s'affichent a plat, a la suite, sans rien couper. */
+@media (prefers-reduced-motion: reduce) {
+    .animate-marquee { animation: none; white-space: normal; }
+    .animate-marquee-vertical { animation: none; position: static !important; }
+    .news-ticker-box { height: auto !important; white-space: normal !important; }
+}

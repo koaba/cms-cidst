@@ -10,9 +10,10 @@
     <x-theme-style />
 </head>
 <body class="bg-admin-bg">
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-admin-nav focus:px-4 focus:py-2 focus:text-white">Aller au contenu</a>
     <nav class="bg-admin-nav text-white p-4 flex justify-between items-center gap-4 sticky top-0 z-50">
         <div class="flex items-center gap-3">
-            <button id="admin-sidebar-toggle" class="md:hidden p-2 -ml-2 rounded hover:bg-admin-hover" aria-label="Ouvrir le menu">
+            <button id="admin-sidebar-toggle" class="md:hidden p-2 -ml-2 rounded hover:bg-admin-hover" aria-label="Ouvrir le menu" aria-controls="admin-sidebar" aria-expanded="false">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
@@ -33,7 +34,7 @@
 
         <x-admin.sidebar />
 
-        <main class="p-6 flex-1 min-w-0">
+        <main id="contenu" tabindex="-1" class="p-6 flex-1 min-w-0 focus:outline-none">
             {{ $slot }}
         </main>
     </div>
@@ -47,10 +48,12 @@
             function openSidebar() {
                 sidebar?.classList.remove('-translate-x-full');
                 overlay?.classList.remove('hidden');
+                toggle?.setAttribute('aria-expanded', 'true');
             }
             function closeSidebar() {
                 sidebar?.classList.add('-translate-x-full');
                 overlay?.classList.add('hidden');
+                toggle?.setAttribute('aria-expanded', 'false');
             }
 
             toggle?.addEventListener('click', () => {
