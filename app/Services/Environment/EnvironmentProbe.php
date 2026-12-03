@@ -39,6 +39,8 @@ class EnvironmentProbe
             ],
             'database_ok' => $this->databaseOk(),
             'pdftoppm' => ! in_array('proc_open', $disabled, true) && $this->pdftoppmAvailable(),
+            'ghostscript' => ! in_array('proc_open', $disabled, true) && $this->ghostscriptAvailable(),
+            'pdf_compression' => (bool) config('services.pdf_compression.enabled'),
             'imagick' => extension_loaded('imagick'),
             'app_url' => (string) config('app.url'),
             'app_env' => (string) config('app.env'),
@@ -149,8 +151,18 @@ class EnvironmentProbe
 
     private function pdftoppmAvailable(): bool
     {
+        return $this->binaryRuns((string) config('services.pdf_thumbnail.poppler_binary', 'pdftoppm'));
+    }
+
+    private function ghostscriptAvailable(): bool
+    {
+        return $this->binaryRuns((string) config('services.pdf_compression.binary', 'gs'));
+    }
+
+    private function binaryRuns(string $binary): bool
+    {
         try {
-            $process = new Process([(string) config('services.pdf_thumbnail.poppler_binary', 'pdftoppm'), '-v']);
+            $process = new Process([$binary, '-v']);
             $process->setTimeout(5);
             $process->run();
 

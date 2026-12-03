@@ -27,7 +27,7 @@ artisan() { (cd "$APP_DIR" && as_www php artisan "$@"); }
 echo "== 1/9 Paquets =="
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y nginx mysql-server git unzip composer ufw certbot python3-certbot-nginx poppler-utils \
+apt-get install -y nginx mysql-server git unzip composer ufw certbot python3-certbot-nginx poppler-utils ghostscript \
     php8.3-fpm php8.3-cli php8.3-mysql php8.3-mbstring php8.3-xml php8.3-curl php8.3-gd php8.3-zip php8.3-intl php8.3-bcmath
 
 echo "== 2/9 Reglages PHP (images jointes, memoire) =="

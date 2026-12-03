@@ -28,6 +28,7 @@ Limite connue : la commande lit le `php.ini` de la ligne de commande. Sur un heb
 
 - Un worker de file (`QUEUE_CONNECTION=database`) : sans worker, aucune variante d'image n'est generee.
 - `pdftoppm` (Poppler) ou l'extension Imagick avec Ghostscript pour les miniatures PDF cote serveur.
+- Ghostscript (`gs`, ou `gswin64c` sous Windows) si `PDF_COMPRESSION_ENABLED=true` : les PDF sont alleges avant le filigrane.
 - `memory_limit` de 256M.
 - `upload_max_filesize` et `post_max_size` adaptes au poids des PDF publies (a fixer quand ce poids sera connu).
 
@@ -38,6 +39,7 @@ Limite connue : la commande lit le `php.ini` de la ligne de commande. Sur un heb
 | `proc_open` desactive, ou ni `pdftoppm` ni Imagick | Pas de miniature PDF cote serveur. La miniature generee par le navigateur (pdf.js) reste utilisee. Un envoi de PDF n'echoue jamais pour cette raison. |
 | Pilote `PDF_THUMBNAIL_DRIVER` inconnu | Journalise un avertissement et desactive la miniature serveur (comme `none`). |
 | Image de moins de 480 px de large | Pas de variante, l'image d'origine est servie. |
+| Ghostscript absent ou en echec (compression activee) | Le PDF est enregistre tel quel, sans compression. Un envoi n'echoue jamais pour cette raison ; `app:check-environment` affiche un avertissement. |
 | APP_URL vide, en http, en localhost, en .test ou .local, ou en adresse IP, avec APP_ENV=production | Avertissement de app:check-environment. Les URL de og:image, du sitemap, de robots.txt et du canonical sont fausses. Le site fonctionne. |
 
 Valeurs de `PDF_THUMBNAIL_DRIVER` : `poppler` (defaut), `imagick`, `none`.

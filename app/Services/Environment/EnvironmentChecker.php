@@ -45,6 +45,7 @@ class EnvironmentChecker
             $this->database(),
             $this->procOpen(),
             $this->pdfThumbnail(),
+            $this->pdfCompression(),
             $this->memoryLimit(),
             $this->executionTime(),
             $this->appUrl(),
@@ -158,6 +159,17 @@ class EnvironmentChecker
         return ($this->probe['pdftoppm'] ?? false) || ($this->probe['imagick'] ?? false)
             ? $this->result('pdf_thumbnail', 'ok', 'Generateur de miniatures PDF serveur disponible.')
             : $this->result('pdf_thumbnail', 'warning', 'Ni pdftoppm ni Imagick : seules les miniatures PDF generees par le navigateur seront utilisees.');
+    }
+
+    private function pdfCompression(): array
+    {
+        if (! ($this->probe['pdf_compression'] ?? false)) {
+            return $this->result('pdf_compression', 'ok', 'Compression des PDF desactivee (PDF_COMPRESSION_ENABLED).');
+        }
+
+        return ($this->probe['ghostscript'] ?? false)
+            ? $this->result('pdf_compression', 'ok', 'Compression des PDF activee : Ghostscript disponible.')
+            : $this->result('pdf_compression', 'warning', 'Compression des PDF activee mais Ghostscript est introuvable : les PDF seront envoyes sans compression.');
     }
 
     private function memoryLimit(): array
