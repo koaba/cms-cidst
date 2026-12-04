@@ -146,6 +146,15 @@ it('ne retraite pas un PDF deja termine ou en echec', function () {
     expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Failed);
 });
 
+it('remet en attente puis retraite les PDF en echec avec --retry-failed', function () {
+    $media = pdfDiffereEnvoi();
+    Media::whereKey($media->id)->update(['pdf_status' => 'failed']);
+
+    test()->artisan('pdf:process-pending', ['--retry-failed' => true])->assertSuccessful();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Done);
+});
+
 it('marque en echec un traitement bloque depuis trop longtemps', function () {
     config(['services.pdf_compression.timeout' => 60]);
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
@@ -264,5 +273,6 @@ it('planifie le traitement des PDF chaque minute', function () {
         ->filter(fn ($evenement) => str_contains((string) $evenement->command, 'pdf:process-pending'));
 
     expect($evenements)->toHaveCount(1)
-        ->and($evenements->first()->expression)->toBe('* * * * *');
+        ->and($evenements->first()->expression)->toBe('* * * * *')
+        ->and($evenements->first()->expiresAt)->toBe(10);
 });

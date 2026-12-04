@@ -26,7 +26,7 @@ Schedule::command('backup:process')->everyMinute()->withoutOverlapping()->runInB
 Schedule::command('backup:sync-files')->everyFiveMinutes()->withoutOverlapping()->runInBackground();
 
 // Compresse puis filigrane les PDF envoyes (traitement differe : l'envoi reste instantane).
-Schedule::command('pdf:process-pending')->everyMinute()->withoutOverlapping(120)->runInBackground();
+Schedule::command('pdf:process-pending')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
 // Battement lu par app:check-environment : prouve que le cron tourne (voir EnvironmentProbe).
 Schedule::call(fn () => Cache::forever(EnvironmentProbe::SCHEDULER_HEARTBEAT_KEY, time()))
