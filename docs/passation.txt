@@ -354,8 +354,8 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
      php artisan app:check-environment (ligne pdf_compression) ; envoyer un PDF lourd dans un article, un
      document PDF ET une categorie, avec puis sans filigrane, et comparer le poids. Choisir la qualite (ebook
      par defaut ; screen si la limite de 40 Mo reste genante). Activer PDF_COMPRESSION_ENABLED dans le .env du
-     serveur au premier deploiement. Le bloc de page "pdf" suit le meme chemin que les documents (lu dans le
-     code) : un test dedie dans PageBlockPdfTest reste a ecrire [non verifie par test].
+     serveur au premier deploiement. Le bloc de page "pdf" suit le meme chemin que les documents : couvert par
+     tests/Feature/PageBlockPdfCompressionTest.php (3 tests, 3 mutations tuees).
   4. Mise a jour, OPTION A (recommandee) : le tableau de bord compare la version installee au dernier tag
      stable-* et affiche "version X disponible" ; la mise a jour reste faite par deployer.bat. Options B
      (demande + script root via sudoers limite), C (archive publiee + releases/ + lien symbolique current) et
