@@ -28,6 +28,13 @@
                 + Uploader des PDF
                 <input type="file" name="pdfs[]" accept="application/pdf" multiple class="hidden" onchange="previewPdfs(this, 'pdfs-selected')">
             </label>
+
+            <x-admin.watermark-checkbox
+                name="apply_watermark_pdfs"
+                id="watermark-pdfs"
+                :checked="old('apply_watermark_pdfs', \App\Models\SiteSetting::current()->pdf_watermark_default_enabled)"
+                label="Appliquer le filigrane de protection sur ces documents"
+            />
         </div>
 
         <div class="flex items-center gap-3">

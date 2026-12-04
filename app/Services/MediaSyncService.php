@@ -280,17 +280,26 @@ class MediaSyncService
     /*  Helpers */
     /* ------------------------------------------------------------------ */
 
+    /**
+     * Callback applique a chaque PDF stocke : compresse TOUJOURS (sauf desactivation par .env),
+     * puis applique le filigrane seulement si demande. Compresser AVANT : le filigrane reecrit le PDF.
+     * Partage par les articles, les documents PDF et les categories.
+     */
+    public function pdfCallback(bool $watermark): \Closure
+    {
+        return function (string $path) use ($watermark): void {
+            $this->pdfCompressor->compress($path);
+
+            if ($watermark) {
+                $this->watermarkService->watermarkPdf($path);
+            }
+        };
+    }
+
     private function watermarkCallback(bool $apply, string $type): ?\Closure
     {
         if ($type === 'pdf') {
-            // Toujours compresse (sauf desactivation par .env), AVANT le filigrane qui reecrit le PDF.
-            return function (string $path) use ($apply): void {
-                $this->pdfCompressor->compress($path);
-
-                if ($apply) {
-                    $this->watermarkService->watermarkPdf($path);
-                }
-            };
+            return $this->pdfCallback($apply);
         }
 
         return $apply

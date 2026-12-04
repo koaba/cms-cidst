@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\MediaSyncService;
 use App\Traits\HasOrphanMediaCleanup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -14,6 +15,8 @@ class CategoryController extends Controller
     use HasOrphanMediaCleanup;
 
     private const MAX_PDFS = 10;
+
+    public function __construct(private MediaSyncService $mediaSync) {}
 
     public function index()
     {
@@ -79,6 +82,7 @@ class CategoryController extends Controller
             'name' => 'required|string|max:255',
             'pdfs' => 'nullable|array|max:'.config('media.max_pdfs'),
             'pdfs.*' => 'file|mimes:pdf|max:'.config('media.max_pdf_upload_kb'),
+            'apply_watermark_pdfs' => 'nullable|boolean',
             'existing_media' => 'nullable|array',
             'existing_media.*' => 'integer|exists:media,id',
             'delete_pdfs' => 'nullable|array',
@@ -115,7 +119,11 @@ class CategoryController extends Controller
         }
 
         if ($request->hasFile('pdfs')) {
-            $category->attachUploadedFiles($request->file('pdfs'), 'categories/pdfs');
+            $category->attachUploadedFiles(
+                $request->file('pdfs'),
+                'categories/pdfs',
+                $this->mediaSync->pdfCallback($request->boolean('apply_watermark_pdfs'))
+            );
         }
     }
 }
