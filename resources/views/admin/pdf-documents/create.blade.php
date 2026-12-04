@@ -35,9 +35,10 @@
                 accept="application/pdf"
                 multiple
                 data-preview="pdf-thumbnails-preview"
-                data-data-input="pdf-thumbnails-data"
+                data-data-input="pdf-thumbnails-data" data-max-size-kb="{{ config('media.max_pdf_upload_kb') }}" data-errors="pdfs-errors"
                 data-file-list="pdfs-preview"
             >
+            <ul id="pdfs-errors" role="alert" class="text-sm text-cidst-danger space-y-1 mb-2"></ul>
             <div id="pdf-thumbnails-preview" class="flex flex-wrap gap-2 mb-2"></div>
             <input type="hidden" name="pdf_thumbnails" id="pdf-thumbnails-data">
             <p class="text-xs text-base-content/60 mt-1">Au moins 1 fichier requis, 10 max, {{ round(config('media.max_pdf_upload_kb') / 1024, 1) }} Mo max chacun.</p>

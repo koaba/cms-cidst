@@ -61,12 +61,13 @@
                 accept="application/pdf"
                 multiple
                 data-preview="pdf-thumbnails-preview"
-                data-data-input="pdf-thumbnails-data"
+                data-data-input="pdf-thumbnails-data" data-max-size-kb="{{ config('media.max_pdf_upload_kb') }}" data-errors="pdfs-errors"
                 data-file-list="pdfs-preview"
             >
             <p class="text-xs text-base-content/60 mt-1">10 fichiers max au total, {{ round(config('media.max_pdf_upload_kb') / 1024, 1) }} Mo max chacun.</p>
             @error('pdfs') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
             <ul id="pdfs-preview" class="text-sm mt-2 space-y-1"></ul>
+            <ul id="pdfs-errors" role="alert" class="text-sm text-cidst-danger space-y-1 mb-2"></ul>
             <div id="pdf-thumbnails-preview" class="flex flex-wrap gap-2 mb-2"></div>
             <input type="hidden" name="pdf_thumbnails" id="pdf-thumbnails-data">
             <label class="flex items-center gap-2 text-sm text-base-content/80 mt-2">

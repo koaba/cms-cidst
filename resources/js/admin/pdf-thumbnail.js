@@ -1,7 +1,10 @@
 // Gere les miniatures JPEG pour les fichiers PDF selectionnes (via pdf.js), stockees en JSON dans un input hidden.
 // Utilise par : admin/articles/create.blade.php, admin/articles/edit.blade.php, admin/pdf-documents/create.blade.php, admin/pdf-documents/edit.blade.php.
 // Maintient un etat des fichiers en memoire, reconstruit input.files via DataTransfer a chaque ajout/retrait.
-// Markup attendu : <input class="js-pdf-thumbnail-input" data-preview="..." data-data-input="..." data-max="10">
+// Markup attendu : <input class="js-pdf-thumbnail-input" data-preview="..." data-data-input="..." data-max="10" data-max-size-kb="40960" data-errors="pdfs-errors">
+// Les fichiers refuses (type, poids, nombre) sont listes en rouge dans l'element data-errors (role="alert").
+
+import { checkIncoming, messageFor } from "./pdf-upload-rules.js";
 
 const PDFJS_VERSION = "3.11.174";
 const PDFJS_BASE_URL = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`;
@@ -76,14 +79,25 @@ function renderCards(input) {
     }
 }
 
+function showErrors(input, messages) {
+    const container = input.dataset.errors ? document.getElementById(input.dataset.errors) : null;
+    if (!container) {
+        if (messages.length > 0) { window.alert(messages.join("\n")); }
+        return;
+    }
+    container.replaceChildren(...messages.map(message => {
+        const item = document.createElement("li");
+        item.textContent = message;
+        return item;
+    }));
+}
+
 async function addFiles(input, newFiles) {
     const existing = state.get(input) ?? [];
-    const max = parseInt(input.dataset.max || "0", 10);
-    let incoming = newFiles;
-    if (max > 0 && existing.length + newFiles.length > max) {
-        incoming = newFiles.slice(0, Math.max(0, max - existing.length));
-        window.alert(`Seuls ${incoming.length} fichier(s) sur ${newFiles.length} ont ete ajoutes (maximum ${max} au total).`);
-    }
+    const maxCount = parseInt(input.dataset.max || "0", 10);
+    const maxFileBytes = parseInt(input.dataset.maxSizeKb || "0", 10) * 1024;
+    const { accepted: incoming, rejected } = checkIncoming({ existingCount: existing.length, files: newFiles, maxCount, maxFileBytes });
+    showErrors(input, rejected.map(item => messageFor(item, { maxCount, maxFileBytes })));
     const newEntries = incoming.map(file => ({ id: uniqueId++, file, thumbnail: null }));
     state.set(input, [...existing, ...newEntries]);
     syncInputFiles(input);
