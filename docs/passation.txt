@@ -1,4 +1,4 @@
-PASSATION TECHNIQUE - CMS CIDST - etat au 3 decembre 2026
+PASSATION TECHNIQUE - CMS CIDST - etat au 4 decembre 2026
 =========================================================
 
 UNIQUE document de passation du depot : il remplace toutes les passations precedentes (#44 a #54), supprimees
@@ -30,14 +30,19 @@ Production prevue : VPS Ubuntu 24.04, Nginx, PHP-FPM 8.3, MySQL, Let's Encrypt.
 CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESSION_DRIVER=database.
 
 
-2. ETAT AU 03/12/2026
+2. ETAT AU 04/12/2026
 ---------------------
-master == origin/master == 387eb57 ("Merge branch 'feat/a11y-base'"), tag stable-2026-12-03-a11ybase.
-Le lot de nettoyage du 03/12 (une seule passation, fichiers inutiles retires) s'y ajoute des sa fusion.
-Dernier chiffre de suite complete COLLE : Pest 1991 passes, 1 ignore (droits Unix 600 sous Windows), 6775
-assertions (a 3a472b0, 27/11). Les lots suivants ont ajoute des tests ; leurs totaux n'ont pas ete colles
-[non verifie]. Pint propre, Larastan 0 erreur aux derniers hooks.
+master == origin/master == afccc14 ("Merge branch 'fix/pdf-categories-compression'"), tag
+stable-2026-12-04-pdf-categories. Aucune branche de lot ouverte.
+Dernier chiffre de suite complete COLLE (hook pre-push, push de afccc14) : Pest 2086 passes, 1 ignore (droits
+Unix 600 sous Windows), 7053 assertions (426 s, 4 processus). Pint, Larastan et tests JS verts au meme push.
 Tags stables recents (du plus recent au plus ancien) :
+  stable-2026-12-04-pdf-categories         PDF de categories : compression + filigrane optionnel (pdfCallback)
+  stable-2026-12-04-pdf-erreurs            erreurs d'envoi des PDF en rouge cote navigateur (type, poids, nombre)
+  stable-2026-12-03-pdf-40mo               limite PDF portee a 40 Mo par defaut
+  stable-2026-12-03-pdf-limite             limite PDF lue dans la config + controle pdf_upload_limits
+  stable-2026-12-03-pdf-compression        compression Ghostscript des PDF avant filigrane (desactivee par defaut)
+  stable-2026-12-03-nettoyage              passation unique, fichiers inutiles retires
   stable-2026-12-03-a11ybase               accessibilite de base (lien d'evitement, menu admin, bandeau)
   stable-2026-12-02-builder-video          champ video dans le builder (lot B)
   stable-2026-12-02-media-upload           envoi de fichiers depuis la mediatheque (lot B0)
@@ -209,9 +214,22 @@ Groupes de routes : auth seul ; auth + role Super Admin|Publication ; auth + rol
   sur TOUTE route admin.
 Medias : table media + pivot polymorphe mediables. Modeles avec media() : Article, Slider, PageBlock,
   diaporamas. Traits HasOrderedMediaCollection, HasOrphanMediaCleanup. Job ProcessMediaImage. Services :
-  MediaUploader, MediaOverviewService, ExistingImageConverter. Limite PDF : max_pdf_upload_kb (10 Mo).
+  MediaUploader, MediaOverviewService, ExistingImageConverter. Limite PDF : max_pdf_upload_kb (40 Mo par defaut, .env MEDIA_MAX_PDF_UPLOAD_KB ; rester <= upload_max_filesize et post_max_size de PHP).
 Filigrane : App\Services\WatermarkService (config/watermark.php) ; watermarkPdf() reimporte chaque page via
-  FPDI + TCPDF et NE COMPRESSE PAS : un PDF lourd reste lourd. Ne pas modifier les reglages du filigrane.
+  FPDI + TCPDF et NE COMPRESSE PAS (la compression est faite AVANT, par PdfCompressor). Ne pas modifier les
+  reglages du filigrane.
+Compression PDF : App\Services\PdfCompressor::compress($cheminRelatif) : bool (Ghostscript via Symfony Process ;
+  false si desactive, fichier absent, echec de gs, sortie sans signature %PDF- ou pas plus legere ; jamais
+  d'exception : report() puis false). Reglages config/services.php 'pdf_compression' : PDF_COMPRESSION_ENABLED
+  (defaut false : A ACTIVER dans le .env de chaque installation), PDF_COMPRESSION_GS_BINARY (gs ; gswin64c sous
+  Windows), PDF_COMPRESSION_QUALITY (ebook ; liste blanche screen|ebook|printer|prepress|default),
+  PDF_COMPRESSION_TIMEOUT (60 s).
+  POINT UNIQUE D'ENTREE : MediaSyncService::pdfCallback(bool $watermark) = compresse TOUJOURS, puis filigrane
+  seulement si demande. Utilise par les articles (apply_watermark_pdfs), les documents PDF (apply_watermark), les
+  PDF des blocs de page (BlockMediaService -> PdfDocument -> syncPdfFiles) et les CATEGORIES (apply_watermark_pdfs ;
+  formulaires create/edit ; case x-admin.watermark-checkbox, coche par defaut selon pdf_watermark_default_enabled).
+  La mediatheque (MediaController) ne traite que images et videos. Tout NOUVEAU chemin d'envoi de PDF doit
+  passer par pdfCallback(), sinon ni compression ni filigrane.
 Page builder : PageBlock (type, data json, parent_id, slot_index, order), blocs imbriques.
 Statistiques : PageView (dedoublonnee 1 h par IP hashee), SiteVisit (visitor_hash = HMAC(IP|navigateur|jour,
   APP_KEY), aucune IP stockee, DNT et Sec-GPC respectes ; audience:prune resume les visites de plus de
@@ -283,6 +301,11 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
       * $ErrorActionPreference = 'Continue' dans les fonctions d'attente reseau.
       * Ne pas utiliser Contains('') pour detecter "deja corrige" (toujours vrai).
       * Les caracteres accentues du hook s'affichent mal (encodage console), sans effet.
+  - UploadedFile::fake()->create('x.pdf', 100) fabrique un fichier VIDE (seule la taille rapportee vaut 100 Ko) :
+    pour un code qui lit le contenu ou la taille reelle (compression, filigrane, miniatures), utiliser
+    createWithContent('x.pdf', '%PDF-1.4 '.str_repeat('x', 5000)). Pest affiche ce contenu vide comme ''.
+  - phpunit.xml met LOG_CHANNEL=null : report() est MUET en test. Pour voir une erreur avalee par un traitement
+    optionnel, utiliser Exceptions::fake() puis Exceptions::throwFirstReported().
   - Zip livre SANS dossier racine, nomme lot-<nom>.zip ; le script le cherche d'abord dans
     %USERPROFILE%\Downloads. Un script PowerShell qui s'arrete apres Expand-Archive l'a deja supprime :
     verifier git log / git tag / git status avant de relancer.
@@ -326,13 +349,13 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
   2. Regler le stash "wip style-options" (section 2) : l'inspecter, puis le reprendre sur une branche
      feat/builder-style-options recreee depuis master, ou l'abandonner sciemment. Ne jamais le supprimer
      sans l'avoir lu.
-  3. LOT feat/pdf-compression (session dediee, demande du client) : compresser le PDF AVANT watermarkPdf(),
-     sans toucher a config/watermark.php. Ghostscript (gs) lance via Symfony Process (chemin relatif, comme
-     BackupService), reglage /ebook (150 dpi) ; ne garder le resultat que s'il est PLUS LEGER ; ne jamais
-     bloquer l'envoi si gs est absent ou echoue (report() et on continue) ; activation et qualite par .env ;
-     ajouter ghostscript a scripts/install-serveur.sh et a app:check-environment ; test rouge d'abord +
-     mutation de controle. En attendant, conseiller au client : gswin64c -sDEVICE=pdfwrite
-     -dPDFSETTINGS=/ebook ... avant l'envoi (limite actuelle 10 Mo par PDF).
+  3. COMPRESSION PDF, CONTROLE MANUEL avec le VRAI Ghostscript (les tests utilisent un faux gs). Dans le .env
+     local : PDF_COMPRESSION_ENABLED=true et PDF_COMPRESSION_GS_BINARY=gswin64c ; php artisan config:clear ;
+     php artisan app:check-environment (ligne pdf_compression) ; envoyer un PDF lourd dans un article, un
+     document PDF ET une categorie, avec puis sans filigrane, et comparer le poids. Choisir la qualite (ebook
+     par defaut ; screen si la limite de 40 Mo reste genante). Activer PDF_COMPRESSION_ENABLED dans le .env du
+     serveur au premier deploiement. Le bloc de page "pdf" suit le meme chemin que les documents (lu dans le
+     code) : un test dedie dans PageBlockPdfTest reste a ecrire [non verifie par test].
   4. Mise a jour, OPTION A (recommandee) : le tableau de bord compare la version installee au dernier tag
      stable-* et affiche "version X disponible" ; la mise a jour reste faite par deployer.bat. Options B
      (demande + script root via sudoers limite), C (archive publiee + releases/ + lien symbolique current) et
