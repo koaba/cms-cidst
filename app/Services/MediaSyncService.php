@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PdfProcessingStatus;
 use App\Models\Article;
 use App\Models\Diaporama;
 use App\Models\Media;
@@ -28,7 +29,6 @@ class MediaSyncService
         private WatermarkService $watermarkService,
         private PdfThumbnailProcessor $pdfThumbnailProcessor,
         private ImageOptimizer $imageOptimizer,
-        private PdfCompressor $pdfCompressor,
     ) {}
 
     /* ------------------------------------------------------------------ */
@@ -281,18 +281,31 @@ class MediaSyncService
     /* ------------------------------------------------------------------ */
 
     /**
-     * Callback applique a chaque PDF stocke : compresse TOUJOURS (sauf desactivation par .env),
-     * puis applique le filigrane seulement si demande. Compresser AVANT : le filigrane reecrit le PDF.
-     * Partage par les articles, les documents PDF et les categories.
+     * POINT UNIQUE D'ENTREE des PDF envoyes (articles, documents, blocs de page, categories).
+     *
+     * Compression active : le PDF est stocke tel quel et le Media est marque "en attente" (avec le choix
+     * du filigrane) ; la commande planifiee pdf:process-pending le compresse PUIS le filigrane (le
+     * filigrane reecrit le PDF : compresser avant). L'envoi reste instantane.
+     * Compression inactive : filigrane immediat, comme avant.
+     *
+     * @return \Closure(string): (array<string, mixed>|null)
      */
     public function pdfCallback(bool $watermark): \Closure
     {
-        return function (string $path) use ($watermark): void {
-            $this->pdfCompressor->compress($path);
+        return function (string $path) use ($watermark): ?array {
+            if (config('services.pdf_compression.enabled')) {
+                return [
+                    'pdf_status' => PdfProcessingStatus::Pending,
+                    'pdf_watermark' => $watermark,
+                    'pdf_status_at' => now(),
+                ];
+            }
 
             if ($watermark) {
                 $this->watermarkService->watermarkPdf($path);
             }
+
+            return null;
         };
     }
 

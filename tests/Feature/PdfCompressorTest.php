@@ -126,6 +126,7 @@ it('compresse AVANT d\'appliquer le filigrane', function () {
         }));
 
     pdfCompressionEnvoi(['apply_watermark_pdfs' => '1']);
+    $this->artisan('pdf:process-pending')->assertSuccessful();
 
     expect($ordre->getArrayCopy())->toBe(['compression', 'filigrane']);
 });
@@ -135,4 +136,5 @@ it('compresse meme quand le filigrane n\'est pas demande', function () {
     $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->never());
 
     pdfCompressionEnvoi();
+    $this->artisan('pdf:process-pending')->assertSuccessful();
 });

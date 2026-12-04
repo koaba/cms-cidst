@@ -31,7 +31,7 @@ class PdfCompressor
         $target = tempnam(sys_get_temp_dir(), 'gs_pdf_');
 
         try {
-            $process = new Process($this->command($source, $target), null, null, null, (float) config('services.pdf_compression.timeout', 60));
+            $process = new Process($this->command($source, $target), null, null, null, (float) config('services.pdf_compression.timeout', 300));
             $process->run();
 
             if (! $process->isSuccessful()) {

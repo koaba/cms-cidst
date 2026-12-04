@@ -1,0 +1,278 @@
+<?php
+
+use App\Enums\PdfProcessingStatus;
+use App\Models\Article;
+use App\Models\Media;
+use App\Models\User;
+use App\Services\Environment\EnvironmentProbe;
+use App\Services\PdfCompressor;
+use App\Services\PdfThumbnail\PdfThumbnailProcessor;
+use App\Services\WatermarkService;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
+
+function pdfDiffereEnvoi(array $extra = []): Media
+{
+    Role::findOrCreate('Super Admin');
+    $admin = User::factory()->create();
+    $admin->assignRole('Super Admin');
+    $article = Article::factory()->create();
+
+    test()->actingAs($admin)->put(route('admin.articles.update', $article), [
+        'title' => $article->title,
+        'content' => $article->content,
+        'pdfs' => [UploadedFile::fake()->createWithContent('rapport.pdf', '%PDF-1.4 '.str_repeat('x', 5000))],
+    ] + $extra)->assertRedirect(route('admin.articles.index'));
+
+    return Media::where('mime_type', 'application/pdf')->firstOrFail();
+}
+
+function pdfDiffereTraiter(): void
+{
+    test()->artisan('pdf:process-pending')->assertSuccessful();
+}
+
+beforeEach(function () {
+    Storage::fake('public');
+    config(['services.pdf_compression.enabled' => true]);
+});
+
+it('marque le PDF en attente sans compresser ni filigraner pendant l envoi', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->never());
+
+    $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
+
+    expect($media->pdf_status)->toBe(PdfProcessingStatus::Pending)
+        ->and($media->pdf_watermark)->toBeTrue()
+        ->and($media->pdf_status_at)->not->toBeNull();
+});
+
+it('retient que le filigrane n est pas demande', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->never());
+
+    expect(pdfDiffereEnvoi()->pdf_watermark)->toBeFalse();
+});
+
+it('filigrane tout de suite et ne marque rien quand la compression est desactivee', function () {
+    config(['services.pdf_compression.enabled' => false]);
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(true));
+
+    $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
+
+    expect($media->pdf_status)->toBeNull()
+        ->and($media->pdf_watermark)->toBeFalse();
+});
+
+it('compresse puis filigrane dans cet ordre, recalcule la taille et termine', function () {
+    $ordre = new ArrayObject;
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()
+        ->andReturnUsing(function () use ($ordre) {
+            $ordre[] = 'compression';
+
+            return true;
+        }));
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()
+        ->andReturnUsing(function () use ($ordre) {
+            $ordre[] = 'filigrane';
+
+            return true;
+        }));
+
+    $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
+    pdfDiffereTraiter();
+    $media->refresh();
+
+    expect($ordre->getArrayCopy())->toBe(['compression', 'filigrane'])
+        ->and($media->pdf_status)->toBe(PdfProcessingStatus::Done)
+        ->and($media->size)->toBe(Storage::disk('public')->size($media->path));
+});
+
+it('compresse sans filigrane quand il n est pas demande', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->never());
+
+    $media = pdfDiffereEnvoi();
+    pdfDiffereTraiter();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Done);
+});
+
+it('termine normalement quand la compression n allege rien', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(false));
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->never());
+
+    $media = pdfDiffereEnvoi();
+    pdfDiffereTraiter();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Done);
+});
+
+it('passe en echec quand le filigrane echoue, sans perdre le fichier', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(false));
+
+    $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
+    pdfDiffereTraiter();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Failed)
+        ->and(Storage::disk('public')->exists($media->path))->toBeTrue();
+});
+
+it('passe en echec sans exception quand le fichier a disparu', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+
+    $media = pdfDiffereEnvoi();
+    Storage::disk('public')->delete($media->path);
+    pdfDiffereTraiter();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Failed);
+});
+
+it('ne retraite pas un PDF deja termine ou en echec', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+
+    $media = pdfDiffereEnvoi();
+    Media::whereKey($media->id)->update(['pdf_status' => 'done']);
+    pdfDiffereTraiter();
+    Media::whereKey($media->id)->update(['pdf_status' => 'failed']);
+    pdfDiffereTraiter();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Failed);
+});
+
+it('remet en attente puis retraite les PDF en echec avec --retry-failed', function () {
+    $media = pdfDiffereEnvoi();
+    Media::whereKey($media->id)->update(['pdf_status' => 'failed']);
+
+    test()->artisan('pdf:process-pending', ['--retry-failed' => true])->assertSuccessful();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Done);
+});
+
+it('marque en echec un traitement bloque depuis trop longtemps', function () {
+    config(['services.pdf_compression.timeout' => 60]);
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+
+    $media = pdfDiffereEnvoi();
+    Media::whereKey($media->id)->update(['pdf_status' => 'running', 'pdf_status_at' => now()->subMinutes(30)]);
+    pdfDiffereTraiter();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Failed);
+});
+
+it('ne traite pas un PDF reserve entre-temps par une autre execution', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+
+    $media = pdfDiffereEnvoi();
+    $pris = false;
+
+    // Simule une seconde execution qui reserve le PDF juste apres la lecture du premier candidat.
+    DB::listen(function ($requete) use ($media, &$pris) {
+        if ($pris || ! str_starts_with(strtolower($requete->sql), 'select') || ! str_contains($requete->sql, 'pdf_status_at')) {
+            return;
+        }
+
+        $pris = true;
+        DB::table('media')->where('id', $media->id)->update(['pdf_status' => 'running', 'pdf_status_at' => now()]);
+    });
+
+    pdfDiffereTraiter();
+
+    expect($pris)->toBeTrue()
+        ->and($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Running);
+});
+
+it('laisse en cours un traitement recent', function () {
+    config(['services.pdf_compression.timeout' => 60]);
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+
+    $media = pdfDiffereEnvoi();
+    Media::whereKey($media->id)->update(['pdf_status' => 'running', 'pdf_status_at' => now()->subMinute()]);
+    pdfDiffereTraiter();
+
+    expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Running);
+});
+
+function pdfDiffereGenerateurMiniatures(): PdfThumbnailProcessor
+{
+    $faux = new class extends PdfThumbnailProcessor
+    {
+        /** @var array<int, string> */
+        public array $appels = [];
+
+        public function pdfThumbnailGenerator(string $storagePath): Closure
+        {
+            return function (string $path) use ($storagePath): string {
+                $this->appels[] = $path;
+                $miniature = $storagePath.'/thumbnails/fausse.jpg';
+                Storage::disk('public')->put($miniature, 'jpg');
+
+                return $miniature;
+            };
+        }
+    };
+    app()->instance(PdfThumbnailProcessor::class, $faux);
+
+    return $faux;
+}
+
+it('regenere la miniature serveur apres le filigrane', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(true));
+    $miniatures = pdfDiffereGenerateurMiniatures();
+
+    $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
+    pdfDiffereTraiter();
+
+    // Une fois a l'envoi (PDF d'origine), une fois apres le filigrane.
+    expect($miniatures->appels)->toHaveCount(2)
+        ->and($miniatures->appels[1])->toBe($media->path);
+});
+
+it('ne regenere pas la miniature sans filigrane', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
+    $miniatures = pdfDiffereGenerateurMiniatures();
+
+    pdfDiffereEnvoi();
+    pdfDiffereTraiter();
+
+    expect($miniatures->appels)->toHaveCount(1);
+});
+
+it('compte dans la sonde les PDF en attente depuis plus de 10 minutes', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+
+    $ancien = pdfDiffereEnvoi();
+    Media::whereKey($ancien->id)->update(['pdf_status_at' => now()->subMinutes(11)]);
+
+    expect((new EnvironmentProbe)->collect()['pdf_pending_stuck'])->toBe(1);
+});
+
+it('ne compte rien dans la sonde pour un PDF recent', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
+
+    pdfDiffereEnvoi();
+
+    expect((new EnvironmentProbe)->collect()['pdf_pending_stuck'])->toBe(0);
+});
+
+it('ne mesure rien dans la sonde quand la compression est desactivee', function () {
+    config(['services.pdf_compression.enabled' => false]);
+
+    expect((new EnvironmentProbe)->collect()['pdf_pending_stuck'])->toBeNull();
+});
+
+it('planifie le traitement des PDF chaque minute', function () {
+    $evenements = collect(app(Schedule::class)->events())
+        ->filter(fn ($evenement) => str_contains((string) $evenement->command, 'pdf:process-pending'));
+
+    expect($evenements)->toHaveCount(1)
+        ->and($evenements->first()->expression)->toBe('* * * * *')
+        ->and($evenements->first()->expiresAt)->toBe(10);
+});

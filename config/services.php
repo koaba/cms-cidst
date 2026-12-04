@@ -42,6 +42,6 @@ return [
         'enabled' => (bool) env('PDF_COMPRESSION_ENABLED', false),
         'binary' => env('PDF_COMPRESSION_GS_BINARY', 'gs'),
         'quality' => env('PDF_COMPRESSION_QUALITY', 'ebook'),
-        'timeout' => (int) env('PDF_COMPRESSION_TIMEOUT', 60),
+        'timeout' => (int) env('PDF_COMPRESSION_TIMEOUT', 300),
     ],
 ];

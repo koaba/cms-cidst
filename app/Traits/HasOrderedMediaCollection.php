@@ -37,10 +37,10 @@ trait HasOrderedMediaCollection
     }
 
     /**
-     * @param  Closure(string $path): void|null  $beforeCreate  Hook optionnel exécuté sur le
-     *                                                          fichier déjà stocké, avant la création du Media (ex: filigrane). Le hook travaille
-     *                                                          en place sur le disque 'public' ; la taille est recalculée après son exécution pour
-     *                                                          refléter le fichier final (un filigrane peut changer la taille du fichier).
+     * @param  Closure(string $path): (array<string, mixed>|void|null)|null  $beforeCreate  Hook optionnel exécuté sur le
+     *                                                                                      fichier déjà stocké, avant la création du Media (ex: filigrane). Le hook travaille
+     *                                                                                      en place sur le disque 'public' ; la taille est recalculée après son exécution pour
+     *                                                                                      refléter le fichier final (un filigrane peut changer la taille du fichier).
      * @param  array  $thumbnails  Tableau optionnel de miniatures alignées par nom de fichier
      *                             original, au format [['name' => string, 'thumbnail' => string|null dataURL base64], ...].
      *                             Utilisé notamment pour les miniatures PDF générées côté navigateur (pdf.js).
@@ -66,9 +66,8 @@ trait HasOrderedMediaCollection
                 $storagePath,
                 [],
                 function (string $path) use ($file, $storagePath, $beforeCreate, $thumbnailsByName, $thumbnailGenerator): array {
-                    if ($beforeCreate !== null) {
-                        $beforeCreate($path);
-                    }
+                    // Un hook peut retourner des attributs a ajouter au Media (ex : etat du traitement differe d'un PDF).
+                    $fromBeforeCreate = $beforeCreate !== null ? $beforeCreate($path) : null;
 
                     $thumbnailPath = null;
                     $thumbnailData = $thumbnailsByName->get($file->getClientOriginalName())['thumbnail'] ?? null;
@@ -84,7 +83,7 @@ trait HasOrderedMediaCollection
                         $thumbnailPath = $thumbnailGenerator($path) ?? $thumbnailPath;
                     }
 
-                    return ['thumbnail_path' => $thumbnailPath];
+                    return ['thumbnail_path' => $thumbnailPath] + (is_array($fromBeforeCreate) ? $fromBeforeCreate : []);
                 },
             );
 

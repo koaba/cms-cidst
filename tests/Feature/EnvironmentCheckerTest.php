@@ -142,6 +142,14 @@ it('accepte la compression des PDF activee avec Ghostscript', function () {
     expect(envLevels(['pdf_compression' => true, 'ghostscript' => true]))->toHaveKey('pdf_compression', 'ok');
 });
 
+it('avertit quand des PDF attendent leur compression depuis trop longtemps', function () {
+    expect(envLevels(['pdf_compression' => true, 'ghostscript' => true, 'pdf_pending_stuck' => 2]))->toHaveKey('pdf_compression', 'warning');
+});
+
+it('accepte la compression des PDF quand aucun PDF n attend', function () {
+    expect(envLevels(['pdf_compression' => true, 'ghostscript' => true, 'pdf_pending_stuck' => 0]))->toHaveKey('pdf_compression', 'ok');
+});
+
 it('ne signale rien quand la limite d\'envoi des PDF n\'est pas mesuree', function () {
     expect(envLevels())->toHaveKey('pdf_upload_limits', 'ok');
 });

@@ -40,6 +40,8 @@ beforeEach(function () {
     $this->admin = User::factory()->create();
     $this->admin->assignRole('Super Admin');
     Storage::fake('public');
+    // Envoi instantane : la compression est differee (pdf:process-pending), lancee ici apres l'envoi.
+    config(['services.pdf_compression.enabled' => true]);
 });
 
 it('compresse sans filigrane le PDF d un bloc pdf cree a la volee', function () {
@@ -47,6 +49,7 @@ it('compresse sans filigrane le PDF d un bloc pdf cree a la volee', function () 
     $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->never());
 
     $page = blocPdfCompressionEnvoi();
+    $this->artisan('pdf:process-pending')->assertSuccessful();
 
     expect(blocPdfCompressionDocument($page)->media()->count())->toBe(1);
 });
@@ -67,6 +70,7 @@ it('compresse puis filigrane dans cet ordre quand apply_watermark est coche sur 
         }));
 
     blocPdfCompressionEnvoi(['apply_watermark' => '1']);
+    $this->artisan('pdf:process-pending')->assertSuccessful();
 
     expect($ordre->getArrayCopy())->toBe(['compression', 'filigrane']);
 });
@@ -82,6 +86,7 @@ it('stocke le PDF allege d un bloc pdf et recalcule sa taille', function () {
     });
 
     $page = blocPdfCompressionEnvoi();
+    $this->artisan('pdf:process-pending')->assertSuccessful();
     $media = blocPdfCompressionDocument($page)->media()->first();
 
     expect(Storage::disk('public')->get($media->path))->toBe('%PDF-1.4 petit')
