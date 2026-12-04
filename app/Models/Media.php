@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PdfProcessingStatus;
 use App\Jobs\ProcessMediaImage;
 use App\Support\VideoEmbed;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,13 +17,16 @@ class Media extends Model
 
     protected $table = 'media';
 
-    protected $fillable = ['path', 'thumbnail_path', 'original_name', 'mime_type', 'size', 'type', 'source_type', 'url', 'apply_watermark', 'width', 'height', 'variants'];
+    protected $fillable = ['path', 'thumbnail_path', 'original_name', 'mime_type', 'size', 'type', 'source_type', 'url', 'apply_watermark', 'width', 'height', 'variants', 'pdf_status', 'pdf_watermark', 'pdf_status_at'];
 
     protected $casts = [
         'apply_watermark' => 'boolean',
         'width' => 'integer',
         'height' => 'integer',
         'variants' => 'array',
+        'pdf_status' => PdfProcessingStatus::class,
+        'pdf_watermark' => 'boolean',
+        'pdf_status_at' => 'datetime',
     ];
 
     public function mediables()
@@ -40,6 +44,24 @@ class Media extends Model
         }
 
         return $this->preloadedUsages;
+    }
+
+    /** @param  Builder<Media>  $query */
+    public function scopePdfPending(Builder $query): void
+    {
+        $query->where('pdf_status', PdfProcessingStatus::Pending->value);
+    }
+
+    /**
+     * Traitement bloque : "en cours" depuis plus longtemps que le delai de Ghostscript + 5 minutes
+     * (processus tue, serveur redemarre). Meme principe que Backup::stale().
+     *
+     * @param  Builder<Media>  $query
+     */
+    public function scopePdfStale(Builder $query): void
+    {
+        $query->where('pdf_status', PdfProcessingStatus::Running->value)
+            ->where('pdf_status_at', '<', now()->subSeconds((int) config('services.pdf_compression.timeout', 300) + 300));
     }
 
     /** Media sans aucun usage : ni pivot, ni couverture, ni articles.image, ni image Open Graph. */

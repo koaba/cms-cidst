@@ -27,6 +27,8 @@ function categoriePdfCompressionFichier(): UploadedFile
 
 beforeEach(function () {
     Storage::fake('public');
+    // Envoi instantane : la compression est differee (pdf:process-pending), lancee ici apres l'envoi.
+    config(['services.pdf_compression.enabled' => true]);
 });
 
 it('compresse sans filigrane a la creation quand la case n est pas cochee', function () {
@@ -37,6 +39,8 @@ it('compresse sans filigrane a la creation quand la case n est pas cochee', func
         'name' => 'Categorie compressee',
         'pdfs' => [categoriePdfCompressionFichier()],
     ])->assertRedirect(route('admin.categories.index'));
+
+    $this->artisan('pdf:process-pending')->assertSuccessful();
 
     expect(Category::where('name', 'Categorie compressee')->first()->pdfs)->toHaveCount(1);
 });
@@ -62,6 +66,8 @@ it('compresse puis filigrane dans cet ordre quand la case est cochee', function 
         'pdfs' => [categoriePdfCompressionFichier()],
     ])->assertRedirect(route('admin.categories.index'));
 
+    $this->artisan('pdf:process-pending')->assertSuccessful();
+
     expect($ordre->getArrayCopy())->toBe(['compression', 'filigrane']);
 });
 
@@ -74,6 +80,8 @@ it('compresse sans filigrane a la modification quand la case n est pas cochee', 
         'name' => 'Existante',
         'pdfs' => [categoriePdfCompressionFichier()],
     ])->assertRedirect(route('admin.categories.index'));
+
+    $this->artisan('pdf:process-pending')->assertSuccessful();
 
     expect($category->fresh()->pdfs)->toHaveCount(1);
 });
@@ -88,6 +96,8 @@ it('filigrane a la modification quand la case est cochee', function () {
         'apply_watermark_pdfs' => '1',
         'pdfs' => [categoriePdfCompressionFichier()],
     ])->assertRedirect(route('admin.categories.index'));
+
+    $this->artisan('pdf:process-pending')->assertSuccessful();
 });
 
 it('stocke le PDF allege et recalcule sa taille pour une categorie', function () {
@@ -117,6 +127,8 @@ it('stocke le PDF allege et recalcule sa taille pour une categorie', function ()
         'pdfs' => [categoriePdfCompressionFichier()],
     ])->assertRedirect(route('admin.categories.index'));
 
+    $this->artisan('pdf:process-pending')->assertSuccessful();
+
     Exceptions::throwFirstReported();
 
     $media = Category::where('name', 'Categorie allegee')->first()->pdfs->first();
@@ -136,6 +148,8 @@ it('ne bloque pas l envoi quand Ghostscript est introuvable', function () {
         'name' => 'Categorie resistante',
         'pdfs' => [categoriePdfCompressionFichier()],
     ])->assertRedirect(route('admin.categories.index'));
+
+    $this->artisan('pdf:process-pending')->assertSuccessful();
 
     expect(Category::where('name', 'Categorie resistante')->first()->pdfs)->toHaveCount(1);
 });

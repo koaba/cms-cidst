@@ -223,9 +223,18 @@ Compression PDF : App\Services\PdfCompressor::compress($cheminRelatif) : bool (G
   d'exception : report() puis false). Reglages config/services.php 'pdf_compression' : PDF_COMPRESSION_ENABLED
   (defaut false : A ACTIVER dans le .env de chaque installation), PDF_COMPRESSION_GS_BINARY (gs ; gswin64c sous
   Windows), PDF_COMPRESSION_QUALITY (ebook ; liste blanche screen|ebook|printer|prepress|default),
-  PDF_COMPRESSION_TIMEOUT (60 s).
-  POINT UNIQUE D'ENTREE : MediaSyncService::pdfCallback(bool $watermark) = compresse TOUJOURS, puis filigrane
-  seulement si demande. Utilise par les articles (apply_watermark_pdfs), les documents PDF (apply_watermark), les
+  PDF_COMPRESSION_TIMEOUT (300 s : traitement differe, personne n'attend).
+  TRAITEMENT DIFFERE (compression active) : MediaSyncService::pdfCallback(bool $watermark) ne compresse PLUS pendant
+  l'envoi : il marque le Media (colonnes pdf_status pending|running|done|failed, pdf_watermark, pdf_status_at ;
+  enum PdfProcessingStatus). La commande pdf:process-pending (planifiee chaque minute, withoutOverlapping, comme
+  backup:process) reserve le plus ancien PDF en attente et appelle PdfPostProcessor : compression, PUIS filigrane
+  (le filigrane reecrit le PDF), recalcul de size et, si filigrane, de la miniature serveur. Un traitement "running"
+  trop ancien passe en "failed" (Media::pdfStale). Fenetre connue : tant que le traitement n'a pas eu lieu, le PDF
+  est en ligne sans filigrane (choix client, option A). Compression inactive : filigrane immediat, comme avant.
+  Pourquoi pas un job de file : .env.production.example est en QUEUE_CONNECTION=sync (le job serait execute pendant
+  la requete) et l'installeur ne cree aucun worker ; le cron schedule:run est, lui, deja obligatoire.
+  app:check-environment (ligne pdf_compression) avertit si des PDF attendent depuis plus de 10 minutes (cron absent).
+  Utilise par les articles (apply_watermark_pdfs), les documents PDF (apply_watermark), les
   PDF des blocs de page (BlockMediaService -> PdfDocument -> syncPdfFiles) et les CATEGORIES (apply_watermark_pdfs ;
   formulaires create/edit ; case x-admin.watermark-checkbox, coche par defaut selon pdf_watermark_default_enabled).
   La mediatheque (MediaController) ne traite que images et videos. Tout NOUVEAU chemin d'envoi de PDF doit

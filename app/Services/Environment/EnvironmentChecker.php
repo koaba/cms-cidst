@@ -168,9 +168,15 @@ class EnvironmentChecker
             return $this->result('pdf_compression', 'ok', 'Compression des PDF desactivee (PDF_COMPRESSION_ENABLED).');
         }
 
-        return ($this->probe['ghostscript'] ?? false)
-            ? $this->result('pdf_compression', 'ok', 'Compression des PDF activee : Ghostscript disponible.')
-            : $this->result('pdf_compression', 'warning', 'Compression des PDF activee mais Ghostscript est introuvable : les PDF seront envoyes sans compression.');
+        if (! ($this->probe['ghostscript'] ?? false)) {
+            return $this->result('pdf_compression', 'warning', 'Compression des PDF activee mais Ghostscript est introuvable : les PDF seront envoyes sans compression.');
+        }
+
+        $stuck = (int) ($this->probe['pdf_pending_stuck'] ?? 0);
+
+        return $stuck > 0
+            ? $this->result('pdf_compression', 'warning', "{$stuck} PDF en attente de compression depuis plus de 10 minutes : le cron (php artisan schedule:run chaque minute) ne tourne pas, les PDF restent sans compression ni filigrane.")
+            : $this->result('pdf_compression', 'ok', 'Compression des PDF activee : Ghostscript disponible.');
     }
 
     private function pdfUploadLimits(): array

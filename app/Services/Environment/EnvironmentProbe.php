@@ -41,6 +41,7 @@ class EnvironmentProbe
             'pdftoppm' => ! in_array('proc_open', $disabled, true) && $this->pdftoppmAvailable(),
             'ghostscript' => ! in_array('proc_open', $disabled, true) && $this->ghostscriptAvailable(),
             'pdf_compression' => (bool) config('services.pdf_compression.enabled'),
+            'pdf_pending_stuck' => $this->stuckPdfs(),
             'pdf_max_upload_kb' => (int) config('media.max_pdf_upload_kb'),
             'imagick' => extension_loaded('imagick'),
             'app_url' => (string) config('app.url'),
@@ -81,6 +82,25 @@ class EnvironmentProbe
 
             return Schema::hasTable($table)
                 ? DB::table($table)->whereNull('reserved_at')->where('available_at', '<=', time() - 600)->count()
+                : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * PDF en attente de traitement differe depuis plus de 10 minutes : signe que le cron
+     * (schedule:run) ne tourne pas. Null quand la compression est desactivee ou non verifiable.
+     */
+    private function stuckPdfs(): ?int
+    {
+        if (! config('services.pdf_compression.enabled')) {
+            return null;
+        }
+
+        try {
+            return Schema::hasColumn('media', 'pdf_status')
+                ? DB::table('media')->where('pdf_status', 'pending')->where('pdf_status_at', '<=', now()->subMinutes(10))->count()
                 : null;
         } catch (\Throwable) {
             return null;

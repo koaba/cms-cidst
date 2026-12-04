@@ -61,7 +61,7 @@ Une seule ligne, chaque minute (VPS : `crontab -e` ; cPanel : Taches Cron) :
 
     * * * * * cd /chemin/du/site && php artisan schedule:run >> /dev/null 2>&1
 
-Il declenche : `page-views:prune` (hebdomadaire), `audience:prune`, `contact:prune-images`, `contact:prune-messages` (quotidiennes) et le battement `scheduler-heartbeat` que `app:check-environment` surveille. Sans cron, le site fonctionne mais rien n'est nettoye.
+Il declenche : `page-views:prune` (hebdomadaire), `audience:prune`, `contact:prune-images`, `contact:prune-messages` (quotidiennes), `pdf:process-pending` (chaque minute : compression puis filigrane des PDF envoyes, voir `PDF_COMPRESSION_ENABLED`) et le battement `scheduler-heartbeat` que `app:check-environment` surveille. Sans cron, le site fonctionne mais rien n'est nettoye et les PDF envoyes restent sans compression ni filigrane (`app:check-environment` le signale apres 10 minutes).
 
 ## 7. Roles et premier administrateur
 
