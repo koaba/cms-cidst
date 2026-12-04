@@ -55,3 +55,11 @@ it('affiche la limite configuree sur le formulaire de document PDF', function ()
 
     expect($html)->toContain('40 Mo max chacun');
 });
+
+it('transmet la limite de poids et la zone d\'erreurs rouges au formulaire de document PDF', function () {
+    $html = test()->actingAs(pdfLimiteAdmin())->get(route('admin.pdf-documents.create'))->getContent();
+
+    expect($html)
+        ->toContain('data-max-size-kb="40960"')
+        ->toContain('id="pdfs-errors" role="alert"');
+});

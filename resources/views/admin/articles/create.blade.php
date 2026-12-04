@@ -80,8 +80,9 @@
 
             <label class="text-sm border rounded px-3 py-2 cursor-pointer bg-base-200 hover:bg-base-300 inline-block mb-2">
                 + Ajouter des PDF
-                <input type="file" name="pdfs[]" class="hidden js-pdf-thumbnail-input" accept="application/pdf" multiple data-preview="pdf-thumbnails-preview" data-data-input="pdf-thumbnails-data" data-max="10">
+                <input type="file" name="pdfs[]" class="hidden js-pdf-thumbnail-input" accept="application/pdf" multiple data-preview="pdf-thumbnails-preview" data-data-input="pdf-thumbnails-data" data-max-size-kb="{{ config('media.max_pdf_upload_kb') }}" data-errors="pdfs-errors" data-max="10">
             </label>
+            <ul id="pdfs-errors" role="alert" class="text-sm text-cidst-danger space-y-1 mb-2"></ul>
             <div id="pdf-thumbnails-preview" class="flex flex-wrap gap-2 mb-2"></div>
             <input type="hidden" name="pdf_thumbnails" id="pdf-thumbnails-data">
 
