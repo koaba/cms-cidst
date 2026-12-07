@@ -33,11 +33,24 @@ class BackupRestorer
         $this->assertRestorable($backup);
         $this->verify($backup);
 
-        $safety = Backup::create(['status' => BackupStatus::Running, 'scope' => BackupScope::All, 'automatic' => false, 'started_at' => now()]);
+        // Site arrete d'abord : l'instantane de securite et la restauration portent sur un etat qui ne bouge plus.
+        // Si la mise en maintenance echoue, rien n'est encore cree : aucune ligne "Running" ne reste coincee.
         $entered = $this->enterMaintenance();
 
         try {
-            // Site arrete d'abord : l'instantane de securite et la restauration portent sur un etat qui ne bouge plus.
+            return $this->restoreWhileDown($backup);
+        } finally {
+            if ($entered) {
+                $this->leaveMaintenance();
+            }
+        }
+    }
+
+    private function restoreWhileDown(Backup $backup): Backup
+    {
+        $safety = Backup::create(['status' => BackupStatus::Running, 'scope' => BackupScope::All, 'automatic' => false, 'started_at' => now()]);
+
+        try {
             $this->snapshot($safety);
 
             if ($backup->scope->includesDatabase()) {
@@ -52,10 +65,6 @@ class BackupRestorer
             Artisan::call('cache:clear');
         } finally {
             $safety = $this->keepRecord($safety);
-
-            if ($entered) {
-                $this->leaveMaintenance();
-            }
         }
 
         return $safety;
