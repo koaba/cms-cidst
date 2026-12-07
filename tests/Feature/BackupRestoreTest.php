@@ -7,6 +7,7 @@ use App\Models\Backup;
 use App\Services\Backup\BackupRestorer;
 use App\Services\Backup\BackupService;
 use App\Services\Backup\BackupSettings;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -138,6 +139,14 @@ function bkrManual(string $dir, BackupScope $scope, ?string $dump = null, ?strin
     return Backup::forceCreate(['status' => BackupStatus::Done, 'scope' => $scope, 'directory' => $dir]);
 }
 
+/** Lance la restauration et, en cas d'echec, affiche la sortie reelle de la commande (pas seulement le code 1). */
+function bkrRestore(object $test, string $reference): void
+{
+    $code = Artisan::call('backup:restore', ['sauvegarde' => $reference, '--force' => true]);
+
+    $test->assertSame(0, $code, 'backup:restore a echoue : '.Artisan::output());
+}
+
 beforeEach(fn () => $this->bkrRoot = bkrSandbox());
 afterEach(fn () => File::deleteDirectory($this->bkrRoot));
 
@@ -147,7 +156,7 @@ it('restaure la base et les fichiers de la meme sauvegarde', function () {
     file_put_contents($this->bkrRoot.'/db.sqlite', 'base modifiee');
     file_put_contents($this->bkrRoot.'/src/app/image.txt', 'fichier modifie');
 
-    $this->artisan('backup:restore', ['sauvegarde' => (string) $backup->id, '--force' => true])->assertSuccessful();
+    bkrRestore($this, (string) $backup->id);
 
     expect(file_get_contents($this->bkrRoot.'/db.sqlite'))->toBe('faux sqlite')
         ->and(file_get_contents($this->bkrRoot.'/src/app/image.txt'))->toBe('contenu de test')
@@ -159,7 +168,7 @@ it('accepte le nom du dossier a la place de l id', function () {
     $backup = bkrCreate($this);
     file_put_contents($this->bkrRoot.'/db.sqlite', 'base modifiee');
 
-    $this->artisan('backup:restore', ['sauvegarde' => $backup->directory, '--force' => true])->assertSuccessful();
+    bkrRestore($this, $backup->directory);
 
     expect(file_get_contents($this->bkrRoot.'/db.sqlite'))->toBe('faux sqlite');
 });
@@ -170,7 +179,7 @@ it('ne restaure que la base pour une sauvegarde de la base seule', function () {
     file_put_contents($this->bkrRoot.'/db.sqlite', 'base modifiee');
     file_put_contents($this->bkrRoot.'/src/app/image.txt', 'fichier modifie');
 
-    $this->artisan('backup:restore', ['sauvegarde' => (string) $backup->id, '--force' => true])->assertSuccessful();
+    bkrRestore($this, (string) $backup->id);
 
     expect(file_get_contents($this->bkrRoot.'/db.sqlite'))->toBe('faux sqlite')
         ->and(file_get_contents($this->bkrRoot.'/src/app/image.txt'))->toBe('fichier modifie');
@@ -252,7 +261,7 @@ it('importe le dump MySQL apres une sauvegarde de securite de l etat actuel', fu
     $backup = bkrCreate($this);
     file_put_contents($this->bkrRoot.'/src/app/image.txt', 'fichier modifie');
 
-    $this->artisan('backup:restore', ['sauvegarde' => (string) $backup->id, '--force' => true])->assertSuccessful();
+    bkrRestore($this, (string) $backup->id);
 
     $safety = Backup::where('id', '!=', $backup->id)->sole();
 
@@ -299,7 +308,7 @@ it('ne laisse pas la sauvegarde de securite supprimer la sauvegarde restauree', 
     bkrBind();
     $backup = bkrCreate($this);
 
-    $this->artisan('backup:restore', ['sauvegarde' => (string) $backup->id, '--force' => true])->assertSuccessful();
+    bkrRestore($this, (string) $backup->id);
 
     expect(Backup::find($backup->id))->not->toBeNull()
         ->and(is_dir(Backup::root().'/'.$backup->directory))->toBeTrue();
@@ -309,7 +318,7 @@ it('reenregistre la sauvegarde de securite quand la base restauree l a effacee',
     bkrBind(mysql: true, wipe: true);
     $backup = bkrCreate($this);
 
-    $this->artisan('backup:restore', ['sauvegarde' => (string) $backup->id, '--force' => true])->assertSuccessful();
+    bkrRestore($this, (string) $backup->id);
 
     $safety = Backup::where('directory', '!=', $backup->directory)->sole();
 
