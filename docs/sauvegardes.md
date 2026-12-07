@@ -49,10 +49,17 @@ sauvegarde ; vidage du cache ; remise en service, y compris en cas d'echec. Si l
 securite echoue, rien n'est modifie. Reglage du client mysql : BACKUP_MYSQL_BINARY (comme BACKUP_MYSQLDUMP_BINARY ;
 chemin complet sous Laragon). Refusee tant qu'une sauvegarde est demandee ou en cours.
 
+Apres l'import, la table des sauvegardes est celle du moment du dump : la sauvegarde restauree y figure « en cours »
+(le dump est pris pendant son execution). Elle est remise a son etat reel (terminee, dossier, tailles) et toute ligne
+« demandee » ou « en cours » ramenee par le dump est cloturee en echec ; sinon la sauvegarde restauree bloquerait toute
+nouvelle sauvegarde. Les sauvegardes faites APRES celle qu'on restaure disparaissent de la liste (leurs dossiers
+restent sur le disque).
+
 Limites : les tables creees depuis la sauvegarde restent (le dump ne supprime que celles qu'il recree) ; les fichiers
 crees depuis restent aussi (orphelins invisibles). Une sauvegarde « Base » ou « Fichiers » seule ne ramene qu'une
 moitie : preferer « Tout ». Bouton Super Admin : prevu ensuite (demande ecrite, executee par le planificateur).
-Non verifiee sur un vrai MySQL (tests : SQLite, faux binaires).
+Import verifie le 07/12/2026 sur un vrai MySQL 8.4 (Laragon, base de copie, scope « Base » ; 200 s dont la sauvegarde de
+securite de 320 Mo). L'extraction des fichiers n'a pas encore ete essayee pour de vrai.
 
 ## Restauration depuis un fichier telecharge (SSH)
 

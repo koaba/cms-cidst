@@ -49,12 +49,14 @@ class BackupRestorer
     private function restoreWhileDown(Backup $backup): Backup
     {
         $safety = Backup::create(['status' => BackupStatus::Running, 'scope' => BackupScope::All, 'automatic' => false, 'started_at' => now()]);
+        $imported = false;
 
         try {
             $this->snapshot($safety);
 
             if ($backup->scope->includesDatabase()) {
                 $this->importDatabase($backup);
+                $imported = true;
             }
 
             if ($backup->scope->includesFiles()) {
@@ -64,6 +66,10 @@ class BackupRestorer
             // SiteSetting::current() et d'autres reglages sont en cache : sans cela, le site garde l'etat d'avant.
             Artisan::call('cache:clear');
         } finally {
+            if ($imported) {
+                $this->repairRestoredRecords($backup);
+            }
+
             $safety = $this->keepRecord($safety);
         }
 
@@ -151,6 +157,30 @@ class BackupRestorer
             $safety->update(['status' => BackupStatus::Failed, 'finished_at' => now(), 'error' => Str::limit($e->getMessage(), 500)]);
 
             throw new RuntimeException('Sauvegarde de securite impossible, restauration annulee : '.$e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Le dump a ete pris PENDANT la sauvegarde restauree : dans la table qu'il ramene, sa ligne est "running" (sans
+     * dossier ni taille) et d'autres demandes peuvent etre "pending". Aucun traitement ne tourne reellement (site en
+     * maintenance, aucune sauvegarde active au depart) : on cloture ces lignes, puis on rend a la sauvegarde restauree
+     * son etat connu avant l'import. Sans cela elle bloquerait toute nouvelle sauvegarde, puis passerait en echec.
+     */
+    private function repairRestoredRecords(Backup $source): void
+    {
+        try {
+            Backup::active()->update(['status' => BackupStatus::Failed->value, 'finished_at' => now(), 'error' => 'Interrompue : ligne ramenee par une restauration.']);
+
+            $attributes = $source->only(self::RECORD_FIELDS) + ['error' => null];
+            $row = Backup::find($source->getKey());
+
+            if ($row === null) {
+                Backup::create($attributes);
+            } else {
+                $row->update($attributes);
+            }
+        } catch (Throwable $e) {
+            report($e);
         }
     }
 
