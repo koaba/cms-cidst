@@ -70,6 +70,15 @@ class BkrRestorer extends BackupRestorer
     }
 }
 
+/** Restaurateur dont la mise en maintenance echoue (artisan down impossible : droits, disque plein). */
+class BkrBrokenMaintenance extends BackupRestorer
+{
+    protected function enterMaintenance(): bool
+    {
+        throw new RuntimeException('down impossible');
+    }
+}
+
 function bkrSandbox(): string
 {
     $root = sys_get_temp_dir().'/bkr-'.uniqid();
@@ -325,4 +334,17 @@ it('reenregistre la sauvegarde de securite quand la base restauree l a effacee',
     expect($safety->status)->toBe(BackupStatus::Done)
         ->and(is_dir(Backup::root().'/'.$safety->directory))->toBeTrue()
         ->and(Backup::count())->toBe(2);
+});
+
+it('ne laisse aucune sauvegarde en cours si la mise en maintenance echoue', function () {
+    app()->instance(BackupRestorer::class, new BkrBrokenMaintenance(app(BackupService::class)));
+    $backup = bkrManual('20261201-120000', BackupScope::Database, "-- dump\n");
+
+    $this->artisan('backup:restore', ['sauvegarde' => (string) $backup->id, '--force' => true])
+        ->expectsOutputToContain('down impossible')
+        ->assertFailed();
+
+    // Une ligne restee "Running" bloquerait ensuite toute sauvegarde et toute restauration (Backup::active()).
+    expect(Backup::active()->exists())->toBeFalse()
+        ->and(Backup::count())->toBe(1);
 });
