@@ -30,7 +30,7 @@ class BackupService
         File::ensureDirectoryExists(Backup::root(), 0700);
         File::ensureDirectoryExists($dir, 0700);
 
-        $result = ['status' => BackupStatus::Done, 'directory' => $name, 'finished_at' => now(), 'error' => null];
+        $result = ['status' => BackupStatus::Done, 'directory' => $name, 'error' => null];
 
         try {
             if ($backup->scope->includesDatabase()) {
@@ -48,7 +48,8 @@ class BackupService
             throw $e;
         }
 
-        $backup->update($result);
+        // La fin est datee APRES le travail (une archive de plusieurs centaines de Mo prend des minutes).
+        $backup->update($result + ['finished_at' => now()]);
 
         if ($prune) {
             $this->prune();
