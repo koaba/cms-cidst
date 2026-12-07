@@ -229,15 +229,29 @@ class BackupRestorer
     {
         $file = $backup->filePath(BackupService::STORAGE_FILE);
         $parent = dirname(rtrim((string) config('backup.storage_path'), '/\\'));
+        $input = fopen($file, 'rb');
 
-        // L'archive contient le dossier "app/" : elle s'extrait dans le parent de storage/app (nom d'archive relatif, cf. BackupService).
-        $this->tar(['-xzf', basename($file), '-C', $parent], dirname($file), 'extraction des fichiers impossible', 'Restauration');
+        if ($input === false) {
+            throw new RuntimeException("Restauration : archive des fichiers illisible : {$file}");
+        }
+
+        // L'archive contient le dossier "app/" : elle s'extrait dans le parent de storage/app. Aucun chemin absolu dans les
+        // arguments : archive lue sur l'entree standard, dossier cible = repertoire de travail du processus (le tar GNU de
+        // Git for Windows, utilise par le hook pre-push, refuse "-C C:\...\tmp/..." : "Cannot open").
+        try {
+            $this->tar(['-xzf', '-'], $parent, 'extraction des fichiers impossible', 'Restauration', $input);
+        } finally {
+            fclose($input);
+        }
     }
 
-    /** @param  array<int, string>  $arguments */
-    private function tar(array $arguments, string $cwd, string $failure, string $prefix): void
+    /**
+     * @param  array<int, string>  $arguments
+     * @param  resource|null  $input  contenu envoye sur l'entree standard de tar
+     */
+    private function tar(array $arguments, string $cwd, string $failure, string $prefix, $input = null): void
     {
-        $process = new Process(['tar', ...$arguments], $cwd, null, null, (float) config('backup.timeout'));
+        $process = new Process(['tar', ...$arguments], $cwd, null, $input, (float) config('backup.timeout'));
         // Le listing d'une grosse archive ne doit pas s'accumuler en memoire.
         $process->run(function () use ($process): void {
             $process->clearOutput();
