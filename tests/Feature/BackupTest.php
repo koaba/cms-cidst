@@ -5,6 +5,7 @@ use App\Enums\BackupStatus;
 use App\Models\Backup;
 use App\Services\Backup\BackupService;
 use App\Services\Backup\BackupSettings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -246,6 +247,27 @@ it('lance le mysqldump du reglage BACKUP_MYSQLDUMP_BINARY sans jamais exposer le
 
 it('utilise mysqldump du PATH par defaut', function () {
     expect(config('backup.mysqldump_binary'))->toBe('mysqldump');
+});
+
+it('date la fin de la sauvegarde apres le travail et non a son demarrage', function () {
+    config(['backup.connection' => 'bkmy', 'database.connections.bkmy' => bkMysqlConfig()]);
+    app()->instance(BackupService::class, new class(app(BackupSettings::class)) extends BackupService
+    {
+        protected function mysqldumpCommand(array $config): array
+        {
+            // L'horloge avance de 5 minutes pendant le dump : la fin doit en tenir compte.
+            Carbon::setTestNow(now()->addMinutes(5));
+
+            return [PHP_BINARY, '-r', 'echo "-- faux dump mysql";'];
+        }
+    });
+    $backup = Backup::create(['status' => BackupStatus::Pending, 'scope' => BackupScope::Database]);
+
+    $this->artisan('backup:process')->assertSuccessful();
+    Carbon::setTestNow();
+
+    $backup->refresh();
+    expect($backup->started_at->diffInSeconds($backup->finished_at))->toBeGreaterThanOrEqual(300);
 });
 
 it('archive la base MySQL avec le binaire fourni', function () {
