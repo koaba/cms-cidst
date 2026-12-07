@@ -33,7 +33,7 @@ class BkrRestorer extends BackupRestorer
     /** @var list<string> */
     public array $events = [];
 
-    public function __construct(BackupService $backups, public string $imported = '', public bool $fail = false, public bool $wipe = false)
+    public function __construct(BackupService $backups, public string $imported = '', public bool $fail = false, public bool $wipe = false, public bool $stale = false)
     {
         parent::__construct($backups);
     }
@@ -50,6 +50,13 @@ class BkrRestorer extends BackupRestorer
     protected function importDatabase(Backup $backup): void
     {
         parent::importDatabase($backup);
+
+        if ($this->stale) {
+            // Etat reel d'un dump MySQL : pris PENDANT la sauvegarde, sa ligne est "running", sans dossier ni taille ;
+            // une demande encore "pending" peut aussi y figurer.
+            DB::table('backups')->where('id', $backup->id)->update(['status' => 'running', 'directory' => null, 'db_size' => null, 'files_size' => null, 'finished_at' => null]);
+            DB::table('backups')->insert(['status' => 'pending', 'scope' => 'database', 'created_at' => now(), 'updated_at' => now()]);
+        }
 
         if ($this->wipe) {
             // Simule la table backups ramenee a l'etat de la sauvegarde restauree (sans evenement : les dossiers restent).
@@ -106,7 +113,7 @@ function bkrUseMysql(): void
 }
 
 /** Branche le restaurateur de test (et, pour MySQL, le faux mysqldump) dans le conteneur. */
-function bkrBind(bool $mysql = false, bool $fail = false, bool $wipe = false): BkrRestorer
+function bkrBind(bool $mysql = false, bool $fail = false, bool $wipe = false, bool $stale = false): BkrRestorer
 {
     $service = $mysql ? new BkrDumpService(app(BackupSettings::class)) : app(BackupService::class);
     $imported = config('backup.path').'-imported.sql';
@@ -116,7 +123,7 @@ function bkrBind(bool $mysql = false, bool $fail = false, bool $wipe = false): B
         app()->instance(BackupService::class, $service);
     }
 
-    $restorer = new BkrRestorer($service, $imported, $fail, $wipe);
+    $restorer = new BkrRestorer($service, $imported, $fail, $wipe, $stale);
     app()->instance(BackupRestorer::class, $restorer);
 
     return $restorer;
@@ -347,4 +354,21 @@ it('ne laisse aucune sauvegarde en cours si la mise en maintenance echoue', func
     // Une ligne restee "Running" bloquerait ensuite toute sauvegarde et toute restauration (Backup::active()).
     expect(Backup::active()->exists())->toBeFalse()
         ->and(Backup::count())->toBe(1);
+});
+
+it('repare la ligne de la sauvegarde restauree et cloture les lignes en cours venues du dump', function () {
+    bkrBind(stale: true);
+    $backup = bkrCreate($this);
+
+    bkrRestore($this, (string) $backup->id);
+
+    $row = Backup::find($backup->id);
+
+    // Sans cela, la sauvegarde restauree reste "en cours" : elle bloque toute nouvelle sauvegarde puis passe en echec.
+    expect($row->status)->toBe(BackupStatus::Done)
+        ->and($row->directory)->toBe($backup->directory)
+        ->and($row->db_size)->toBe($backup->db_size)
+        ->and($row->files_size)->toBe($backup->files_size)
+        ->and(Backup::active()->exists())->toBeFalse()
+        ->and(Backup::where('scope', BackupScope::Database->value)->where('status', BackupStatus::Failed->value)->count())->toBe(1);
 });
