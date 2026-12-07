@@ -374,8 +374,18 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
      modifie) ; (b) retention de l'Audience (13 mois ; si reduite, la rendre configurable par .env sur le
      modele CONTACT_IMAGES_RETENTION_DAYS).
   6. Sauvegardes, suites : chiffrement (age ou gpg, voir docs/lot-s-securite.md), copie hors serveur (SFTP,
-     S3 ou Google Drive), restauration assistee de la base si le client la veut. A faire APRES le premier
-     serveur reel.
+     S3 ou Google Drive). A faire APRES le premier serveur reel.
+  6bis. RESTAURATION DE LA BASE (A NE PAS OUBLIER, demandee par le client le 07/12/2026) : il n'existe AUCUN bouton
+     de restauration de la base (le bouton "Restaurer" ne ramene que les fichiers manquants du miroir). Seule
+     la procedure SSH de docs/sauvegardes.md existe, jamais verifiee. Conception retenue : (1) d'abord une
+     commande artisan backup:restore {sauvegarde}, testable en ligne de commande, qui verifie que base.sql.gz
+     est lisible ET complet (ligne "Dump completed" presente) AVANT de toucher a la base, fait une sauvegarde de
+     l'etat actuel, passe en maintenance (artisan down), restaure base et fichiers de la MEME sauvegarde,
+     remonte le site (artisan up), et ne laisse jamais le site en maintenance en cas d'echec ; (2) puis le
+     bouton Super Admin par-dessus : choisir une sauvegarde, confirmation par saisie d'un mot, l'admin
+     n'ecrit qu'une DEMANDE, le planificateur l'execute (jamais dans une requete web). Risque connu : base
+     prise avec des PDF "pending" restauree avec des fichiers deja filigranes = filigrane possible en double.
+     Tests : SQLite et dossiers temporaires, puis essai reel avec MySQL sur le serveur jetable (etape 8).
   7. Mutations de controle de FestivalSettingsTest, BackupSettings, BackupController ; tests MySQL/PostgreSQL
      de SqlDate si une base dediee devient disponible.
   8. EN DERNIER : premier deploiement sur un serveur jetable (essayer un SSH hors port 22), verification

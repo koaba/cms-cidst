@@ -70,3 +70,7 @@ Sur Ubuntu, `mysqldump` vient avec le client MySQL : aucun reglage necessaire.
 - Rien de ceci n'a ete execute sur un vrai MySQL ni un vrai serveur (tests : SQLite et dossiers temporaires).
 - Pas de chiffrement des archives, pas de copie hors serveur (suites logiques : SFTP / S3 / Google Drive, age ou gpg).
 - Les dumps contiennent les mots de passe hashes : acces Super Admin seulement.
+- AUCUN bouton de restauration de la base : « Restaurer » ne ramene que les fichiers manquants du miroir. La base
+  se restaure par la procedure SSH ci-dessus. Restauration assistee prevue (docs/passation.txt, etape 6bis).
+- Verifie en reel le 07/12/2026 (Windows, Laragon, MySQL 8.4) : sauvegarde complete reussie (base.sql.gz avec
+  38 tables et fin de dump presente, storage-app.tgz de 1148 entrees). La RESTAURATION n'a pas ete essayee.
