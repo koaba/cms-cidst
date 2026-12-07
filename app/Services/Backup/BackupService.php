@@ -13,7 +13,7 @@ use Symfony\Component\Process\Process;
  * Fabrique une sauvegarde (base et/ou storage/app, selon son type) dans <backup.path>/AAAAMMJJ-HHMMSS/.
  * Meme format que scripts/install-serveur.sh : base.sql.gz et storage-app.tgz, droits 700/600.
  */
-final class BackupService
+class BackupService
 {
     public const DATABASE_FILE = 'base.sql.gz';
 
@@ -92,8 +92,7 @@ final class BackupService
 
         // Le mot de passe passe par l'environnement du processus, jamais dans la ligne de commande.
         $process = new Process(
-            ['mysqldump', '--single-transaction', '--routines', '--no-tablespaces',
-                '--host='.$config['host'], '--port='.$config['port'], '--user='.$config['username'], (string) $config['database']],
+            $this->mysqldumpCommand($config),
             null,
             ['MYSQL_PWD' => (string) $config['password']],
             null,
@@ -110,8 +109,25 @@ final class BackupService
         gzclose($gz);
 
         if (! $process->isSuccessful()) {
-            throw new RuntimeException("mysqldump a \u{e9}chou\u{e9} : ".trim($process->getErrorOutput()));
+            $binary = (string) config('backup.mysqldump_binary', 'mysqldump');
+
+            throw new RuntimeException("mysqldump a \u{e9}chou\u{e9} : ".trim($process->getErrorOutput())." (binaire utilis\u{e9} : {$binary} ; r\u{e9}glage BACKUP_MYSQLDUMP_BINARY du .env)");
         }
+    }
+
+    /**
+     * Ligne de commande de mysqldump. Le mot de passe n'en fait jamais partie (variable MYSQL_PWD).
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<int, string>
+     */
+    protected function mysqldumpCommand(array $config): array
+    {
+        return [
+            (string) config('backup.mysqldump_binary', 'mysqldump'),
+            '--single-transaction', '--routines', '--no-tablespaces',
+            '--host='.$config['host'], '--port='.$config['port'], '--user='.$config['username'], (string) $config['database'],
+        ];
     }
 
     private function dumpSqlite(string $path, string $target): void

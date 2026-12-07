@@ -59,3 +59,35 @@ it('expose la limite d\'envoi des PDF de la configuration', function () {
     expect($collected)->not->toBeNull()
         ->and($collected['pdf_max_upload_kb'])->toBe(12345);
 });
+
+it('ne lance pas mysqldump quand proc_open est desactive', function () {
+    config(['backup.connection' => 'bkmy', 'database.connections.bkmy' => ['driver' => 'mysql']]);
+
+    $collected = probeWithDisabled(['proc_open']);
+
+    expect($collected)->not->toBeNull()
+        ->and($collected['backup_mysqldump_required'])->toBeTrue()
+        ->and($collected['backup_mysqldump'])->toBeFalse();
+});
+
+it('ne reclame pas mysqldump pour une base SQLite', function () {
+    config(['backup.connection' => 'bkdb', 'database.connections.bkdb' => ['driver' => 'sqlite', 'database' => ':memory:']]);
+
+    $collected = probeWithDisabled([]);
+
+    expect($collected)->not->toBeNull()
+        ->and($collected['backup_mysqldump_required'])->toBeFalse()
+        ->and($collected['backup_mysqldump'])->toBeFalse();
+});
+
+it('detecte un mysqldump introuvable au chemin configure', function () {
+    config([
+        'backup.connection' => 'bkmy',
+        'database.connections.bkmy' => ['driver' => 'mysql'],
+        'backup.mysqldump_binary' => '/introuvable/mysqldump',
+    ]);
+
+    $collected = probeWithDisabled([]);
+
+    expect($collected)->not->toBeNull()->and($collected['backup_mysqldump'])->toBeFalse();
+});

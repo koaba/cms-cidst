@@ -54,8 +54,23 @@ le poste, envoyer les fichiers sur le serveur (scp), puis dans la session ssh :
 `base.sql.gz` remplace toute la base : faire d'abord une sauvegarde de l'etat actuel. L'archive contient
 le dossier `app/` ; elle s'extrait donc dans `storage/`. Procedure non verifiee sur un vrai serveur.
 
+## mysqldump introuvable (Windows / Laragon)
+
+Symptome : la sauvegarde de la base echoue avec « mysqldump n'est pas reconnu en tant que commande ». Le binaire est
+cherche dans le PATH ; sous Laragon il se trouve dans `C:\laragon\bin\mysql\<version>\bin` et n'est dans le PATH
+que pour le terminal Laragon. Solution durable : renseigner le chemin complet dans le `.env` :
+
+    BACKUP_MYSQLDUMP_BINARY="C:/laragon/bin/mysql/<version>/bin/mysqldump.exe"
+
+Puis `php artisan config:clear` et `php artisan app:check-environment` (le controle `backup_mysqldump` doit etre OK).
+Sur Ubuntu, `mysqldump` vient avec le client MySQL : aucun reglage necessaire.
+
 ## Limites connues
 
 - Rien de ceci n'a ete execute sur un vrai MySQL ni un vrai serveur (tests : SQLite et dossiers temporaires).
 - Pas de chiffrement des archives, pas de copie hors serveur (suites logiques : SFTP / S3 / Google Drive, age ou gpg).
 - Les dumps contiennent les mots de passe hashes : acces Super Admin seulement.
+- AUCUN bouton de restauration de la base : « Restaurer » ne ramene que les fichiers manquants du miroir. La base
+  se restaure par la procedure SSH ci-dessus. Restauration assistee prevue (docs/passation.txt, etape 6bis).
+- Verifie en reel le 07/12/2026 (Windows, Laragon, MySQL 8.4) : sauvegarde complete reussie (base.sql.gz avec
+  38 tables et fin de dump presente, storage-app.tgz de 1148 entrees). La RESTAURATION n'a pas ete essayee.

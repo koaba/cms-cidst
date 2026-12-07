@@ -173,3 +173,15 @@ it('accepte un upload_max_filesize illimite et un post_max_size a 0', function (
     expect(envLevels(['pdf_max_upload_kb' => 20480, 'upload_max_filesize' => '-1', 'post_max_size' => '0']))
         ->toHaveKey('pdf_upload_limits', 'ok');
 });
+
+it('ne juge pas mysqldump quand la base sauvegardee n\'est pas MySQL', function () {
+    expect(envLevels(['backup_mysqldump_required' => false, 'backup_mysqldump' => false]))->toHaveKey('backup_mysqldump', 'ok');
+});
+
+it('avertit quand mysqldump est introuvable alors que la base est MySQL', function () {
+    expect(envLevels(['backup_mysqldump_required' => true, 'backup_mysqldump' => false]))->toHaveKey('backup_mysqldump', 'warning');
+});
+
+it('accepte mysqldump disponible pour une base MySQL', function () {
+    expect(envLevels(['backup_mysqldump_required' => true, 'backup_mysqldump' => true]))->toHaveKey('backup_mysqldump', 'ok');
+});

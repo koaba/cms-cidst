@@ -20,6 +20,7 @@ class EnvironmentProbe
     public function collect(): array
     {
         $disabled = $this->disabledFunctions();
+        $needsMysqldump = $this->backupNeedsMysqldump();
 
         return [
             'php_version' => PHP_VERSION,
@@ -40,6 +41,8 @@ class EnvironmentProbe
             'database_ok' => $this->databaseOk(),
             'pdftoppm' => ! in_array('proc_open', $disabled, true) && $this->pdftoppmAvailable(),
             'ghostscript' => ! in_array('proc_open', $disabled, true) && $this->ghostscriptAvailable(),
+            'backup_mysqldump_required' => $needsMysqldump,
+            'backup_mysqldump' => $needsMysqldump && ! in_array('proc_open', $disabled, true) && $this->mysqldumpAvailable(),
             'pdf_compression' => (bool) config('services.pdf_compression.enabled'),
             'pdf_pending_stuck' => $this->stuckPdfs(),
             'pdf_max_upload_kb' => (int) config('media.max_pdf_upload_kb'),
@@ -180,10 +183,23 @@ class EnvironmentProbe
         return $this->binaryRuns((string) config('services.pdf_compression.binary', 'gs'));
     }
 
-    private function binaryRuns(string $binary): bool
+    /** Seule une base MySQL/MariaDB se sauvegarde avec mysqldump (SQLite est copie directement). */
+    private function backupNeedsMysqldump(): bool
+    {
+        $name = (string) (config('backup.connection') ?? config('database.default'));
+
+        return in_array(config("database.connections.{$name}.driver"), ['mysql', 'mariadb'], true);
+    }
+
+    private function mysqldumpAvailable(): bool
+    {
+        return $this->binaryRuns((string) config('backup.mysqldump_binary', 'mysqldump'), '--version');
+    }
+
+    private function binaryRuns(string $binary, string $flag = '-v'): bool
     {
         try {
-            $process = new Process([$binary, '-v']);
+            $process = new Process([$binary, $flag]);
             $process->setTimeout(5);
             $process->run();
 
