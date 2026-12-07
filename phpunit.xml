@@ -30,6 +30,7 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="PDF_COMPRESSION_ENABLED" value="false"/>
+        <env name="BACKUP_MYSQLDUMP_BINARY" value="mysqldump"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

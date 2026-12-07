@@ -20,6 +20,7 @@ class EnvironmentProbe
     public function collect(): array
     {
         $disabled = $this->disabledFunctions();
+        $needsMysqldump = $this->backupNeedsMysqldump();
 
         return [
             'php_version' => PHP_VERSION,
@@ -40,8 +41,8 @@ class EnvironmentProbe
             'database_ok' => $this->databaseOk(),
             'pdftoppm' => ! in_array('proc_open', $disabled, true) && $this->pdftoppmAvailable(),
             'ghostscript' => ! in_array('proc_open', $disabled, true) && $this->ghostscriptAvailable(),
-            'backup_mysqldump_required' => $this->backupNeedsMysqldump(),
-            'backup_mysqldump' => ! in_array('proc_open', $disabled, true) && $this->mysqldumpAvailable(),
+            'backup_mysqldump_required' => $needsMysqldump,
+            'backup_mysqldump' => $needsMysqldump && ! in_array('proc_open', $disabled, true) && $this->mysqldumpAvailable(),
             'pdf_compression' => (bool) config('services.pdf_compression.enabled'),
             'pdf_pending_stuck' => $this->stuckPdfs(),
             'pdf_max_upload_kb' => (int) config('media.max_pdf_upload_kb'),
