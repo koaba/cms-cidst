@@ -38,6 +38,22 @@ La restauration ne remplace JAMAIS un fichier deja present : elle ne recree que 
 un fichier supprime volontairement reapparait comme fichier orphelin, invisible sur le site (aucune ligne de
 base ne le reference). Elle ne restaure pas la base de donnees.
 
+## Restauration assistee de la base et des fichiers (ligne de commande)
+
+    sudo -u www-data php artisan backup:restore <id ou AAAAMMJJ-HHMMSS>
+
+Ordre : verification complete de la sauvegarde (dump lisible ET termine par « Dump completed », archive lisible)
+AVANT toute modification ; mise en maintenance ; sauvegarde de securite de l'etat actuel (type « Tout », conservee
+dans la liste, jamais purgee par cette operation) ; import de la base puis extraction des fichiers de la MEME
+sauvegarde ; vidage du cache ; remise en service, y compris en cas d'echec. Si la verification ou la sauvegarde de
+securite echoue, rien n'est modifie. Reglage du client mysql : BACKUP_MYSQL_BINARY (comme BACKUP_MYSQLDUMP_BINARY ;
+chemin complet sous Laragon). Refusee tant qu'une sauvegarde est demandee ou en cours.
+
+Limites : les tables creees depuis la sauvegarde restent (le dump ne supprime que celles qu'il recree) ; les fichiers
+crees depuis restent aussi (orphelins invisibles). Une sauvegarde « Base » ou « Fichiers » seule ne ramene qu'une
+moitie : preferer « Tout ». Bouton Super Admin : prevu ensuite (demande ecrite, executee par le planificateur).
+Non verifiee sur un vrai MySQL (tests : SQLite, faux binaires).
+
 ## Restauration depuis un fichier telecharge (SSH)
 
 Le navigateur ne peut pas envoyer une archive de plusieurs centaines de Mo (envoi limite a 40 Mo). Depuis
@@ -71,6 +87,6 @@ Sur Ubuntu, `mysqldump` vient avec le client MySQL : aucun reglage necessaire.
 - Pas de chiffrement des archives, pas de copie hors serveur (suites logiques : SFTP / S3 / Google Drive, age ou gpg).
 - Les dumps contiennent les mots de passe hashes : acces Super Admin seulement.
 - AUCUN bouton de restauration de la base : « Restaurer » ne ramene que les fichiers manquants du miroir. La base
-  se restaure par la procedure SSH ci-dessus. Restauration assistee prevue (docs/passation.txt, etape 6bis).
+  se restaure par `php artisan backup:restore` (ou la procedure SSH manuelle). Le bouton Super Admin reste a faire.
 - Verifie en reel le 07/12/2026 (Windows, Laragon, MySQL 8.4) : sauvegarde complete reussie (base.sql.gz avec
   38 tables et fin de dump presente, storage-app.tgz de 1148 entrees). La RESTAURATION n'a pas ete essayee.

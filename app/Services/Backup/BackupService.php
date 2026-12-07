@@ -21,7 +21,8 @@ class BackupService
 
     public function __construct(private readonly BackupSettings $settings) {}
 
-    public function run(Backup $backup): void
+    /** $prune = false : la sauvegarde de securite d'une restauration ne doit pas purger celle qu'on restaure. */
+    public function run(Backup $backup, bool $prune = true): void
     {
         $name = now()->format('Ymd-His');
         $dir = Backup::root().'/'.$name;
@@ -49,7 +50,9 @@ class BackupService
 
         $backup->update($result);
 
-        $this->prune();
+        if ($prune) {
+            $this->prune();
+        }
     }
 
     /** Ne garde que les N dernieres sauvegardes terminees de CHAQUE type, et les echecs recents. */
@@ -73,10 +76,21 @@ class BackupService
         return (int) filesize($file);
     }
 
-    private function dumpDatabase(string $target): void
+    /**
+     * Configuration de la connexion sauvegardee (backup.connection, sinon la connexion par defaut).
+     *
+     * @return array<string, mixed>
+     */
+    public function databaseConfig(): array
     {
         $name = (string) (config('backup.connection') ?? config('database.default'));
-        $config = (array) config("database.connections.{$name}");
+
+        return (array) config("database.connections.{$name}");
+    }
+
+    private function dumpDatabase(string $target): void
+    {
+        $config = $this->databaseConfig();
 
         match ($config['driver'] ?? null) {
             'mysql', 'mariadb' => $this->dumpMysql($config, $target),
