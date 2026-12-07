@@ -54,6 +54,17 @@ le poste, envoyer les fichiers sur le serveur (scp), puis dans la session ssh :
 `base.sql.gz` remplace toute la base : faire d'abord une sauvegarde de l'etat actuel. L'archive contient
 le dossier `app/` ; elle s'extrait donc dans `storage/`. Procedure non verifiee sur un vrai serveur.
 
+## mysqldump introuvable (Windows / Laragon)
+
+Symptome : la sauvegarde de la base echoue avec « mysqldump n'est pas reconnu en tant que commande ». Le binaire est
+cherche dans le PATH ; sous Laragon il se trouve dans `C:\laragon\bin\mysql\<version>\bin` et n'est dans le PATH
+que pour le terminal Laragon. Solution durable : renseigner le chemin complet dans le `.env` :
+
+    BACKUP_MYSQLDUMP_BINARY="C:/laragon/bin/mysql/<version>/bin/mysqldump.exe"
+
+Puis `php artisan config:clear` et `php artisan app:check-environment` (le controle `backup_mysqldump` doit etre OK).
+Sur Ubuntu, `mysqldump` vient avec le client MySQL : aucun reglage necessaire.
+
 ## Limites connues
 
 - Rien de ceci n'a ete execute sur un vrai MySQL ni un vrai serveur (tests : SQLite et dossiers temporaires).

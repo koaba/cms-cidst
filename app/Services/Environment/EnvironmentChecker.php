@@ -46,6 +46,7 @@ class EnvironmentChecker
             $this->procOpen(),
             $this->pdfThumbnail(),
             $this->pdfCompression(),
+            $this->backupMysqldump(),
             $this->pdfUploadLimits(),
             $this->memoryLimit(),
             $this->executionTime(),
@@ -177,6 +178,17 @@ class EnvironmentChecker
         return $stuck > 0
             ? $this->result('pdf_compression', 'warning', "{$stuck} PDF en attente de compression depuis plus de 10 minutes : le cron (php artisan schedule:run chaque minute) ne tourne pas, les PDF restent sans compression ni filigrane.")
             : $this->result('pdf_compression', 'ok', 'Compression des PDF activee : Ghostscript disponible.');
+    }
+
+    private function backupMysqldump(): array
+    {
+        if (! ($this->probe['backup_mysqldump_required'] ?? false)) {
+            return $this->result('backup_mysqldump', 'ok', 'Sauvegarde de la base : mysqldump non necessaire.');
+        }
+
+        return ($this->probe['backup_mysqldump'] ?? false)
+            ? $this->result('backup_mysqldump', 'ok', 'mysqldump disponible pour la sauvegarde de la base.')
+            : $this->result('backup_mysqldump', 'warning', 'mysqldump est introuvable : les sauvegardes de la base echoueront. Installer le client MySQL ou renseigner BACKUP_MYSQLDUMP_BINARY (chemin complet).');
     }
 
     private function pdfUploadLimits(): array

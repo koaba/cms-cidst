@@ -4,6 +4,7 @@ use App\Enums\BackupScope;
 use App\Enums\BackupStatus;
 use App\Models\Backup;
 use App\Services\Backup\BackupService;
+use App\Services\Backup\BackupSettings;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -206,4 +207,72 @@ it('applique la retention separement pour chaque type de sauvegarde', function (
     app(BackupService::class)->prune();
 
     expect(Backup::pluck('id')->all())->toBe([2, 3]);
+});
+
+/** Connexion MySQL factice : sert a construire la commande, jamais a joindre un vrai serveur. */
+function bkMysqlConfig(): array
+{
+    return ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => '3306', 'username' => 'u', 'password' => 'secret', 'database' => 'd'];
+}
+
+/** Faux mysqldump : un script PHP qui ecrit un dump sur la sortie standard (portable, Windows compris). */
+function bkFakeMysqldump(): BackupService
+{
+    return new class(app(BackupSettings::class)) extends BackupService
+    {
+        protected function mysqldumpCommand(array $config): array
+        {
+            return [PHP_BINARY, '-r', 'echo "-- faux dump mysql";'];
+        }
+    };
+}
+
+it('lance le mysqldump du reglage BACKUP_MYSQLDUMP_BINARY sans jamais exposer le mot de passe', function () {
+    config(['backup.mysqldump_binary' => 'C:/laragon/bin/mysql/bin/mysqldump.exe']);
+
+    $service = new class(app(BackupSettings::class)) extends BackupService
+    {
+        public function commande(array $config): array
+        {
+            return $this->mysqldumpCommand($config);
+        }
+    };
+    $command = $service->commande(bkMysqlConfig());
+
+    expect($command[0])->toBe('C:/laragon/bin/mysql/bin/mysqldump.exe')
+        ->and($command)->toContain('--user=u', '--host=127.0.0.1', 'd')
+        ->and(implode(' ', $command))->not->toContain('secret');
+});
+
+it('utilise mysqldump du PATH par defaut', function () {
+    expect(config('backup.mysqldump_binary'))->toBe('mysqldump');
+});
+
+it('archive la base MySQL avec le binaire fourni', function () {
+    config(['backup.connection' => 'bkmy', 'database.connections.bkmy' => bkMysqlConfig()]);
+    app()->instance(BackupService::class, bkFakeMysqldump());
+    $backup = Backup::create(['status' => BackupStatus::Pending, 'scope' => BackupScope::Database]);
+
+    $this->artisan('backup:process')->assertSuccessful();
+
+    $backup->refresh();
+    expect($backup->status)->toBe(BackupStatus::Done)
+        ->and(gzdecode(file_get_contents($backup->filePath(BackupService::DATABASE_FILE))))->toBe('-- faux dump mysql');
+});
+
+it('explique quel reglage corriger quand mysqldump est introuvable', function () {
+    config([
+        'backup.connection' => 'bkmy',
+        'database.connections.bkmy' => bkMysqlConfig(),
+        'backup.mysqldump_binary' => '/introuvable/mysqldump',
+    ]);
+    $backup = Backup::create(['status' => BackupStatus::Pending, 'scope' => BackupScope::Database]);
+
+    $this->artisan('backup:process')->assertFailed();
+
+    $backup->refresh();
+    expect($backup->status)->toBe(BackupStatus::Failed)
+        ->and($backup->error)->toContain('/introuvable/mysqldump')
+        ->and($backup->error)->toContain('BACKUP_MYSQLDUMP_BINARY')
+        ->and(glob(Backup::root().'/*'))->toBe([]);
 });

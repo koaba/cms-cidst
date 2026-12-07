@@ -92,9 +92,10 @@ web (QUEUE sync + max_execution_time rendent impossible un travail long dans la 
   App\Models\Backup : DIRECTORY_PATTERN /^\d{8}-\d{6}$/ ; root() ; filePath() ; hasFile('database'|'files') ;
     requester() ; scopes active, pending, done, stale (running depuis plus de timeout+300 s) ; hook deleting
     qui supprime le dossier SEULEMENT s'il respecte le motif. Casts en PROPRIETE $casts.
-  App\Services\Backup\BackupService (final) : run(Backup) cree <root>/AAAAMMJJ-HHMMSS (0700), base.sql.gz et
+  App\Services\Backup\BackupService (non final : les tests le specialisent) : run(Backup) cree <root>/AAAAMMJJ-HHMMSS (0700), base.sql.gz et
     storage-app.tgz (0600) ; en cas d'exception supprime le dossier partiel et relance ; prune().
-    mysql/mariadb : mysqldump --single-transaction --routines --no-tablespaces, mot de passe dans MYSQL_PWD,
+    mysql/mariadb : binaire = BACKUP_MYSQLDUMP_BINARY (defaut mysqldump, chemin complet sous Laragon ; controle
+    app:check-environment 'backup_mysqldump'), mysqldump --single-transaction --routines --no-tablespaces, mot de passe dans MYSQL_PWD,
     flux ecrit au fil de l'eau (gzwrite + clearOutput). sqlite : copie gzip. Autre pilote : RuntimeException.
     archive : tar -czf <nom relatif> -C <parent de storage/app> app, cwd = dossier cible.
   Commande backup:process (chaque minute) : marque en echec les "running" perimees, traite la plus ancienne

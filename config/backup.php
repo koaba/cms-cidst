@@ -25,6 +25,10 @@ return [
     // Duree maximale d'une sauvegarde, en secondes. Au-dela, elle est declaree en echec.
     'timeout' => (int) env('BACKUP_TIMEOUT', 3600),
 
+    // Binaire mysqldump (base MySQL/MariaDB). Par defaut cherche dans le PATH ; sous Windows/Laragon, indiquer le chemin
+    // complet (C:/laragon/bin/mysql/<version>/bin/mysqldump.exe), absent du PATH d'un PowerShell ordinaire.
+    'mysqldump_binary' => env('BACKUP_MYSQLDUMP_BINARY', 'mysqldump'),
+
     /*
     |--------------------------------------------------------------------------
     | Copie miroir de storage/app
