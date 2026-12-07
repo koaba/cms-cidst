@@ -29,6 +29,9 @@ return [
     // complet (C:/laragon/bin/mysql/<version>/bin/mysqldump.exe), absent du PATH d'un PowerShell ordinaire.
     'mysqldump_binary' => env('BACKUP_MYSQLDUMP_BINARY', 'mysqldump'),
 
+    // Client mysql (restauration de la base, commande backup:restore). Meme principe que mysqldump_binary.
+    'mysql_binary' => env('BACKUP_MYSQL_BINARY', 'mysql'),
+
     /*
     |--------------------------------------------------------------------------
     | Copie miroir de storage/app
