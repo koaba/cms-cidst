@@ -169,7 +169,13 @@ final class BlockFieldCatalog
         ],
     ];
 
-    /** @return array<string, array{creatable: bool, container?: string, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
+    /**
+     * Forme d'une definition : creatable, container, media, mediaMultiple, mediaKind, mediaWhen, defaults, fields, design, note.
+     * Le type n'est pas detaille : au-dela d'une dizaine de definitions, PHPStan generalise la constante DEFINITIONS
+     * et refuse la forme exacte (return.type).
+     *
+     * @return array<string, array<string, mixed>>
+     */
     public static function all(): array
     {
         $all = [];
@@ -181,7 +187,7 @@ final class BlockFieldCatalog
         return $all;
     }
 
-    /** @return array{creatable: bool, container?: string, media?: bool, mediaMultiple?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
+    /** @return array<string, mixed> */
     public static function for(string $type): array
     {
         $definition = self::DEFINITIONS[$type]
