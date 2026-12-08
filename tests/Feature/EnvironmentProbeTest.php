@@ -91,3 +91,44 @@ it('detecte un mysqldump introuvable au chemin configure', function () {
 
     expect($collected)->not->toBeNull()->and($collected['backup_mysqldump'])->toBeFalse();
 });
+
+it('ne lance pas le client mysql quand proc_open est desactive', function () {
+    config(['backup.connection' => 'bkmy', 'database.connections.bkmy' => ['driver' => 'mysql']]);
+
+    $collected = probeWithDisabled(['proc_open']);
+
+    expect($collected)->not->toBeNull()->and($collected['backup_mysql'])->toBeFalse();
+});
+
+it('ne lance pas le client mysql pour une base SQLite', function () {
+    // Un binaire qui REUSSIRAIT (php --version) : seul le fait de ne pas le lancer donne faux.
+    config(['backup.connection' => 'bkdb', 'database.connections.bkdb' => ['driver' => 'sqlite', 'database' => ':memory:'], 'backup.mysql_binary' => PHP_BINARY]);
+
+    $collected = probeWithDisabled([]);
+
+    expect($collected)->not->toBeNull()->and($collected['backup_mysql'])->toBeFalse();
+});
+
+it('detecte un client mysql introuvable au chemin configure', function () {
+    config([
+        'backup.connection' => 'bkmy',
+        'database.connections.bkmy' => ['driver' => 'mysql'],
+        'backup.mysql_binary' => '/introuvable/mysql',
+    ]);
+
+    $collected = probeWithDisabled([]);
+
+    expect($collected)->not->toBeNull()->and($collected['backup_mysql'])->toBeFalse();
+});
+
+it('detecte un client mysql disponible au chemin configure', function () {
+    config([
+        'backup.connection' => 'bkmy',
+        'database.connections.bkmy' => ['driver' => 'mysql'],
+        'backup.mysql_binary' => PHP_BINARY,
+    ]);
+
+    $collected = probeWithDisabled([]);
+
+    expect($collected)->not->toBeNull()->and($collected['backup_mysql'])->toBeTrue();
+});
