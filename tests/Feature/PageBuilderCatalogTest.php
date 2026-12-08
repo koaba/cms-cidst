@@ -35,3 +35,9 @@ it('fournit une valeur par defaut pour chaque champ', function (string $type) {
 it('refuse un type absent du catalogue', function () {
     BlockFieldCatalog::for('type_inexistant');
 })->throws(InvalidArgumentException::class);
+
+it('a pour chaque type du catalogue des regles enregistrees et une vue publique', function (string $type) {
+    expect(BlockRegistry::types())->toContain($type)
+        ->and(view()->exists('pages.blocks._'.$type))->toBeTrue()
+        ->and(config('page_blocks.types'))->toHaveKey($type);
+})->with(fn () => BlockSyncService::editableTypes());
