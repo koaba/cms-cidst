@@ -34,3 +34,8 @@ it('ne produit aucun probleme sur les controles de production', function () {
     expect($results)->toHaveCount(5);
     expect($results->where('level', '!=', 'ok')->pluck('message')->all())->toBe([]);
 });
+
+it('garde la compression differee des PDF desactivee tant que le filigrane pendant l attente n est pas tranche', function () {
+    // Avec le traitement differe, le PDF original est servi SANS filigrane tant qu'il est "pending" (decision A).
+    expect(productionExample()['PDF_COMPRESSION_ENABLED'] ?? null)->toBe('false');
+});
