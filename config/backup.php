@@ -13,8 +13,10 @@ return [
 
     'path' => env('BACKUP_PATH', storage_path('backups')),
 
-    // Dossier archive (par defaut storage/app).
-    'storage_path' => storage_path('app'),
+    // Dossier archive (par defaut storage/app). BACKUP_STORAGE_PATH ne sert qu'aux ESSAIS (restauration sur un dossier jetable) :
+    // l'archive contient le dossier sous son nom de base et s'extrait dans son parent, donc le dossier doit s'appeler "app"
+    // a la sauvegarde comme a la restauration. Ne pas renseigner en production.
+    'storage_path' => env('BACKUP_STORAGE_PATH', storage_path('app')),
 
     // Connexion a sauvegarder (null = connexion par defaut).
     'connection' => null,

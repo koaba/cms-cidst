@@ -55,6 +55,12 @@ Apres l'import, la table des sauvegardes est celle du moment du dump : la sauveg
 nouvelle sauvegarde. Les sauvegardes faites APRES celle qu'on restaure disparaissent de la liste (leurs dossiers
 restent sur le disque).
 
+Essai sur un dossier jetable : `BACKUP_STORAGE_PATH` remplace le dossier archive (defaut `storage/app`). L'archive
+contient ce dossier sous son nom de base et s'extrait dans son PARENT : le dossier d'essai doit donc s'appeler `app`, a la
+sauvegarde comme a la restauration (`.../essai/app`). Valeur reservee aux essais (ne jamais la renseigner en production),
+a combiner avec une base de copie (`DB_DATABASE`) et un `BACKUP_PATH` separe pour ne toucher ni aux vraies sauvegardes ni
+a `storage/app`.
+
 Limites : les tables creees depuis la sauvegarde restent (le dump ne supprime que celles qu'il recree) ; les fichiers
 crees depuis restent aussi (orphelins invisibles). Une sauvegarde « Base » ou « Fichiers » seule ne ramene qu'une
 moitie : preferer « Tout ». Bouton Super Admin : prevu ensuite (demande ecrite, executee par le planificateur).
