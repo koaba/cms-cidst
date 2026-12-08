@@ -43,6 +43,7 @@ class EnvironmentProbe
             'ghostscript' => ! in_array('proc_open', $disabled, true) && $this->ghostscriptAvailable(),
             'backup_mysqldump_required' => $needsMysqldump,
             'backup_mysqldump' => $needsMysqldump && ! in_array('proc_open', $disabled, true) && $this->mysqldumpAvailable(),
+            'backup_mysql' => $needsMysqldump && ! in_array('proc_open', $disabled, true) && $this->mysqlClientAvailable(),
             'pdf_compression' => (bool) config('services.pdf_compression.enabled'),
             'pdf_pending_stuck' => $this->stuckPdfs(),
             'pdf_max_upload_kb' => (int) config('media.max_pdf_upload_kb'),
@@ -194,6 +195,12 @@ class EnvironmentProbe
     private function mysqldumpAvailable(): bool
     {
         return $this->binaryRuns((string) config('backup.mysqldump_binary', 'mysqldump'), '--version');
+    }
+
+    /** Client mysql, utilise par la restauration (backup:restore) : meme condition que mysqldump. */
+    private function mysqlClientAvailable(): bool
+    {
+        return $this->binaryRuns((string) config('backup.mysql_binary', 'mysql'), '--version');
     }
 
     private function binaryRuns(string $binary, string $flag = '-v'): bool

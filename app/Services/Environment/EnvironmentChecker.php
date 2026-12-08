@@ -47,6 +47,7 @@ class EnvironmentChecker
             $this->pdfThumbnail(),
             $this->pdfCompression(),
             $this->backupMysqldump(),
+            $this->backupMysql(),
             $this->pdfUploadLimits(),
             $this->memoryLimit(),
             $this->executionTime(),
@@ -189,6 +190,17 @@ class EnvironmentChecker
         return ($this->probe['backup_mysqldump'] ?? false)
             ? $this->result('backup_mysqldump', 'ok', 'mysqldump disponible pour la sauvegarde de la base.')
             : $this->result('backup_mysqldump', 'warning', 'mysqldump est introuvable : les sauvegardes de la base echoueront. Installer le client MySQL ou renseigner BACKUP_MYSQLDUMP_BINARY (chemin complet).');
+    }
+
+    private function backupMysql(): array
+    {
+        if (! ($this->probe['backup_mysqldump_required'] ?? false)) {
+            return $this->result('backup_mysql', 'ok', 'Restauration de la base : client mysql non necessaire.');
+        }
+
+        return ($this->probe['backup_mysql'] ?? false)
+            ? $this->result('backup_mysql', 'ok', 'Client mysql disponible pour la restauration de la base.')
+            : $this->result('backup_mysql', 'warning', 'Le client mysql est introuvable : la restauration de la base echouera. Installer le client MySQL ou renseigner BACKUP_MYSQL_BINARY (chemin complet).');
     }
 
     private function pdfUploadLimits(): array
