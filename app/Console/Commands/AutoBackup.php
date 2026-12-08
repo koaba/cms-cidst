@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\BackupStatus;
 use App\Models\Backup;
 use App\Services\Backup\BackupSettings;
+use App\Services\Backup\RestoreRequest;
 use Illuminate\Console\Command;
 
 class AutoBackup extends Command
@@ -13,10 +14,10 @@ class AutoBackup extends Command
 
     protected $description = 'Demande la sauvegarde automatique si elle est due (options de Administration > Sauvegardes)';
 
-    public function handle(BackupSettings $settings): int
+    public function handle(BackupSettings $settings, RestoreRequest $restore): int
     {
-        // Une sauvegarde deja en cours : on reessaie a l'heure suivante (aucune demande automatique n'est encore comptee).
-        if (! $settings->isDue(now()) || Backup::active()->exists()) {
+        // Une sauvegarde ou une restauration deja en cours : on reessaie a l'heure suivante (aucune demande automatique n'est encore comptee).
+        if (! $settings->isDue(now()) || Backup::active()->exists() || $restore->isActive()) {
             return self::SUCCESS;
         }
 
