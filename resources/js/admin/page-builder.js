@@ -6,30 +6,61 @@
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-/** Blocs verrouilles : id et type seulement. Nouveaux blocs : sans id. */
-export function buildPayload(blocks) {
-    return blocks.map((block) => (block.locked
-        ? { id: block.id, type: block.type }
-        : { id: block.id ?? undefined, type: block.type, data: block.data, media_id: block.mediaId ?? undefined }));
+/** Meme limite que le serveur (BlockSyncService::MAX_GALLERY_ITEMS). */
+export const MAX_GALLERY_ITEMS = 20;
+
+/** Corps d'un bloc editable (racine ou enfant) tel que le serveur l'attend. */
+function leafPayload(block) {
+    return {
+        id: block.id ?? undefined,
+        type: block.type,
+        data: block.data,
+        media_id: block.mediaId ?? undefined,
+        media_items: block.mediaItems?.map(({ id, alt, caption }) => ({ id, alt: alt || null, caption: caption || null })),
+    };
 }
 
 /**
- * Convertit les erreurs Laravel (`blocks.N.data.champ`, `blocks.N.id`...)
- * en { uid: { champ: [messages] }, _global: [messages] }.
+ * Blocs verrouilles : id et type seulement. Nouveaux blocs : sans id.
+ * Un conteneur (colonnes) envoie la liste complete de ses enfants editables, chacun avec sa colonne ;
+ * un enfant verrouille n'est jamais envoye : le serveur le conserve tel quel.
  */
-export function mapErrors(errors, uids) {
+export function buildPayload(blocks) {
+    return blocks.map((block) => {
+        if (block.locked) return { id: block.id, type: block.type };
+
+        const payload = leafPayload(block);
+
+        if (Array.isArray(block.children)) {
+            payload.children = block.children
+                .filter((child) => !child.locked)
+                .map((child) => ({ ...leafPayload(child), slot_index: child.slotIndex }));
+        }
+
+        return payload;
+    });
+}
+
+/**
+ * Convertit les erreurs Laravel (`blocks.N.data.champ`, `blocks.N.id`,
+ * `blocks.N.children.M.data.champ`...) en { uid: { champ: [messages] }, _global: [messages] }.
+ * `childUids[N][M]` est l'uid du M-ieme enfant envoye du bloc N.
+ */
+export function mapErrors(errors, uids, childUids = []) {
     const out = {};
 
     for (const [key, messages] of Object.entries(errors)) {
-        const match = key.match(/^blocks\.(\d+)\.(?:data\.)?(.+)$/);
-        const uid = match ? uids[Number(match[1])] : null;
+        const child = key.match(/^blocks\.(\d+)\.children\.(\d+)\.(?:data\.)?(.+)$/);
+        const match = child ?? key.match(/^blocks\.(\d+)\.(?:data\.)?(.+)$/);
+        const uid = child ? childUids[Number(child[1])]?.[Number(child[2])] : (match ? uids[Number(match[1])] : null);
+        const field = child ? child[3] : match?.[2];
 
         if (!uid) {
             (out._global ??= []).push(...messages);
             continue;
         }
 
-        ((out[uid] ??= {})[match[2]] ??= []).push(...messages);
+        ((out[uid] ??= {})[field] ??= []).push(...messages);
     }
 
     return out;
@@ -61,6 +92,7 @@ export function applyDesign(data, key, value) {
 export function pageBuilder() {
     return {
         types: {},
+        nestableTypes: [],
         saveUrl: '',
         blocks: [],
         selectedUid: null,
@@ -81,6 +113,7 @@ export function pageBuilder() {
         init() {
             const config = JSON.parse(this.$root.dataset.config);
             this.types = config.types;
+            this.nestableTypes = config.nestableTypes ?? [];
             this.saveUrl = config.saveUrl;
             this.version = config.version ?? null;
             this.requiresDeleteCode = config.requiresDeleteCode ?? false;
@@ -94,7 +127,7 @@ export function pageBuilder() {
             });
         },
 
-        hydrate(raw) {
+        hydrate(raw, parentUid = null) {
             return {
                 uid: `b${raw.id}`,
                 id: raw.id,
@@ -105,7 +138,33 @@ export function pageBuilder() {
                 childrenCount: raw.childrenCount ?? 0,
                 media: raw.media ?? null,
                 mediaId: null,
+                mediaItems: raw.mediaItems ?? null,
+                parentUid,
+                slotIndex: raw.slot_index ?? null,
+                children: Array.isArray(raw.children) ? raw.children.map((child) => this.hydrate(child, `b${raw.id}`)) : null,
                 data: raw.locked ? {} : { ...clone(this.types[raw.type]?.defaults ?? {}), ...(raw.data ?? {}) },
+            };
+        },
+
+        /** Un nouveau bloc vide du type donne (racine ou enfant). */
+        newBlock(type, parentUid = null, slotIndex = null) {
+            const definition = this.types[type];
+
+            return {
+                uid: `n${++this.seq}`,
+                id: null,
+                type,
+                label: definition.label,
+                locked: false,
+                editUrl: null,
+                childrenCount: 0,
+                media: null,
+                mediaId: null,
+                mediaItems: definition.mediaMultiple ? [] : null,
+                parentUid,
+                slotIndex,
+                children: definition.container ? [] : null,
+                data: clone(definition.defaults),
             };
         },
 
@@ -116,7 +175,82 @@ export function pageBuilder() {
         },
 
         get current() {
-            return this.blocks.find((block) => block.uid === this.selectedUid) ?? null;
+            return this.find(this.selectedUid);
+        },
+
+        /** Bloc racine ou enfant d'un conteneur, par uid. */
+        find(uid) {
+            for (const block of this.blocks) {
+                if (block.uid === uid) return block;
+                const child = block.children?.find((item) => item.uid === uid);
+                if (child) return child;
+            }
+
+            return null;
+        },
+
+        /** Bloc conteneur (colonnes) : il porte des enfants rangés par colonne. */
+        isContainer(block) {
+            return !block.locked && Array.isArray(block.children);
+        },
+
+        /** Types que l'on peut ranger dans une colonne, avec leur libelle. */
+        get nestablePalette() {
+            return this.nestableTypes.filter((type) => this.types[type]).map((type) => ({ type, label: this.types[type].label }));
+        },
+
+        /** Numeros des colonnes d'un conteneur : 0 a column_count - 1. */
+        columnSlots(block) {
+            const count = Math.min(6, Math.max(0, Number(block.data.column_count) || 0));
+            return Array.from({ length: count }, (_, index) => index);
+        },
+
+        /** Enfants d'une colonne, dans leur ordre. */
+        slotChildren(block, slot) {
+            return block.children.filter((child) => child.slotIndex === slot);
+        },
+
+        /** Colonnes proposees pour deplacer l'enfant courant. */
+        get siblingSlots() {
+            const parent = this.current?.parentUid ? this.find(this.current.parentUid) : null;
+            return parent ? this.columnSlots(parent) : [];
+        },
+
+        addChild(parent, slot, type) {
+            if (!type || !this.nestableTypes.includes(type) || !this.types[type]) return;
+
+            const child = this.newBlock(type, parent.uid, slot);
+            parent.children.push(child);
+            this.selectedUid = child.uid;
+            this.markDirty();
+        },
+
+        moveChild(parent, child, delta) {
+            const siblings = this.slotChildren(parent, child.slotIndex);
+            const target = siblings[siblings.indexOf(child) + delta];
+            if (!target) return;
+
+            const a = parent.children.indexOf(child);
+            const b = parent.children.indexOf(target);
+            [parent.children[a], parent.children[b]] = [parent.children[b], parent.children[a]];
+            this.markDirty();
+        },
+
+        removeChild(parent, child) {
+            if (child.id && !window.confirm('Supprimer ce bloc ? La suppression sera appliquée à l\'enregistrement.')) return;
+
+            if (child.id) this.pendingDeletions++;
+            parent.children.splice(parent.children.indexOf(child), 1);
+            if (this.selectedUid === child.uid) this.selectedUid = parent.uid;
+            this.markDirty();
+        },
+
+        /** Erreur d'un conteneur ou de l'un de ses enfants (affichee sur la carte du conteneur). */
+        containerError(block) {
+            const own = this.blockError(block.uid);
+            if (own) return own;
+
+            return (block.children ?? []).map((child) => this.blockError(child.uid)).find(Boolean) ?? '';
         },
 
         get fields() {
@@ -134,6 +268,16 @@ export function pageBuilder() {
             if (!this.current || this.current.locked || !definition?.media) return false;
 
             return Object.entries(definition.mediaWhen ?? {}).every(([key, value]) => this.current.data[key] === value);
+        },
+
+        /** Le bloc courant est-il une galerie (liste d'images) ? */
+        get showsGallery() {
+            return !!this.current && !this.current.locked && Array.isArray(this.current.mediaItems);
+        },
+
+        /** Un champ a `showWhen` n'est affiche que si les autres champs ont ces valeurs. */
+        fieldVisible(field) {
+            return Object.entries(field.showWhen ?? {}).every(([key, value]) => this.current?.data[key] === value);
         },
 
         get designFields() {
@@ -164,6 +308,9 @@ export function pageBuilder() {
                 case 'banniere_hero': return clip(data.titre);
                 case 'image': return clip(data.alt || block.media?.name);
                 case 'video': return clip(data.title || (data.source_type === 'url' ? data.url : block.media?.name));
+                case 'galerie': return `${block.mediaItems?.length ?? 0} image(s) · ${data.layout === 'carousel' ? 'carrousel' : 'grille'}`;
+                case 'pdf': return clip(data.title || this.types.pdf?.fields.find((f) => f.key === 'pdf_document_id')?.options.find((o) => String(o.value) === String(data.pdf_document_id))?.label);
+                case 'colonnes': return `${data.column_count} colonne(s) · ${block.children?.length ?? 0} bloc(s)${data.title ? ` · ${clip(data.title, 40)}` : ''}`;
                 case 'bouton': return clip(data.label);
                 case 'citation': return clip(data.content);
                 case 'separateur': return data.style === 'epais' ? 'Trait épais' : 'Trait fin';
@@ -196,6 +343,52 @@ export function pageBuilder() {
                 },
             });
         },
+
+        pickGallery() {
+            const block = this.current;
+            if (!block || !window.MediaPicker || !Array.isArray(block.mediaItems)) return;
+
+            window.MediaPicker.open({
+                mode: 'multiple',
+                accept: 'image/*',
+                onConfirm: (items) => {
+                    const known = new Set(block.mediaItems.map((item) => item.id));
+                    const fresh = items.filter((item) => !known.has(item.id) && (!item.mime || item.mime.startsWith('image/')));
+                    const room = MAX_GALLERY_ITEMS - block.mediaItems.length;
+
+                    block.mediaItems.push(...fresh.slice(0, room).map((item) => ({ id: item.id, url: item.url, name: item.name, alt: '', caption: '' })));
+
+                    if (fresh.length > 0) this.markDirty();
+                    if (fresh.length > room) {
+                        this.setStatus(`Une galerie contient au plus ${MAX_GALLERY_ITEMS} images : les suivantes n\u2019ont pas \u00e9t\u00e9 ajout\u00e9es.`, 'error');
+                    }
+                },
+            });
+        },
+
+        moveGalleryItem(index, delta) {
+            const list = this.current?.mediaItems;
+            const target = index + delta;
+            if (!list || target < 0 || target >= list.length) return;
+
+            const [item] = list.splice(index, 1);
+            list.splice(target, 0, item);
+            this.markDirty();
+        },
+
+        removeGalleryItem(index) {
+            this.current?.mediaItems?.splice(index, 1);
+            this.markDirty();
+        },
+
+        /** Premiere erreur de la liste d'images (`media_items`, `media_items.N.alt`...). */
+        mediaItemsError() {
+            const errors = this.errors[this.selectedUid] ?? {};
+            const key = Object.keys(errors).find((name) => name === 'media_items' || name.startsWith('media_items.'));
+
+            return key ? (errors[key][0] ?? '') : '';
+        },
+
         close() { this.selectedUid = null; },
 
         reload() {
@@ -223,18 +416,7 @@ export function pageBuilder() {
             const definition = this.types[type];
             if (!definition?.creatable) return;
 
-            const block = {
-                uid: `n${++this.seq}`,
-                id: null,
-                type,
-                label: definition.label,
-                locked: false,
-                editUrl: null,
-                childrenCount: 0,
-                media: null,
-                mediaId: null,
-                data: clone(definition.defaults),
-            };
+            const block = this.newBlock(type);
 
             this.blocks.splice(at ?? this.insertionIndex(), 0, block);
             this.selectedUid = block.uid;
@@ -312,6 +494,7 @@ export function pageBuilder() {
             this.errors = {};
             this.setStatus('Enregistrement…', 'info');
             const uids = this.blocks.map((block) => block.uid);
+            const childUids = this.blocks.map((block) => (block.children ?? []).filter((child) => !child.locked).map((child) => child.uid));
 
             try {
                 const response = await fetch(this.saveUrl, {
@@ -326,7 +509,7 @@ export function pageBuilder() {
                 const body = await response.json().catch(() => ({}));
 
                 if (response.status === 422) {
-                    this.errors = mapErrors(body.errors ?? {}, uids);
+                    this.errors = mapErrors(body.errors ?? {}, uids, childUids);
                     const first = Object.keys(this.errors).find((key) => key !== '_global');
                     if (first) this.selectedUid = first;
                     this.setStatus(this.errors._global?.[0] ?? 'Certains blocs sont invalides. Rien n\'a été enregistré.', 'error');
@@ -363,7 +546,7 @@ export function pageBuilder() {
         /** Relie les ids serveur par position ; recharge si la page a divergé (autre onglet). */
         applySaved(saved) {
             const aligned = saved.length === this.blocks.length
-                && saved.every((item, index) => item.type === this.blocks[index].type);
+                && saved.every((item, index) => item.type === this.blocks[index].type && this.childrenAligned(item, this.blocks[index]));
 
             this.dirty = false;
 
@@ -372,8 +555,38 @@ export function pageBuilder() {
                 return;
             }
 
-            saved.forEach((item, index) => { this.blocks[index].id = item.id; this.blocks[index].mediaId = null; });
+            saved.forEach((item, index) => {
+                const block = this.blocks[index];
+                block.id = item.id;
+                block.mediaId = null;
+                this.linkChildren(item, block);
+            });
             this.setStatus('Enregistré.', 'ok');
+        },
+
+        /** Enfants editables d'un conteneur, par colonne, dans l'ordre d'envoi (celui des ids serveur). */
+        sentChildren(block, slot) {
+            return (block.children ?? []).filter((child) => !child.locked && child.slotIndex === slot);
+        },
+
+        childrenAligned(item, block) {
+            if (!Array.isArray(block.children)) return true;
+
+            const slots = new Set([...block.children.map((child) => child.slotIndex), ...(item.children ?? []).map((child) => child.slot_index)]);
+
+            return [...slots].every((slot) => this.sentChildren(block, slot).length === (item.children ?? []).filter((child) => child.slot_index === slot).length);
+        },
+
+        linkChildren(item, block) {
+            if (!Array.isArray(block.children)) return;
+
+            for (const child of block.children) child.mediaId = null;
+
+            const slots = new Set((item.children ?? []).map((child) => child.slot_index));
+            for (const slot of slots) {
+                const server = item.children.filter((child) => child.slot_index === slot);
+                this.sentChildren(block, slot).forEach((child, position) => { child.id = server[position].id; });
+            }
         },
     };
 }

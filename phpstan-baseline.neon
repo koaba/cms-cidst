@@ -133,6 +133,12 @@ parameters:
 			path: app/Http/Controllers/Admin/PageBlockController.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PageBuilderController.php
+
+		-
 			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children_count\.$#'
 			identifier: property.notFound
 			count: 1
@@ -385,9 +391,21 @@ parameters:
 			path: app/Services/MediaSyncService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$media\.$#'
+			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
 			identifier: property.notFound
 			count: 1
+			path: app/Services/PageBuilder/BlockSyncService.php
+
+		-
+			message: '#^Parameter \#1 \$block of method App\\Services\\PageBuilder\\BlockSyncService\:\:deleteWithChildren\(\) expects App\\Models\\PageBlock, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/PageBuilder/BlockSyncService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$media\.$#'
+			identifier: property.notFound
+			count: 2
 			path: app/Services/PageBuilder/BlockSyncService.php
 
 		-
@@ -399,12 +417,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:detachAndPruneOrphanMedia\(\)\.$#'
-			identifier: method.notFound
 			count: 1
 			path: app/Services/PageBuilder/BlockSyncService.php
 

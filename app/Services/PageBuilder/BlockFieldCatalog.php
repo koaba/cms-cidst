@@ -13,6 +13,10 @@ use InvalidArgumentException;
  * soient celles des regles (hors champs media), pour eviter toute derive.
  * Les cles sont celles deja stockees dans page_blocks.data.
  *
+ * Cle `media` : un seul media (image, video). Cle `mediaMultiple` : une liste
+ * ordonnee d'images, avec alt et legende par image (galerie). Cle `showWhen`
+ * d'un champ : il n'est affiche que si les autres champs ont ces valeurs.
+ *
  * Les options d'apparence vivent dans la section facultative `design`, decrite
  * a part de `fields` et `defaults` : elles sont stockees dans data.design
  * (jamais dans data.style) et absentes tant que l'utilisateur n'en choisit pas.
@@ -124,9 +128,54 @@ final class BlockFieldCatalog
                 ['key' => 'url', 'type' => 'text', 'label' => 'Lien de la vidéo', 'max' => 255, 'help' => 'Utilisé seulement avec la source « Lien YouTube ou Vimeo ».'],
             ],
         ],
+        'galerie' => [
+            'creatable' => true,
+            'mediaMultiple' => true,
+            'defaults' => ['layout' => 'grid', 'autoplay' => false, 'autoplay_interval' => 4],
+            'fields' => [
+                ['key' => 'layout', 'type' => 'select', 'label' => 'Présentation', 'options' => [
+                    ['value' => 'grid', 'label' => 'Grille'],
+                    ['value' => 'carousel', 'label' => 'Carrousel'],
+                ]],
+                ['key' => 'autoplay', 'type' => 'checkbox', 'label' => 'Défilement automatique', 'showWhen' => ['layout' => 'carousel']],
+                ['key' => 'autoplay_interval', 'type' => 'number', 'label' => 'Durée d\'affichage (secondes)', 'min' => 2, 'max' => 30, 'showWhen' => ['layout' => 'carousel']],
+            ],
+        ],
+        'pdf' => [
+            'creatable' => true,
+            'defaults' => ['title' => '', 'pdf_document_id' => ''],
+            'fields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
+                ['key' => 'pdf_document_id', 'type' => 'select', 'label' => 'Document PDF', 'required' => true, 'optionsFrom' => 'pdf_documents', 'help' => 'Pour ajouter un nouveau document, utilisez d\'abord le menu « Documents PDF ».'],
+            ],
+        ],
+        'colonnes' => [
+            'creatable' => true,
+            'container' => 'columns',
+            'defaults' => ['title' => '', 'column_count' => 2],
+            'fields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
+                ['key' => 'column_count', 'type' => 'number', 'label' => 'Nombre de colonnes', 'required' => true, 'min' => 2, 'max' => 6, 'help' => 'Réduire le nombre de colonnes exige de vider d\'abord les colonnes retirées.'],
+            ],
+        ],
+        'accordeon' => [
+            'creatable' => true,
+            'container' => 'accordion',
+            'defaults' => ['title' => ''],
+            'fields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
+            ],
+            'note' => 'Les items (titre + contenu) se gèrent dans le bloc.',
+        ],
     ];
 
-    /** @return array<string, array{creatable: bool, media?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
+    /**
+     * Forme d'une definition : creatable, container, media, mediaMultiple, mediaKind, mediaWhen, defaults, fields, design, note.
+     * Le type n'est pas detaille : au-dela d'une dizaine de definitions, PHPStan generalise la constante DEFINITIONS
+     * et refuse la forme exacte (return.type).
+     *
+     * @return array<string, array<string, mixed>>
+     */
     public static function all(): array
     {
         $all = [];
@@ -138,7 +187,7 @@ final class BlockFieldCatalog
         return $all;
     }
 
-    /** @return array{creatable: bool, media?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
+    /** @return array<string, mixed> */
     public static function for(string $type): array
     {
         $definition = self::DEFINITIONS[$type]

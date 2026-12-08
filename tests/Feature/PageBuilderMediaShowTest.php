@@ -65,8 +65,8 @@ it('expose aussi le media de la banniere_hero', function () {
 it("n'expose pas de media pour un texte ni pour un bloc verrouille", function () {
     $media = Media::factory()->create();
     $this->page->blocks()->create(['type' => 'texte', 'data' => ['content' => 'A'], 'order' => 0]);
-    $galerie = $this->page->blocks()->create(['type' => 'galerie', 'data' => [], 'order' => 1]);
-    $galerie->media()->attach($media->id, ['order' => 0]);
+    $accordeon = $this->page->blocks()->create(['type' => 'type_futur', 'data' => ['column_count' => 2], 'order' => 1]);
+    $accordeon->media()->attach($media->id, ['order' => 0]);
 
     $shown = builderShowBlocks($this, $this->page);
 
