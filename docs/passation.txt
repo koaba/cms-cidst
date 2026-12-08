@@ -1,4 +1,4 @@
-PASSATION TECHNIQUE - CMS CIDST - etat au 4 decembre 2026
+PASSATION TECHNIQUE - CMS CIDST - etat au 8 decembre 2026
 =========================================================
 
 UNIQUE document de passation du depot : il remplace toutes les passations precedentes (#44 a #54), supprimees
@@ -30,13 +30,21 @@ Production prevue : VPS Ubuntu 24.04, Nginx, PHP-FPM 8.3, MySQL, Let's Encrypt.
 CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESSION_DRIVER=database.
 
 
-2. ETAT AU 04/12/2026
+2. ETAT AU 08/12/2026
 ---------------------
-master == origin/master == afccc14 ("Merge branch 'fix/pdf-categories-compression'"), tag
-stable-2026-12-04-pdf-categories. Aucune branche de lot ouverte.
-Dernier chiffre de suite complete COLLE (hook pre-push, push de afccc14) : Pest 2086 passes, 1 ignore (droits
-Unix 600 sous Windows), 7053 assertions (426 s, 4 processus). Pint, Larastan et tests JS verts au meme push.
+master == origin/master == 48f840e ("Merge branch 'feat/backup-restore-bouton'"), tag
+stable-2026-12-08-backup-restore-bouton. Aucune branche de lot ouverte.
+Dernier chiffre de suite complete COLLE (hook pre-push, push de 48f840e) : Pest 2175 passes, 1 ignore (droits
+Unix 600 sous Windows), 7408 assertions (503 s, 4 processus). Pint (633 fichiers) et Larastan verts au meme push.
+La duree du hook varie de 320 a 503 s selon la charge du poste : pas un signal de regression en soi.
 Tags stables recents (du plus recent au plus ancien) :
+  stable-2026-12-08-backup-restore-bouton  bouton de restauration Super Admin (RestoreRequest, backup:restore-pending)
+  stable-2026-12-08-backup-orphelins       adoption des dossiers de sauvegarde sans ligne apres une restauration
+  stable-2026-12-08-backup-storage-path    BACKUP_STORAGE_PATH (essais de restauration uniquement)
+  stable-2026-12-07-backup-lignes          lignes Backup reparees apres import (running, finished_at)
+  stable-2026-12-07-backup-restore         commande backup:restore + BackupRestorer
+  stable-2026-12-07-mysqldump              BACKUP_MYSQLDUMP_BINARY + controle d'environnement
+  stable-2026-12-04-pdf-differe            traitement differe des PDF (pdf:process-pending)
   stable-2026-12-04-pdf-categories         PDF de categories : compression + filigrane optionnel (pdfCallback)
   stable-2026-12-04-pdf-erreurs            erreurs d'envoi des PDF en rouge cote navigateur (type, poids, nombre)
   stable-2026-12-03-pdf-40mo               limite PDF portee a 40 Mo par defaut
@@ -52,8 +60,8 @@ Tags stables recents (du plus recent au plus ancien) :
   stable-2026-11-30-mediaprune-paragraphes media:prune et retours a la ligne des articles
   stable-2026-11-26-backupmirror, -backupoptions, 11-25-backupdashboard, -backupbeforeupdate, -deployhardening,
   11-24-testscoverage, -festivaladmin, -festivalnewyear, 11-23-festivaldecor, -festivalthemes, -festivalscalendar
-Branches restantes sur origin (fusionnees, a supprimer si voulu) : feat/festival-themes,
-  feat/festivals-calendar. Commande : git push origin --delete feat/festival-themes feat/festivals-calendar
+Branches distantes anciennes (etat exact [non verifie]) : feat/builder-galerie, feat/festival-themes,
+  feat/festivals-calendar, lot1-pdf-colonnes-accordeon ; fix/backup-mysqldump-binary est fusionnee (supprimable).
 STASH A NE PAS PERDRE : stash@{0} "wip style-options" (cree sur feat/builder-style-options). Cette branche
   n'existe ni en local ni sur origin. Contenu [non verifie]. Inspection (PowerShell : apostrophes
   OBLIGATOIRES autour de stash@{0}, sinon "Too many revisions") :
@@ -68,10 +76,10 @@ NON FAIT / [non verifie] :
   - Icones du Nouvel An (star, firework, glass) et colombe (Pentecote) non validees visuellement ; fenetres
     before/after des fetes a valider.
   - scripts/install-serveur.sh et scripts/deployer.ps1 JAMAIS executes en reel.
-  - Sauvegardes et copie miroir JAMAIS lancees avec un vrai MySQL ni sur un vrai serveur (SQLite + dossiers
-    temporaires seulement). Procedure de restauration par SSH non verifiee en reel.
+  - Sauvegarde complete et backup:restore (scope Base) essayes en reel sur MySQL le 07/12 ; PAS sur un serveur,
+    pas la copie miroir, pas l'extraction des fichiers ni le bouton de l'admin (voir section 3bis).
   - Branches MySQL/PostgreSQL de App\Support\SqlDate::bucket non testees. SMTP (Gmail) jamais eprouve.
-  - Mutations de controle non faites sur FestivalSettingsTest ni sur BackupSettings / BackupController.
+  - Mutations de controle non faites sur FestivalSettingsTest, BackupSettings, BackupController, BackupRestoreRequestTest.
 
 DECISIONS DU CLIENT : tout le cote serveur (deploiement, domaine, SMTP, production) est reporte A LA FIN ;
 d'abord regler les problemes et le design. Controle visuel complet avant la fin du projet. Une seule
@@ -199,6 +207,43 @@ Audit : le SEO est complet et deja teste (canonical, Open Graph, Twitter, JSON-L
   autorise fonts.bunny.net ; aucune image sans alt dans les vues publiques. Non traite : Breeze (dropdown-link,
   nav-link, responsive-nav-link) utilise focus:outline-none avec un changement de fond/bordure en compensation
   (profil et authentification) ; a revoir seulement si le controle visuel le justifie.
+
+
+3bis. SAUVEGARDE, RESTAURATION ET PDF DIFFERES (lots du 04 au 08/12/2026)
+----------------------------------------------------------------------
+Detail complet : docs/sauvegardes.md (utilisateur) et le resume technique #9 (conception). Points a retenir :
+  - BackupService::run(Backup, bool $prune = true) : dump mysqldump (mot de passe dans MYSQL_PWD seulement) ou copie
+    SQLite, archive tar, purge. Reglage config('backup.mysqldump_binary') = BACKUP_MYSQLDUMP_BINARY ; l'echec nomme
+    le binaire et la variable. Le dump est pris PENDANT run() : la table backups du dump contient la ligne "running".
+  - BackupRestorer::restore(Backup) : verifie (dump lisible + "Dump completed", archive lisible) AVANT de toucher a
+    quoi que ce soit ; passe en maintenance AVANT de creer une ligne ; sauvegarde de securite (prune: false) ; import
+    de la base (client mysql, BACKUP_MYSQL_BINARY) ; extraction des fichiers (tar, cwd = parent de storage_path) ;
+    cache:clear ; puis reparation des lignes : repairRestoredRecords, keepRecord, adoptOrphanDirectories. Le site
+    n'est jamais laisse en maintenance si CE traitement l'a mise (leaveMaintenance dans un finally).
+  - Commande backup:restore {sauvegarde} {--force} : seule voie pour une sauvegarde de scope partiel.
+  - Bouton "Restaurer cette sauvegarde" (Super Admin, sauvegardes completes terminees) : l'admin n'ecrit qu'une
+    DEMANDE dans <BACKUP_PATH>/restauration.json (RestoreRequest, hors base car la restauration remplace la base) ;
+    backup:restore-pending (chaque minute) la traite. Ce fichier est AUSSI le verrou (flock) : le verrou
+    withoutOverlapping est dans le cache, que la restauration vide. backup:process et backup:auto s'arretent
+    tant que RestoreRequest::isActive().
+  - Controles app:check-environment : backup_mysqldump, backup_mysql, pdf_compression, pdf_upload_limits.
+  - BACKUP_STORAGE_PATH : ESSAIS seulement (dossier nomme "app" a la sauvegarde comme a la restauration). Jamais en
+    production. Une restauration de scope Tout ecrase le storage_path REEL.
+  - PDF differes : MediaSyncService::pdfCallback() est le POINT UNIQUE D'ENTREE ; pdf:process-pending (chaque minute)
+    compresse puis filigrane. PDF_COMPRESSION_ENABLED=false en production tant que la decision A n'est pas prise
+    (garde par tests/Unit/EnvProductionExampleTest.php : a modifier sciemment).
+  - Essais REELS faits (07/12) : sauvegarde complete (38 tables, archive de 320 Mo), backup:restore scope Base sur une
+    base de copie (200 s, base de travail inchangee), compression Ghostscript (ebook -35,7 %, screen -58,4 % sur un
+    livre de 10,75 Mo), PDF bout en bout avec schedule:work.
+  - JAMAIS ESSAYES EN REEL : extraction des fichiers, bouton de l'administration, restauration sur la base de
+    travail, droits 600/700 sous Windows, mysql/mysqldump sous Ubuntu, schema ancien apres restauration (aucune
+    migration lancee automatiquement : decision H), comportement du planificateur en maintenance.
+  - Piege du tar : l'EXTRACTION passe en nom relatif + cwd ; l'ARCHIVAGE passe encore -C <chemin absolu> (fonctionne
+    dans le hook et sur le poste). Si un tar GNU de Git le refuse un jour, appliquer la meme idee.
+  - Piege des lignes d'etat : toute table d'etat est remplacee par l'import ; toute ligne creee pendant une
+    restauration doit etre reinscrite apres l'import, ou vivre hors base comme restauration.json.
+  - Fichiers a ne JAMAIS commiter (racine du poste client) : .env.bak-*, pest-sortie.txt.
+  - Fichier de test restauration.json : ne jamais le laisser au statut "pending" sur le poste de travail.
 
 
 4. ARCHITECTURE FONCTIONNELLE (resume)
@@ -348,48 +393,27 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
 
 8. PROCHAINES ETAPES (dans l'ordre recommande)
 ----------------------------------------------
-  1. CONTROLE VISUEL (bloquant, sans code) : captures Clair/Sombre/mobile de admin/festivals, de la page
-     Sauvegardes (bloc miroir, formulaire automatique, historique) et du site avec dates simulees : Noel
-     2026-12-20, Nouvel An 2026-12-31, Paques 2027-03-25, Pentecote 2027-05-14, Independance 2027-06-20 ;
-     vider la date simulee ensuite. Premiere fenetre reelle : Noel le 15/12/2026. Corriger selon les captures.
-     RAPPEL DU TEST SIMPLE (lot a11y-base) : en arrivant sur une page, appuyer UNE fois sur la touche Tab : le
-     lien "Aller au contenu" doit apparaitre en haut a gauche (site public ET administration). Avec "reduire les
-     animations" active dans le systeme, le bandeau d'actualites ne defile plus et s'affiche a plat. Sur mobile,
-     le bouton du menu admin change d'etat a l'ouverture et a la fermeture.
-  2. Regler le stash "wip style-options" (section 2) : l'inspecter, puis le reprendre sur une branche
-     feat/builder-style-options recreee depuis master, ou l'abandonner sciemment. Ne jamais le supprimer
-     sans l'avoir lu.
-  3. COMPRESSION PDF, CONTROLE MANUEL avec le VRAI Ghostscript (les tests utilisent un faux gs). Dans le .env
-     local : PDF_COMPRESSION_ENABLED=true et PDF_COMPRESSION_GS_BINARY=gswin64c ; php artisan config:clear ;
-     php artisan app:check-environment (ligne pdf_compression) ; envoyer un PDF lourd dans un article, un
-     document PDF ET une categorie, avec puis sans filigrane, et comparer le poids. Choisir la qualite (ebook
-     par defaut ; screen si la limite de 40 Mo reste genante). Activer PDF_COMPRESSION_ENABLED dans le .env du
-     serveur au premier deploiement. Le bloc de page "pdf" suit le meme chemin que les documents : couvert par
-     tests/Feature/PageBlockPdfCompressionTest.php (3 tests, 3 mutations tuees).
-  4. Mise a jour, OPTION A (recommandee) : le tableau de bord compare la version installee au dernier tag
-     stable-* et affiche "version X disponible" ; la mise a jour reste faite par deployer.bat. Options B
-     (demande + script root via sudoers limite), C (archive publiee + releases/ + lien symbolique current) et
-     D (git/composer par www-data, DECONSEILLEE) a trancher avec le client.
-  5. Decisions client A DEMANDER DES MAINTENANT : (a) icones GIF (lot 3e-bis-5 : type, poids maximal, qui
-     modifie) ; (b) retention de l'Audience (13 mois ; si reduite, la rendre configurable par .env sur le
-     modele CONTACT_IMAGES_RETENTION_DAYS).
-  6. Sauvegardes, suites : chiffrement (age ou gpg, voir docs/lot-s-securite.md), copie hors serveur (SFTP,
-     S3 ou Google Drive). A faire APRES le premier serveur reel.
-  6bis. RESTAURATION DE LA BASE (A NE PAS OUBLIER, demandee par le client le 07/12/2026) : il n'existe AUCUN bouton
-     de restauration de la base (le bouton "Restaurer" ne ramene que les fichiers manquants du miroir). Seule
-     la procedure SSH de docs/sauvegardes.md existe, jamais verifiee. Conception retenue : (1) d'abord une
-     commande artisan backup:restore {sauvegarde}, testable en ligne de commande, qui verifie que base.sql.gz
-     est lisible ET complet (ligne "Dump completed" presente) AVANT de toucher a la base, fait une sauvegarde de
-     l'etat actuel, passe en maintenance (artisan down), restaure base et fichiers de la MEME sauvegarde,
-     remonte le site (artisan up), et ne laisse jamais le site en maintenance en cas d'echec ; (2) puis le
-     bouton Super Admin par-dessus : choisir une sauvegarde, confirmation par saisie d'un mot, l'admin
-     n'ecrit qu'une DEMANDE, le planificateur l'execute (jamais dans une requete web). Risque connu : base
-     prise avec des PDF "pending" restauree avec des fichiers deja filigranes = filigrane possible en double.
-     Tests : SQLite et dossiers temporaires, puis essai reel avec MySQL sur le serveur jetable (etape 8).
-  7. Mutations de controle de FestivalSettingsTest, BackupSettings, BackupController ; tests MySQL/PostgreSQL
-     de SqlDate si une base dediee devient disponible.
-  8. EN DERNIER : premier deploiement sur un serveur jetable (essayer un SSH hors port 22), verification
-     reelle des scripts, d'une sauvegarde + restauration avec un vrai MySQL, du miroir, SMTP, puis production.
+  1. CONTROLE VISUEL (bloquant, sans code) AVANT Noel (15/12/2026) : admin/festivals, page Sauvegardes (bandeaux
+     done / failed / running a partir d'un restauration.json de test, formulaire de confirmation, mobile), dates
+     simulees (Noel 2026-12-20, Nouvel An 2026-12-31, Paques 2027-03-25, Pentecote 2027-05-14, Independance
+     2027-06-20), Clair / Sombre / mobile, touche Tab (lien "Aller au contenu", public ET admin), reduction des
+     animations. Vider la date simulee puis SUPPRIMER C:\Sauvegardes\CIDST\restauration.json.
+  2. Renseigner BACKUP_MYSQL_BINARY dans le .env du poste, php artisan config:clear, app:check-environment.
+  3. ESSAI REEL de l'extraction ET du bouton (scope Tout) sur base de copie + dossier jetable (BACKUP_STORAGE_PATH).
+  4. Nettoyage client : DROP DATABASE cidst_essai_restore ; supprimer C:\Sauvegardes\CIDST-essai.
+  5. Decision A (filigrane pendant l'attente du traitement differe), puis controle visuel du PDF filigrane ; choix
+     de la qualite ebook ou screen (decision B).
+  6. Stash "wip style-options" : pousser en branche (git stash branch), lire, reprendre ou abandonner. Examiner les
+     branches distantes anciennes (feat/builder-galerie, feat/festival-themes, feat/festivals-calendar,
+     lot1-pdf-colonnes-accordeon).
+  7. Mutations de controle : FestivalSettingsTest, BackupSettings, BackupController, BackupRestoreRequestTest.
+  8. Decisions H (migrate apres restauration d'un schema ancien) et I (page de maintenance) avec l'essai du serveur jetable.
+  9. Decisions client : icones GIF des fetes, retention de l'Audience, mise a jour depuis le tableau de bord (option A).
+ 10. EN DERNIER : premier deploiement sur un serveur jetable (scripts jamais executes, sauvegarde + RESTAURATION
+     reelles avec un vrai MySQL, miroir, SMTP), puis production.
+ 11. FIN DE PROJET - protection des sauvegardes : section "Emplacement et protection", recuperation vers le poste
+     (scp + tache planifiee), chiffrement (age ou gpg, cle hors serveur), champ d'emplacement valide, media:prune
+     planifie avec delai de grace.
 
 
 9. METHODE ET ENVIRONNEMENT
