@@ -52,8 +52,10 @@ chemin complet sous Laragon). Refusee tant qu'une sauvegarde est demandee ou en 
 Apres l'import, la table des sauvegardes est celle du moment du dump : la sauvegarde restauree y figure « en cours »
 (le dump est pris pendant son execution). Elle est remise a son etat reel (terminee, dossier, tailles) et toute ligne
 « demandee » ou « en cours » ramenee par le dump est cloturee en echec ; sinon la sauvegarde restauree bloquerait toute
-nouvelle sauvegarde. Les sauvegardes faites APRES celle qu'on restaure disparaissent de la liste (leurs dossiers
-restent sur le disque).
+nouvelle sauvegarde. Les sauvegardes faites APRES celle qu'on restaure ne figurent pas dans la table ramenee : leurs dossiers (motif
+AAAAMMJJ-HHMMSS, avec base.sql.gz et/ou storage-app.tgz) sont reinscrits, le scope se deduisant des fichiers presents et
+les tailles et dates se lisant sur le disque (essai reel du 08/12/2026 : sans cela la sauvegarde de securite de la
+premiere restauration disparaissait de la liste a la restauration suivante).
 
 Essai sur un dossier jetable : `BACKUP_STORAGE_PATH` remplace le dossier archive (defaut `storage/app`). L'archive
 contient ce dossier sous son nom de base et s'extrait dans son PARENT : le dossier d'essai doit donc s'appeler `app`, a la
