@@ -90,7 +90,7 @@ class BackupController extends Controller
         }
 
         try {
-            $restore->request($backup, (string) ($request->user()?->name ?? 'inconnu'));
+            $restore->request($backup, $request->user()->name);
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
