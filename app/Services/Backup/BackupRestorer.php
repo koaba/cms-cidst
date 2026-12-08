@@ -6,7 +6,9 @@ use App\Enums\BackupScope;
 use App\Enums\BackupStatus;
 use App\Models\Backup;
 use Generator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -71,6 +73,10 @@ class BackupRestorer
             }
 
             $safety = $this->keepRecord($safety);
+
+            if ($imported) {
+                $this->adoptOrphanDirectories();
+            }
         }
 
         return $safety;
@@ -199,6 +205,49 @@ class BackupRestorer
         }
 
         return $safety;
+    }
+
+    /**
+     * Les sauvegardes faites APRES celle qu'on restaure n'existent pas dans la table ramenee par le dump : leurs dossiers
+     * restent sur le disque, invisibles et jamais purges (prune() ne connait que les lignes). Tout dossier de sauvegarde
+     * sans ligne est reinscrit ; le scope se deduit des fichiers presents, les tailles et les dates du disque.
+     */
+    private function adoptOrphanDirectories(): void
+    {
+        try {
+            if (! is_dir(Backup::root())) {
+                return;
+            }
+
+            $known = Backup::whereNotNull('directory')->pluck('directory')->all();
+
+            foreach (File::directories(Backup::root()) as $path) {
+                $name = basename($path);
+                $database = $path.'/'.BackupService::DATABASE_FILE;
+                $files = $path.'/'.BackupService::STORAGE_FILE;
+                $hasDatabase = is_file($database);
+                $hasFiles = is_file($files);
+
+                if (! preg_match(Backup::DIRECTORY_PATTERN, $name) || in_array($name, $known, true) || (! $hasDatabase && ! $hasFiles)) {
+                    continue;
+                }
+
+                $mtime = max($hasDatabase ? (int) filemtime($database) : 0, $hasFiles ? (int) filemtime($files) : 0);
+
+                Backup::create([
+                    'status' => BackupStatus::Done,
+                    'scope' => $hasDatabase && $hasFiles ? BackupScope::All : ($hasDatabase ? BackupScope::Database : BackupScope::Files),
+                    'automatic' => false,
+                    'directory' => $name,
+                    'db_size' => $hasDatabase ? filesize($database) : null,
+                    'files_size' => $hasFiles ? filesize($files) : null,
+                    'started_at' => Carbon::createFromFormat('Ymd-His', $name),
+                    'finished_at' => Carbon::createFromTimestamp($mtime),
+                ]);
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     protected function importDatabase(Backup $backup): void

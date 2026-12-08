@@ -372,3 +372,22 @@ it('repare la ligne de la sauvegarde restauree et cloture les lignes en cours ve
         ->and(Backup::active()->exists())->toBeFalse()
         ->and(Backup::where('scope', BackupScope::Database->value)->where('status', BackupStatus::Failed->value)->count())->toBe(1);
 });
+
+it('reinscrit les sauvegardes posterieures dont la restauration a efface la ligne', function () {
+    bkrBind(mysql: true, wipe: true);
+    $first = bkrCreate($this);
+    $later = bkrCreate($this);
+
+    bkrRestore($this, (string) $first->id);
+
+    // La table restauree est celle du dump : sans reinscription, le dossier de la sauvegarde posterieure reste sur le
+    // disque, invisible et jamais purge.
+    $row = Backup::where('directory', $later->directory)->first();
+
+    expect($row)->not->toBeNull()
+        ->and($row->status)->toBe(BackupStatus::Done)
+        ->and($row->scope)->toBe(BackupScope::All)
+        ->and($row->db_size)->toBe($later->db_size)
+        ->and($row->files_size)->toBe($later->files_size)
+        ->and(Backup::count())->toBe(3);
+});
