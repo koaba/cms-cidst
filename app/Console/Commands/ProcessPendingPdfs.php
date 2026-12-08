@@ -11,7 +11,7 @@ class ProcessPendingPdfs extends Command
 {
     protected $signature = 'pdf:process-pending {--retry-failed : Remet aussi en attente les PDF en echec avant le traitement}';
 
-    protected $description = "Compresse puis filigrane les PDF envoy\u{e9}s depuis l'administration (traitement diff\u{e9}r\u{e9}, hors requ\u{ea}te web)";
+    protected $description = "Compresse les PDF envoy\u{e9}s depuis l'administration (traitement diff\u{e9}r\u{e9}, hors requ\u{ea}te web ; le filigrane est pos\u{e9} \u{e0} l'envoi)";
 
     public function handle(PdfPostProcessor $processor): int
     {

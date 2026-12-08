@@ -283,26 +283,28 @@ class MediaSyncService
     /**
      * POINT UNIQUE D'ENTREE des PDF envoyes (articles, documents, blocs de page, categories).
      *
-     * Compression active : le PDF est stocke tel quel et le Media est marque "en attente" (avec le choix
-     * du filigrane) ; la commande planifiee pdf:process-pending le compresse PUIS le filigrane (le
-     * filigrane reecrit le PDF : compresser avant). L'envoi reste instantane.
-     * Compression inactive : filigrane immediat, comme avant.
+     * Le filigrane est TOUJOURS pose ici, a l'envoi : un PDF n'est jamais servi sans lui, que le cron
+     * tourne ou non, et la miniature serveur (generee apres ce hook) le montre. Seule la compression,
+     * facultative, est differee : avec PDF_COMPRESSION_ENABLED, le Media est marque "en attente" et la
+     * commande planifiee pdf:process-pending allege le fichier (Ghostscript ne remplace le fichier que
+     * s'il est plus leger : un echec laisse le PDF filigrane, simplement plus lourd).
+     * Le filigrane n'etant pas idempotent, il n'est jamais rejoue par le traitement differe :
+     * pdf_watermark n'est plus renseigne (il ne sert qu'aux PDF deja en attente avant ce changement).
      *
      * @return \Closure(string): (array<string, mixed>|null)
      */
     public function pdfCallback(bool $watermark): \Closure
     {
         return function (string $path) use ($watermark): ?array {
+            if ($watermark) {
+                $this->watermarkService->watermarkPdf($path);
+            }
+
             if (config('services.pdf_compression.enabled')) {
                 return [
                     'pdf_status' => PdfProcessingStatus::Pending,
-                    'pdf_watermark' => $watermark,
                     'pdf_status_at' => now(),
                 ];
-            }
-
-            if ($watermark) {
-                $this->watermarkService->watermarkPdf($path);
             }
 
             return null;
