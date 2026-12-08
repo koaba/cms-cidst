@@ -298,3 +298,43 @@ it('explique quel reglage corriger quand mysqldump est introuvable', function ()
         ->and($backup->error)->toContain('BACKUP_MYSQLDUMP_BINARY')
         ->and(glob(Backup::root().'/*'))->toBe([]);
 });
+
+/**
+ * Charge config/backup.php avec (ou sans) BACKUP_STORAGE_PATH dans l'environnement, puis remet l'environnement a l'identique.
+ *
+ * @return array<string, mixed>
+ */
+function bkConfigWithStoragePath(?string $value): array
+{
+    $before = [$_ENV['BACKUP_STORAGE_PATH'] ?? null, $_SERVER['BACKUP_STORAGE_PATH'] ?? null];
+
+    if ($value === null) {
+        unset($_ENV['BACKUP_STORAGE_PATH'], $_SERVER['BACKUP_STORAGE_PATH']);
+    } else {
+        $_ENV['BACKUP_STORAGE_PATH'] = $_SERVER['BACKUP_STORAGE_PATH'] = $value;
+    }
+
+    try {
+        return require config_path('backup.php');
+    } finally {
+        if ($before[0] === null) {
+            unset($_ENV['BACKUP_STORAGE_PATH']);
+        } else {
+            $_ENV['BACKUP_STORAGE_PATH'] = $before[0];
+        }
+
+        if ($before[1] === null) {
+            unset($_SERVER['BACKUP_STORAGE_PATH']);
+        } else {
+            $_SERVER['BACKUP_STORAGE_PATH'] = $before[1];
+        }
+    }
+}
+
+it('prend le dossier a archiver dans BACKUP_STORAGE_PATH', function () {
+    expect(bkConfigWithStoragePath('/tmp/essai-sauvegardes/app')['storage_path'])->toBe('/tmp/essai-sauvegardes/app');
+});
+
+it('archive storage/app quand BACKUP_STORAGE_PATH est absent', function () {
+    expect(bkConfigWithStoragePath(null)['storage_path'])->toBe(storage_path('app'));
+});
