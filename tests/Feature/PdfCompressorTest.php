@@ -110,7 +110,7 @@ it('revient a la qualite ebook pour un reglage inconnu et accepte les reglages v
     expect($outil->cmd('a.pdf', 'b.pdf'))->toContain('-dPDFSETTINGS=/screen');
 });
 
-it('compresse AVANT d\'appliquer le filigrane', function () {
+it('applique le filigrane a l\'envoi puis compresse en differe', function () {
     $ordre = new ArrayObject;
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()
         ->andReturnUsing(function () use ($ordre) {
@@ -128,7 +128,7 @@ it('compresse AVANT d\'appliquer le filigrane', function () {
     pdfCompressionEnvoi(['apply_watermark_pdfs' => '1']);
     $this->artisan('pdf:process-pending')->assertSuccessful();
 
-    expect($ordre->getArrayCopy())->toBe(['compression', 'filigrane']);
+    expect($ordre->getArrayCopy())->toBe(['filigrane', 'compression']);
 });
 
 it('compresse meme quand le filigrane n\'est pas demande', function () {

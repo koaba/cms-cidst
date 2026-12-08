@@ -45,7 +45,7 @@ it('compresse sans filigrane a la creation quand la case n est pas cochee', func
     expect(Category::where('name', 'Categorie compressee')->first()->pdfs)->toHaveCount(1);
 });
 
-it('compresse puis filigrane dans cet ordre quand la case est cochee', function () {
+it('filigrane a l envoi puis compresse apres quand la case est cochee', function () {
     $ordre = new ArrayObject;
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()
         ->andReturnUsing(function () use ($ordre) {
@@ -68,7 +68,7 @@ it('compresse puis filigrane dans cet ordre quand la case est cochee', function 
 
     $this->artisan('pdf:process-pending')->assertSuccessful();
 
-    expect($ordre->getArrayCopy())->toBe(['compression', 'filigrane']);
+    expect($ordre->getArrayCopy())->toBe(['filigrane', 'compression']);
 });
 
 it('compresse sans filigrane a la modification quand la case n est pas cochee', function () {

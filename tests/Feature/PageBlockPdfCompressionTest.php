@@ -54,7 +54,7 @@ it('compresse sans filigrane le PDF d un bloc pdf cree a la volee', function () 
     expect(blocPdfCompressionDocument($page)->media()->count())->toBe(1);
 });
 
-it('compresse puis filigrane dans cet ordre quand apply_watermark est coche sur un bloc pdf', function () {
+it('filigrane a l envoi puis compresse apres quand apply_watermark est coche sur un bloc pdf', function () {
     $ordre = new ArrayObject;
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()
         ->andReturnUsing(function () use ($ordre) {
@@ -72,7 +72,7 @@ it('compresse puis filigrane dans cet ordre quand apply_watermark est coche sur 
     blocPdfCompressionEnvoi(['apply_watermark' => '1']);
     $this->artisan('pdf:process-pending')->assertSuccessful();
 
-    expect($ordre->getArrayCopy())->toBe(['compression', 'filigrane']);
+    expect($ordre->getArrayCopy())->toBe(['filigrane', 'compression']);
 });
 
 it('stocke le PDF allege d un bloc pdf et recalcule sa taille', function () {
