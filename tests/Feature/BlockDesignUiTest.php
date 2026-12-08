@@ -15,11 +15,11 @@ beforeEach(function () {
     $this->page = Page::factory()->create();
 });
 
-it('decrit le selecteur d alignement du bloc texte hors de fields et defaults', function () {
+it('decrit les selecteurs d apparence du bloc texte hors de fields et defaults', function () {
     $definition = BlockFieldCatalog::for('texte');
     $align = $definition['design']['fields'][0];
 
-    expect($definition['design']['fields'])->toHaveCount(1)
+    expect($definition['design']['fields'])->toHaveCount(4)
         ->and($align['key'])->toBe('align')
         ->and($align['type'])->toBe('select')
         ->and(array_column($align['options'], 'value'))->toBe(['', 'left', 'center', 'right'])

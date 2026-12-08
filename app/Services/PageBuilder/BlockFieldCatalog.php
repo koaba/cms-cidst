@@ -2,6 +2,7 @@
 
 namespace App\Services\PageBuilder;
 
+use App\Blocks\Design\DesignOptions;
 use InvalidArgumentException;
 
 /**
@@ -18,6 +19,11 @@ use InvalidArgumentException;
  */
 final class BlockFieldCatalog
 {
+    /** Options d'apparence (cles de DesignOptions) proposees par type de bloc ; doit suivre les regles du bloc. */
+    private const DESIGN = [
+        'texte' => ['align', 'width', 'padding', 'background'],
+    ];
+
     private const DEFINITIONS = [
         'texte' => [
             'creatable' => true,
@@ -25,16 +31,6 @@ final class BlockFieldCatalog
             'fields' => [
                 ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
                 ['key' => 'content', 'type' => 'textarea', 'label' => 'Contenu', 'required' => true],
-            ],
-            'design' => [
-                'fields' => [
-                    ['key' => 'align', 'type' => 'select', 'label' => 'Alignement du texte', 'options' => [
-                        ['value' => '', 'label' => 'Par défaut'],
-                        ['value' => 'left', 'label' => 'Gauche'],
-                        ['value' => 'center', 'label' => 'Centré'],
-                        ['value' => 'right', 'label' => 'Droite'],
-                    ]],
-                ],
             ],
         ],
         'banniere_hero' => [
@@ -133,13 +129,25 @@ final class BlockFieldCatalog
     /** @return array<string, array{creatable: bool, media?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string}> */
     public static function all(): array
     {
-        return self::DEFINITIONS;
+        $all = [];
+
+        foreach (array_keys(self::DEFINITIONS) as $type) {
+            $all[$type] = self::for($type);
+        }
+
+        return $all;
     }
 
     /** @return array{creatable: bool, media?: bool, mediaKind?: string, mediaWhen?: array<string, string>, defaults: array, fields: list<array>, design?: array{fields: list<array>}, note?: string} */
     public static function for(string $type): array
     {
-        return self::DEFINITIONS[$type]
+        $definition = self::DEFINITIONS[$type]
             ?? throw new InvalidArgumentException("Type « {$type} » absent du catalogue du Page Builder.");
+
+        if (isset(self::DESIGN[$type])) {
+            $definition['design'] = ['fields' => DesignOptions::fields(self::DESIGN[$type])];
+        }
+
+        return $definition;
     }
 }

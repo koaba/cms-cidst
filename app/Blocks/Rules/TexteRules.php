@@ -16,7 +16,7 @@ class TexteRules implements BlockRules
         return [
             'title' => 'nullable|string|max:255',
             'content' => 'required|string',
-        ] + $this->designRules();
+        ] + $this->designRules(['align', 'width', 'padding', 'background']);
     }
 
     public function messages(): array
