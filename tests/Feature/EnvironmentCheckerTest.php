@@ -185,3 +185,15 @@ it('avertit quand mysqldump est introuvable alors que la base est MySQL', functi
 it('accepte mysqldump disponible pour une base MySQL', function () {
     expect(envLevels(['backup_mysqldump_required' => true, 'backup_mysqldump' => true]))->toHaveKey('backup_mysqldump', 'ok');
 });
+
+it('ne juge pas le client mysql quand la base sauvegardee n\'est pas MySQL', function () {
+    expect(envLevels(['backup_mysqldump_required' => false, 'backup_mysql' => false]))->toHaveKey('backup_mysql', 'ok');
+});
+
+it('avertit quand le client mysql est introuvable alors que la base est MySQL', function () {
+    expect(envLevels(['backup_mysqldump_required' => true, 'backup_mysqldump' => true, 'backup_mysql' => false]))->toHaveKey('backup_mysql', 'warning');
+});
+
+it('accepte le client mysql disponible pour une base MySQL', function () {
+    expect(envLevels(['backup_mysqldump_required' => true, 'backup_mysqldump' => true, 'backup_mysql' => true]))->toHaveKey('backup_mysql', 'ok');
+});

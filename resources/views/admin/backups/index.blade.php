@@ -9,6 +9,25 @@
         </div>
     @endif
 
+    @if ($restore['status'])
+        @php($when = fn ($date) => $date ? $date->format('d/m/Y H:i') : '')
+        @if (in_array($restore['status'], ['pending', 'running'], true))
+            <div class="alert alert-warning mb-6 text-sm" role="status" x-data x-init="setTimeout(() => location.reload(), 10000)">
+                Restauration {{ $restore['status'] === 'running' ? 'en cours' : 'demand&eacute;e' }} : sauvegarde du {{ $restore['directory'] }},
+                demand&eacute;e par {{ $restore['requested_by'] }}. Le site est indisponible pendant son d&eacute;roulement ; les sauvegardes sont suspendues.
+            </div>
+        @elseif ($restore['status'] === 'done')
+            <div class="alert alert-success mb-6 text-sm" role="status">
+                Derni&egrave;re restauration termin&eacute;e le {{ $when($restore['finished_at']) }}, &agrave; partir de la sauvegarde {{ $restore['directory'] }}
+                (demand&eacute;e par {{ $restore['requested_by'] }}). L&rsquo;&eacute;tat pr&eacute;c&eacute;dent est conserv&eacute; dans la sauvegarde {{ $restore['safety'] }}.
+            </div>
+        @else
+            <div class="alert alert-error mb-6 text-sm break-words" role="alert">
+                La derni&egrave;re restauration (sauvegarde {{ $restore['directory'] }}) a &eacute;chou&eacute; le {{ $when($restore['finished_at']) }} : {{ $restore['error'] }}
+            </div>
+        @endif
+    @endif
+
     <div class="alert alert-warning mb-6 text-sm">
         Les sauvegardes restent sur le serveur : t&eacute;l&eacute;chargez-en r&eacute;guli&egrave;rement une copie (boutons Base et Fichiers) et conservez-la ailleurs.
     </div>
@@ -32,7 +51,7 @@
                     <form method="POST" action="{{ route('admin.backups.store') }}">
                         @csrf
                         <input type="hidden" name="scope" value="{{ $scope->value }}">
-                        <button type="submit" class="btn {{ $loop->first ? 'btn-primary' : 'btn-outline' }}" @disabled($busy)>{{ $scope->button() }}</button>
+                        <button type="submit" class="btn {{ $loop->first ? 'btn-primary' : 'btn-outline' }}" @disabled($busy || $restoreActive)>{{ $scope->button() }}</button>
                     </form>
                 @endforeach
             </div>
@@ -183,6 +202,25 @@
                     @endif
                     @if ($backup->hasFile('files'))
                         <a href="{{ route('admin.backups.download', [$backup, 'files']) }}" class="btn btn-sm btn-outline">Fichiers</a>
+                    @endif
+                    @if ($backup->status === App\Enums\BackupStatus::Done && $backup->scope === App\Enums\BackupScope::All && $backup->directory && ! $restoreActive && ! $busy)
+                        <details class="relative">
+                            <summary class="btn btn-sm btn-outline cursor-pointer">Restaurer cette sauvegarde</summary>
+                            <form method="POST" action="{{ route('admin.backups.restore', $backup) }}" x-data="{ word: '' }"
+                                  class="mt-2 flex w-72 max-w-full flex-col gap-2 rounded-lg border border-base-300 bg-base-100 p-3 text-sm shadow md:absolute md:right-0 md:z-10">
+                                @csrf
+                                <p>
+                                    La base ET les fichiers actuels seront remplac&eacute;s par ceux de cette sauvegarde. Les modifications faites depuis seront perdues.
+                                    Une sauvegarde de s&eacute;curit&eacute; de l&rsquo;&eacute;tat actuel est faite avant. Le site sera en maintenance pendant l&rsquo;op&eacute;ration
+                                    et vous devrez peut-&ecirc;tre vous reconnecter.
+                                </p>
+                                <label class="flex flex-col gap-1">
+                                    <span>Pour confirmer, tapez <strong>RESTAURER</strong></span>
+                                    <input type="text" name="confirmation" x-model="word" autocomplete="off" class="input input-bordered input-sm w-full">
+                                </label>
+                                <button type="submit" class="btn btn-sm btn-error" :disabled="word.trim() !== 'RESTAURER'">Lancer la restauration</button>
+                            </form>
+                        </details>
                     @endif
                     @unless ($backup->status->isActive())
                         <x-delete-form :action="route('admin.backups.destroy', $backup)" message="Supprimer cette sauvegarde ?">

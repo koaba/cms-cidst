@@ -38,6 +38,25 @@ La restauration ne remplace JAMAIS un fichier deja present : elle ne recree que 
 un fichier supprime volontairement reapparait comme fichier orphelin, invisible sur le site (aucune ligne de
 base ne le reference). Elle ne restaure pas la base de donnees.
 
+## Restauration depuis l'administration (bouton Super Admin)
+
+Administration > Sauvegardes > historique : « Restaurer cette sauvegarde », proposee seulement pour une sauvegarde
+TERMINEE et de type « Tout » (une sauvegarde partielle desalignerait base et fichiers : utiliser alors la commande).
+Confirmation par saisie du mot RESTAURER. Rien n'est restaure dans la requete web : l'administration n'ecrit qu'une
+DEMANDE, `backup:restore-pending` (planificateur, chaque minute) l'execute avec le meme code que `backup:restore`.
+
+- L'etat (demande, en cours, termine, echec, dossier de la sauvegarde de securite) est un fichier JSON,
+  `<BACKUP_PATH>/restauration.json`, HORS de la base : la restauration remplace la base, une ligne de table serait
+  perdue. Le resultat s'affiche donc sur la page des sauvegardes apres la remise en service.
+- Ce fichier est aussi le VERROU : une seule restauration a la fois (reservation atomique), et tant qu'elle est en
+  attente ou en cours, `backup:process`, `backup:auto` et « Sauvegarder maintenant » sont suspendus. A l'inverse, la
+  demande est refusee si une sauvegarde est en attente ou en cours.
+- Pendant l'operation le site est en maintenance (la page admin est indisponible) ; la restauration remplace aussi la
+  table des sessions et des utilisateurs : se reconnecter peut etre necessaire.
+- Une restauration restee « en cours » plus de 2 x BACKUP_TIMEOUT + 10 min est cloturee en echec. Si le processus est
+  mort en pleine operation, le site peut rester en maintenance : `php artisan up`.
+- Le controle `app:check-environment` verifie aussi le client mysql (`backup_mysql`, reglage BACKUP_MYSQL_BINARY).
+
 ## Restauration assistee de la base et des fichiers (ligne de commande)
 
     sudo -u www-data php artisan backup:restore <id ou AAAAMMJJ-HHMMSS>
@@ -101,7 +120,8 @@ Sur Ubuntu, `mysqldump` vient avec le client MySQL : aucun reglage necessaire.
 - Rien de ceci n'a ete execute sur un vrai MySQL ni un vrai serveur (tests : SQLite et dossiers temporaires).
 - Pas de chiffrement des archives, pas de copie hors serveur (suites logiques : SFTP / S3 / Google Drive, age ou gpg).
 - Les dumps contiennent les mots de passe hashes : acces Super Admin seulement.
-- AUCUN bouton de restauration de la base : « Restaurer » ne ramene que les fichiers manquants du miroir. La base
-  se restaure par `php artisan backup:restore` (ou la procedure SSH manuelle). Le bouton Super Admin reste a faire.
+- Le bouton « Restaurer » de la section miroir ne ramene que les fichiers manquants, jamais la base. La base se
+  restaure par le bouton de l'historique (sauvegardes completes) ou par `php artisan backup:restore`.
+- Le bouton de l'historique n'a jamais ete essaye en reel (tests : SQLite, mocks et faux binaires).
 - Verifie en reel le 07/12/2026 (Windows, Laragon, MySQL 8.4) : sauvegarde complete reussie (base.sql.gz avec
   38 tables et fin de dump presente, storage-app.tgz de 1148 entrees). La RESTAURATION n'a pas ete essayee.

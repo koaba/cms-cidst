@@ -13,10 +13,12 @@ use App\Models\PdfDocument;
 use App\Services\Backup\BackupService;
 use App\Services\Backup\BackupSettings;
 use App\Services\Backup\FileMirror;
+use App\Services\Backup\RestoreRequest;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BackupController extends Controller
@@ -27,7 +29,7 @@ class BackupController extends Controller
         'files' => BackupService::STORAGE_FILE,
     ];
 
-    public function index(BackupSettings $settings, FileMirror $mirror): View
+    public function index(BackupSettings $settings, FileMirror $mirror, RestoreRequest $restore): View
     {
         $free = @disk_free_space(Backup::root() !== '' && is_dir(Backup::root()) ? Backup::root() : storage_path());
 
@@ -38,6 +40,8 @@ class BackupController extends Controller
             'latestFull' => $backups->first(fn (Backup $backup) => $backup->scope === BackupScope::All && $backup->status === BackupStatus::Done),
             'mirror' => $mirror->state(),
             'busy' => Backup::active()->exists(),
+            'restore' => $restore->state(),
+            'restoreActive' => $restore->isActive(),
             'free' => $free === false ? null : (int) $free,
             'settings' => $settings->all(),
             'next' => $settings->nextDueAt(now()),
@@ -50,9 +54,13 @@ class BackupController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, RestoreRequest $restore): RedirectResponse
     {
         $request->validate(['scope' => ['nullable', Rule::enum(BackupScope::class)]]);
+
+        if ($restore->isActive()) {
+            return back()->with('error', 'Une restauration est en attente ou en cours : les sauvegardes sont suspendues.');
+        }
 
         if (Backup::active()->exists()) {
             return back()->with('error', "Une sauvegarde est d\u{e9}j\u{e0} en attente ou en cours.");
@@ -65,6 +73,29 @@ class BackupController extends Controller
         ]);
 
         return back()->with('success', "Sauvegarde demand\u{e9}e : elle d\u{e9}marre dans la minute.");
+    }
+
+    /**
+     * Demande de restauration de la base ET des fichiers d'une sauvegarde complete. Rien n'est restaure dans la requete :
+     * la demande est ecrite dans un fichier d'etat, backup:restore-pending (chaque minute) l'execute, site en maintenance.
+     */
+    public function restore(Request $request, Backup $backup, RestoreRequest $restore): RedirectResponse
+    {
+        if (trim((string) $request->input('confirmation')) !== RestoreRequest::CONFIRMATION) {
+            return back()->with('error', "Confirmation incorrecte : tapez exactement \u{ab} ".RestoreRequest::CONFIRMATION." \u{bb} pour restaurer.");
+        }
+
+        if (Backup::active()->exists()) {
+            return back()->with('error', 'Une sauvegarde est en attente ou en cours : attendez sa fin avant de restaurer.');
+        }
+
+        try {
+            $restore->request($backup, $request->user()->name);
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Restauration demand\u{e9}e : elle d\u{e9}marre dans la minute. Le site sera indisponible pendant son d\u{e9}roulement ; le r\u{e9}sultat s'affichera ici ensuite.");
     }
 
     /** Demande de copie ou de restauration des fichiers : traitee par backup:sync-files, jamais dans la requete. */

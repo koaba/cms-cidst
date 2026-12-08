@@ -23,6 +23,8 @@ Schedule::command('contact:prune-messages')->daily();
 // Demande la sauvegarde automatique quand elle est due (options de l'administration).
 Schedule::command('backup:auto')->hourlyAt(5)->withoutOverlapping();
 Schedule::command('backup:process')->everyMinute()->withoutOverlapping()->runInBackground();
+// Le vrai verrou est le fichier d'etat (RestoreRequest) : withoutOverlapping vit dans le cache, que la restauration vide.
+Schedule::command('backup:restore-pending')->everyMinute()->withoutOverlapping(120)->runInBackground();
 Schedule::command('backup:sync-files')->everyFiveMinutes()->withoutOverlapping()->runInBackground();
 
 // Compresse puis filigrane les PDF envoyes (traitement differe : l'envoi reste instantane).
