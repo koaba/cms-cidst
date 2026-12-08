@@ -62,13 +62,10 @@ Tags stables recents (du plus recent au plus ancien) :
   11-24-testscoverage, -festivaladmin, -festivalnewyear, 11-23-festivaldecor, -festivalthemes, -festivalscalendar
 Branches distantes anciennes (etat exact [non verifie]) : feat/builder-galerie, feat/festival-themes,
   feat/festivals-calendar, lot1-pdf-colonnes-accordeon ; fix/backup-mysqldump-binary est fusionnee (supprimable).
-STASH A NE PAS PERDRE : stash@{0} "wip style-options" (cree sur feat/builder-style-options). Cette branche
-  n'existe ni en local ni sur origin. Contenu [non verifie]. Inspection (PowerShell : apostrophes
-  OBLIGATOIRES autour de stash@{0}, sinon "Too many revisions") :
-    git stash show --stat 'stash@{0}'
-    git stash show -p 'stash@{0}' | more
-  Ne PAS faire git stash drop / git stash clear. Il concerne les options de style du builder (exigence
-  "personnalisation avancee").
+STASH "wip style-options" : REGLE le 08/12/2026. Il avait deja ete converti en branche locale
+  archive/wip-style-options (point de depart 29/10/2026, 634 commits de retard), poussee sur origin le 08/12. Son contenu
+  (data.design + selecteur d'alignement du bloc texte) existe deja sur master sous d'autres hash (feat/builder-design-ui,
+  408c78b) ; la fusionner creerait un conflit et un second selecteur. NE RIEN en faire ; la branche reste comme archive.
 
 NON FAIT / [non verifie] :
   - AUCUN controle visuel (admin/festivals, page Sauvegardes avec le bloc miroir, site avec dates simulees,
@@ -246,6 +243,24 @@ Detail complet : docs/sauvegardes.md (utilisateur) et le resume technique #9 (co
   - Fichier de test restauration.json : ne jamais le laisser au statut "pending" sur le poste de travail.
 
 
+3ter. OPTIONS D'APPARENCE DES BLOCS (data.design) - lot feat/builder-design-options
+-----------------------------------------------------------------------------
+  - SOURCE UNIQUE : App\Blocks\Design\DesignOptions (cles : align, width, padding, background ; valeurs et libelles).
+    keys(), values($cle), rule($cle) ('nullable|in:...'), field($cle) et fields([...]) (description pour le builder,
+    avec un choix "Par defaut" de valeur vide). Une option inconnue leve InvalidArgumentException.
+  - Regles : le trait HasDesignRules::designRules(array $cles) ; chaque bloc declare SES cles (TexteRules : les 4).
+  - Catalogue : BlockFieldCatalog::DESIGN (cles par type) resolu a la lecture par for()/all() ; DEFINITIONS est une
+    constante : elle ne peut pas appeler DesignOptions. Le test "memes options design que ses regles" garde l'accord.
+  - Rendu : composant resources/views/components/block-design.blade.php (props design, class). Les classes Tailwind y
+    sont ECRITES EN TOUTES LETTRES : le build public ne scanne pas app/ (components/*.blade.php est scanne). Ordre de
+    sortie : base, largeur (max-w-none par defaut), alignement, espacement, fond. Un fond sans espacement choisi recoit py-4.
+    Un design mal forme (non tableau, valeur tableau, valeur inconnue) est ignore, jamais d'exception.
+  - AJOUTER UNE OPTION : DesignOptions (valeurs) + classes dans le composant + chaque bloc concerne (regles + DESIGN).
+    AJOUTER UN BLOC : une cle dans DESIGN, designRules([...]) dans ses regles, <x-block-design> dans sa vue publique.
+    Interface admin : rien a faire, le fieldset "Apparence" boucle sur designFields.
+  - Seul le bloc texte porte ces options pour l'instant. Le fond "primary" depend du contraste du theme (ContrastGuardTest).
+  - Tests : tests/Unit/DesignOptionsTest.php, tests/Feature/BlockDesignOptionsTest.php (prefixe de fonctions : bdo).
+
 4. ARCHITECTURE FONCTIONNELLE (resume)
 --------------------------------------
 Controleurs publics : ArticleController (route blog.show + middleware track.view:article), PageController,
@@ -403,9 +418,9 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
   4. Nettoyage client : DROP DATABASE cidst_essai_restore ; supprimer C:\Sauvegardes\CIDST-essai.
   5. Decision A (filigrane pendant l'attente du traitement differe), puis controle visuel du PDF filigrane ; choix
      de la qualite ebook ou screen (decision B).
-  6. Stash "wip style-options" : pousser en branche (git stash branch), lire, reprendre ou abandonner. Examiner les
-     branches distantes anciennes (feat/builder-galerie, feat/festival-themes, feat/festivals-calendar,
-     lot1-pdf-colonnes-accordeon).
+  6. Etendre data.design aux autres blocs (un bloc par lot : citation, colonnes, bouton, galerie...), voir section 3ter.
+     Examiner les branches distantes anciennes (feat/builder-galerie, feat/festival-themes, feat/festivals-calendar,
+     lot1-pdf-colonnes-accordeon) et supprimer celles qui sont fusionnees.
   7. Mutations de controle : FestivalSettingsTest, BackupSettings, BackupController, BackupRestoreRequestTest.
   8. Decisions H (migrate apres restauration d'un schema ancien) et I (page de maintenance) avec l'essai du serveur jetable.
   9. Decisions client : icones GIF des fetes, retention de l'Audience, mise a jour depuis le tableau de bord (option A).
