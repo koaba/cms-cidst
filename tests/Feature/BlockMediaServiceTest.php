@@ -32,5 +32,6 @@ it('retire uniquement les champs média déclarés par le type', function (strin
     'banniere_hero' => ['banniere_hero', ['image', 'delete_image', 'apply_watermark']],
     'video' => ['video', ['video_file', 'delete_video', 'apply_watermark']],
     'galerie' => ['galerie', ['images', 'images_alt', 'images_caption', 'delete_media', 'apply_watermark']],
-    'pdf' => ['pdf', ['pdf_source', 'pdf_document_id', 'pdf_title', 'pdfs', 'apply_watermark']],
+    // pdf_document_id n'est plus un champ media : c'est une donnee du bloc (choisie dans le builder).
+    'pdf' => ['pdf', ['pdf_source', 'pdf_title', 'pdfs', 'apply_watermark']],
 ]);
