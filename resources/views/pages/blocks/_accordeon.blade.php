@@ -1,47 +1,25 @@
 @php($items = $block->children)
 
+{{-- Accordeon natif : details/summary. Clavier (Tab, Entree, Espace) et etat ouvert/ferme geres par le
+     navigateur, aucun script, contenu present dans le HTML meme ferme (indexable). --}}
 <div>
     @if(!empty($data['title']))
         <h2 class="text-xl font-semibold mb-4">{{ $data['title'] }}</h2>
     @endif
 
-    <style>
-        #accordeon-{{ $block->id }} .accordeon-content {
-            display: none;
-            padding: 1rem;
-        }
-        #accordeon-{{ $block->id }} .accordeon-item.is-open .accordeon-content {
-            display: block;
-        }
-        #accordeon-{{ $block->id }} .accordeon-header {
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 1rem;
-            font-weight: 600;
-        }
-        #accordeon-{{ $block->id }} .accordeon-item.is-open .accordeon-icon {
-            transform: rotate(45deg);
-        }
-        #accordeon-{{ $block->id }} .accordeon-icon {
-            transition: transform 0.2s ease;
-        }
-    </style>
-
     <div id="accordeon-{{ $block->id }}">
         @foreach($items as $item)
-            <div class="accordeon-item border rounded mb-2">
-                <div class="accordeon-header" onclick="this.parentElement.classList.toggle('is-open')">
+            <details class="group border rounded mb-2">
+                <summary class="flex cursor-pointer list-none items-center justify-between p-4 font-semibold [&::-webkit-details-marker]:hidden">
                     <span>{{ $item->data['title'] }}</span>
-                    <span class="accordeon-icon">+</span>
-                </div>
-                <div class="accordeon-content">
+                    <span class="transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
+                </summary>
+                <div class="p-4">
                     @foreach($item->children as $content)
                         @include('pages.blocks._' . $content->type, ['data' => $content->data, 'media' => $content->media, 'block' => $content])
                     @endforeach
                 </div>
-            </div>
+            </details>
         @endforeach
     </div>
 </div>
