@@ -3,6 +3,8 @@
  * Les classes Tailwind vivent dans la vue Blade : le scan Tailwind ne lit pas resources/js.
  */
 
+import { checkIncoming, messageFor } from './pdf-upload-rules.js';
+
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -74,6 +76,77 @@ export function mapErrors(errors, uids, childUids = []) {
     return out;
 }
 
+/** Etat vide du formulaire d'envoi d'un PDF (un seul formulaire, remis a zero a chaque changement de bloc). */
+function emptyPdfUpload(watermark = false) {
+    return { title: '', files: [], watermark, busy: false, errors: {} };
+}
+
+/**
+ * Corps multipart de l'envoi d'un PDF (route admin.pages.builder.pdf.store).
+ * Le filigrane est toujours envoye, a 1 ou 0 : le serveur ne le devine pas.
+ */
+export function buildPdfFormData(title, files, watermark) {
+    const form = new FormData();
+    form.append('pdf_title', title);
+    files.forEach((file) => form.append('pdfs[]', file));
+    form.append('apply_watermark', watermark ? '1' : '0');
+
+    return form;
+}
+
+/**
+ * Range les erreurs Laravel de l'envoi par zone du formulaire : title, files, watermark, _global.
+ * Une erreur `pdfs.N` cite le fichier par son nom plutot que par son indice.
+ */
+export function mapPdfErrors(errors, files = []) {
+    const out = {};
+
+    for (const [key, messages] of Object.entries(errors)) {
+        const indexed = key.match(/^pdfs\.(\d+)(?:\..+)?$/);
+        let zone = '_global';
+        let list = messages;
+
+        if (key === 'pdf_title') {
+            zone = 'title';
+        } else if (key === 'pdfs') {
+            zone = 'files';
+        } else if (key === 'apply_watermark') {
+            zone = 'watermark';
+        } else if (indexed) {
+            const index = Number(indexed[1]);
+            const name = files[index]?.name;
+            zone = 'files';
+            if (name) {
+                list = messages.map((message) => (message.includes(`pdfs.${index}`) ? message.replaceAll(`pdfs.${index}`, name) : `${name} : ${message}`));
+            }
+        }
+
+        (out[zone] ??= []).push(...list);
+    }
+
+    return out;
+}
+
+/** Ajoute un document a la liste du champ « Document PDF », une seule fois (l'id peut arriver en texte). */
+export function addPdfOption(field, document) {
+    field.options ??= [];
+
+    if (!field.options.some((option) => String(option.value) === String(document.value))) {
+        field.options.push({ value: document.value, label: document.label });
+    }
+}
+
+/** Message d'un envoi refuse hors validation (422 traite a part). */
+function pdfUploadFailure(status) {
+    switch (status) {
+        case 413: return 'Fichier trop volumineux pour le serveur : le PDF n\u2019a pas été envoyé.';
+        case 419: return 'Session expirée : rechargez la page (vos modifications ne sont pas enregistrées).';
+        case 403: return 'Accès refusé : le PDF n\u2019a pas été envoyé.';
+        case 429: return 'Trop d\u2019envois en peu de temps : patientez une minute puis réessayez.';
+        default: return `Erreur ${status} : le PDF n'a pas été envoyé.`;
+    }
+}
+
 /**
  * Applique une option d'apparence sur data.design.
  * Une valeur vide retire la cle, et design disparait quand il devient vide :
@@ -118,6 +191,10 @@ export function pageBuilder() {
         requiresDeleteCode: false,
         deleteCode: '',
         pendingDeletions: 0,
+        pdfUploadUrl: '',
+        pdfLimits: { maxCount: 0, maxFileBytes: 0 },
+        pdfWatermarkDefault: false,
+        pdfUpload: emptyPdfUpload(),
 
         init() {
             const config = JSON.parse(this.$root.dataset.config);
@@ -126,6 +203,10 @@ export function pageBuilder() {
             this.saveUrl = config.saveUrl;
             this.version = config.version ?? null;
             this.requiresDeleteCode = config.requiresDeleteCode ?? false;
+            this.pdfUploadUrl = config.pdfUploadUrl ?? '';
+            this.pdfLimits = { maxCount: config.pdfMaxCount ?? 0, maxFileBytes: config.pdfMaxFileBytes ?? 0 };
+            this.pdfWatermarkDefault = !!config.pdfWatermarkDefault;
+            this.resetPdfUpload();
             this.blocks = config.blocks.map((raw) => this.hydrate(raw));
 
             window.addEventListener('beforeunload', (event) => {
@@ -403,7 +484,99 @@ export function pageBuilder() {
             }
         },
 
-        select(uid) { this.selectedUid = uid; },
+        select(uid) {
+            if (uid !== this.selectedUid) this.resetPdfUpload();
+            this.selectedUid = uid;
+        },
+
+        /** Le formulaire d'envoi n'a de sens que pour un bloc pdf editable, une fois l'URL d'envoi connue. */
+        get showsPdfUpload() {
+            return !!this.pdfUploadUrl && !!this.current && !this.current.locked && this.current.type === 'pdf';
+        },
+
+        /** Champ « Document PDF » : sa liste d'options est partagee par tous les blocs pdf. */
+        get pdfField() {
+            return this.types.pdf?.fields.find((field) => field.key === 'pdf_document_id') ?? null;
+        },
+
+        resetPdfUpload() {
+            this.pdfUpload = emptyPdfUpload(this.pdfWatermarkDefault);
+        },
+
+        /** Ajoute les PDF choisis (type, poids et nombre controles comme sur les autres formulaires) ; le titre part du nom du premier. */
+        setPdfFiles(list) {
+            const { accepted, rejected } = checkIncoming({
+                existingCount: this.pdfUpload.files.length,
+                files: Array.from(list ?? []),
+                ...this.pdfLimits,
+            });
+
+            this.pdfUpload.files = [...this.pdfUpload.files, ...accepted];
+            this.pdfUpload.errors = rejected.length > 0 ? { files: rejected.map((item) => messageFor(item, this.pdfLimits)) } : {};
+
+            if (this.pdfUpload.title.trim() === '' && accepted.length > 0) {
+                this.pdfUpload.title = accepted[0].name.replace(/\.pdf$/i, '');
+            }
+        },
+
+        removePdfFile(index) {
+            this.pdfUpload.files.splice(index, 1);
+        },
+
+        /**
+         * Envoie les PDF choisis (requete separee de l'enregistrement JSON) puis selectionne le document cree.
+         * Le document n'est lie au bloc qu'a l'enregistrement de la page.
+         */
+        async uploadPdf() {
+            const block = this.current;
+            const form = this.pdfUpload;
+
+            if (!this.showsPdfUpload || form.busy) return;
+
+            const errors = {};
+            if (form.title.trim() === '') errors.title = ['Le titre du document est obligatoire.'];
+            if (form.files.length === 0) errors.files = ['Choisissez au moins un fichier PDF.'];
+            if (Object.keys(errors).length > 0) {
+                form.errors = errors;
+                return;
+            }
+
+            form.busy = true;
+            form.errors = {};
+            this.setStatus('Envoi du PDF…', 'info');
+
+            try {
+                const response = await fetch(this.pdfUploadUrl, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
+                    body: buildPdfFormData(form.title.trim(), form.files, form.watermark),
+                });
+                const body = await response.json().catch(() => ({}));
+
+                if (response.status === 201 && body.document) {
+                    this.applyUploadedPdf(block, body.document);
+                } else if (response.status === 422) {
+                    form.errors = mapPdfErrors(body.errors ?? {}, form.files);
+                    this.setStatus('Le PDF n\u2019a pas été envoyé : corrigez les erreurs signalées.', 'error');
+                } else {
+                    this.setStatus(pdfUploadFailure(response.status), 'error');
+                }
+            } catch {
+                this.setStatus('Échec réseau : le PDF n\u2019a pas été envoyé.', 'error');
+            } finally {
+                form.busy = false;
+            }
+        },
+
+        /** Le document existe deja cote serveur : on l'offre a tous les blocs pdf et on le selectionne dans celui-ci. */
+        applyUploadedPdf(block, document) {
+            if (this.pdfField) addPdfOption(this.pdfField, document);
+
+            block.data.pdf_document_id = document.value;
+            this.resetPdfUpload();
+            this.markDirty();
+            this.setStatus(`Document « ${document.label} » envoyé et sélectionné. Enregistrez la page pour le lier au bloc.`, 'ok');
+        },
 
         pickMedia() {
             const block = this.current;
