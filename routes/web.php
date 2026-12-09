@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\MenuController as AdminMenuController;
 use App\Http\Controllers\Admin\NewsTickerController as AdminNewsTickerController;
 use App\Http\Controllers\Admin\PageBlockController as AdminPageBlockController;
 use App\Http\Controllers\Admin\PageBuilderController as AdminPageBuilderController;
+use App\Http\Controllers\Admin\PageBuilderPdfController as AdminPageBuilderPdfController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PdfCategoryController as AdminPdfCategoryController;
 use App\Http\Controllers\Admin\PdfDocumentController as AdminPdfDocumentController;
@@ -104,6 +105,7 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin, UserRole::
     });
     Route::get('admin/pages/{page}/builder', [AdminPageBuilderController::class, 'show'])->name('admin.pages.builder.show');
     Route::post('admin/pages/{page}/builder', [AdminPageBuilderController::class, 'save'])->name('admin.pages.builder.save');
+    Route::post('admin/pages/{page}/builder/pdf', [AdminPageBuilderPdfController::class, 'store'])->middleware('throttle:30,1')->name('admin.pages.builder.pdf.store');
     Route::resource('admin/sliders', AdminSliderController::class)->names('admin.sliders')->middlewareFor('destroy', 'confirm.delete');
     Route::resource('admin/news-tickers', AdminNewsTickerController::class)->names('admin.news-tickers')->middlewareFor('destroy', 'confirm.delete');
     Route::get('admin/media', [AdminMediaController::class, 'index'])->name('admin.media.index');

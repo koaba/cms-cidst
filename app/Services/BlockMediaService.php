@@ -184,9 +184,7 @@ class BlockMediaService
     /**
      * Résout la référence PdfDocument du bloc : soit un document déjà
      * existant sélectionné en bibliothèque, soit un nouveau document créé
-     * à la volée (catégorie "Non classé" auto-créée) dont les fichiers
-     * sont synchronisés via l'infrastructure MediaSyncService déjà utilisée
-     * par le module Documents PDF classique.
+     * à la volée (voir createPdfDocument()).
      */
     private function resolvePdfDocument(Request $request): int
     {
@@ -194,6 +192,18 @@ class BlockMediaService
             return (int) $request->input('pdf_document_id');
         }
 
+        return $this->createPdfDocument($request)->id;
+    }
+
+    /**
+     * Crée un document PDF dans la catégorie « Non classé » (auto-créée) à partir des champs
+     * pdf_title, pdfs et apply_watermark de la requête. Les fichiers passent par
+     * MediaSyncService::syncPdfDocument(), donc par pdfCallback() : filigrane et traitement
+     * différé sont ceux du module Documents PDF. Point d'entrée commun du bloc classique et
+     * de l'envoi depuis le Page Builder.
+     */
+    public function createPdfDocument(Request $request): PdfDocument
+    {
         // PdfCategory::boot() régénère toujours le slug depuis 'name' à la
         // création (static::creating) : pas besoin de le passer ici.
         $category = PdfCategory::firstOrCreate(['name' => 'Non classé']);
@@ -205,6 +215,6 @@ class BlockMediaService
 
         $this->mediaSync->syncPdfDocument($request, $document);
 
-        return $document->id;
+        return $document;
     }
 }
