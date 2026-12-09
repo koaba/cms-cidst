@@ -18,7 +18,7 @@
 @endphp
 
 @if($pdfDocument)
-    <div class="pdf-block">
+    <x-block-design class="pdf-block" :design="$data['design'] ?? []">
         @if(!empty($data['title']))
             <h2 class="text-2xl font-semibold mb-3">{{ $data['title'] }}</h2>
         @endif
@@ -58,7 +58,7 @@
                 </div>
             @endforeach
         </div>
-    </div>
+    </x-block-design>
 @endif
 {{-- Si $pdfDocument est null (document supprimé entre-temps), le bloc n'affiche rien
      plutôt que de lever une erreur -- cohérent avec la décision "le bloc ne supprime

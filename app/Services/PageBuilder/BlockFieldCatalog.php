@@ -26,6 +26,7 @@ final class BlockFieldCatalog
     /** Options d'apparence (cles de DesignOptions) proposees par type de bloc ; doit suivre les regles du bloc. */
     private const DESIGN = [
         'texte' => ['align', 'width', 'padding', 'background'],
+        'pdf' => ['align', 'width', 'padding', 'background'],
     ];
 
     private const DEFINITIONS = [
