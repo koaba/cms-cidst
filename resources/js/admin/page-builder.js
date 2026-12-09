@@ -9,6 +9,12 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 /** Meme limite que le serveur (BlockSyncService::MAX_GALLERY_ITEMS). */
 export const MAX_GALLERY_ITEMS = 20;
 
+/** Meme limite que le serveur (SaveBuilderRequest : blocks.*.children max 60). */
+export const MAX_ACCORDION_ITEMS = 60;
+
+/** Type interne des items d'un accordeon (jamais propose dans la palette). */
+const ITEM_TYPE = 'accordeon_item';
+
 /** Corps d'un bloc editable (racine ou enfant) tel que le serveur l'attend. */
 function leafPayload(block) {
     return {
@@ -24,6 +30,8 @@ function leafPayload(block) {
  * Blocs verrouilles : id et type seulement. Nouveaux blocs : sans id.
  * Un conteneur (colonnes) envoie la liste complete de ses enfants editables, chacun avec sa colonne ;
  * un enfant verrouille n'est jamais envoye : le serveur le conserve tel quel.
+ * Un accordeon envoie ses items, numerotes par leur position ; leur contenu n'est pas envoye
+ * (sans cle children, le serveur garde le contenu de l'item).
  */
 export function buildPayload(blocks) {
     return blocks.map((block) => {
@@ -34,7 +42,7 @@ export function buildPayload(blocks) {
         if (Array.isArray(block.children)) {
             payload.children = block.children
                 .filter((child) => !child.locked)
-                .map((child) => ({ ...leafPayload(child), slot_index: child.slotIndex }));
+                .map((child, position) => ({ ...leafPayload(child), slot_index: child.type === ITEM_TYPE ? position : child.slotIndex }));
         }
 
         return payload;
@@ -194,6 +202,60 @@ export function pageBuilder() {
             return !block.locked && Array.isArray(block.children);
         },
 
+        /** Bloc accordeon : ses enfants sont des items, numerotes par leur position. */
+        isAccordion(block) {
+            return !block.locked && this.types[block.type]?.container === 'accordion';
+        },
+
+        renumberItems(accordion) {
+            accordion.children.forEach((item, index) => { item.slotIndex = index; });
+        },
+
+        addItem(accordion) {
+            if (accordion.children.length >= MAX_ACCORDION_ITEMS) return;
+
+            const item = {
+                uid: `n${++this.seq}`,
+                id: null,
+                type: ITEM_TYPE,
+                label: 'Item d\'accordéon',
+                locked: false,
+                editUrl: null,
+                childrenCount: 0,
+                media: null,
+                mediaId: null,
+                mediaItems: null,
+                parentUid: accordion.uid,
+                slotIndex: accordion.children.length,
+                children: [],
+                data: { title: '' },
+            };
+
+            accordion.children.push(item);
+            this.selectedUid = item.uid;
+            this.markDirty();
+        },
+
+        moveItem(accordion, item, delta) {
+            const from = accordion.children.indexOf(item);
+            const to = from + delta;
+            if (from < 0 || to < 0 || to >= accordion.children.length) return;
+
+            [accordion.children[from], accordion.children[to]] = [accordion.children[to], accordion.children[from]];
+            this.renumberItems(accordion);
+            this.markDirty();
+        },
+
+        removeItem(accordion, item) {
+            if (item.id && !window.confirm('Supprimer cet item et son contenu ? La suppression sera appliquée à l\'enregistrement.')) return;
+
+            if (item.id) this.pendingDeletions++;
+            accordion.children.splice(accordion.children.indexOf(item), 1);
+            this.renumberItems(accordion);
+            if (this.selectedUid === item.uid) this.selectedUid = accordion.uid;
+            this.markDirty();
+        },
+
         /** Types que l'on peut ranger dans une colonne, avec leur libelle. */
         get nestablePalette() {
             return this.nestableTypes.filter((type) => this.types[type]).map((type) => ({ type, label: this.types[type].label }));
@@ -311,6 +373,7 @@ export function pageBuilder() {
                 case 'galerie': return `${block.mediaItems?.length ?? 0} image(s) · ${data.layout === 'carousel' ? 'carrousel' : 'grille'}`;
                 case 'pdf': return clip(data.title || this.types.pdf?.fields.find((f) => f.key === 'pdf_document_id')?.options.find((o) => String(o.value) === String(data.pdf_document_id))?.label);
                 case 'colonnes': return `${data.column_count} colonne(s) · ${block.children?.length ?? 0} bloc(s)${data.title ? ` · ${clip(data.title, 40)}` : ''}`;
+                case 'accordeon': return `${block.children?.length ?? 0} item(s)${data.title ? ` · ${clip(data.title, 40)}` : ''}`;
                 case 'bouton': return clip(data.label);
                 case 'citation': return clip(data.content);
                 case 'separateur': return data.style === 'epais' ? 'Trait épais' : 'Trait fin';

@@ -447,3 +447,183 @@ test('recharge la page si le nombre d enfants renvoyes par colonne diverge', asy
 
     assert.equal(calls.reload, 1);
 });
+
+// ------------------------------------------------------------ accordeon : items (logique, sans interface)
+
+function accordionBuilder() {
+    const b = pageBuilder();
+    b.types = {
+        accordeon: { label: 'Accordéon', creatable: true, container: 'accordion', defaults: { title: '' }, fields: [] },
+        colonnes: { label: 'Colonnes', creatable: true, container: 'columns', defaults: { title: '', column_count: 2 }, fields: [] },
+        texte: { label: 'Texte', creatable: true, defaults: { title: '', content: '' }, fields: [] },
+    };
+    b.blocks = [b.hydrate({
+        id: 7, type: 'accordeon', label: 'Accordéon', locked: false, data: { title: 'FAQ' },
+        children: [
+            {
+                id: 21, type: 'accordeon_item', label: 'Item', locked: false, slot_index: 0, data: { title: 'Q1' },
+                children: [{ id: 31, type: 'texte', label: 'Texte', locked: false, slot_index: 0, data: { content: 'R1' } }],
+            },
+            { id: 22, type: 'accordeon_item', label: 'Item', locked: false, slot_index: 1, data: { title: 'Q2' }, children: [] },
+        ],
+    })];
+
+    return b;
+}
+
+const savedItems = (ids) => ({ success: true, version: 'v2', blocks: [{
+    id: 7, type: 'accordeon', order: 0,
+    children: ids.map((id, position) => ({ id, type: 'accordeon_item', slot_index: position, order: position, children: [] })),
+}] });
+
+test('un accordeon se distingue des colonnes et des blocs simples', () => {
+    const b = accordionBuilder();
+
+    assert.equal(b.isAccordion(b.blocks[0]), true);
+    assert.equal(b.isAccordion({ type: 'colonnes', locked: false }), false);
+    assert.equal(b.isAccordion({ type: 'texte', locked: false }), false);
+    assert.equal(b.isAccordion({ type: 'accordeon', locked: true }), false);
+});
+
+test('un accordeon envoie ses items avec leur position, sans leur contenu', () => {
+    const b = accordionBuilder();
+    const [payload] = buildPayload(b.blocks);
+
+    assert.deepEqual(payload.children.map((item) => [item.id, item.type, item.slot_index, item.data.title]), [
+        [21, 'accordeon_item', 0, 'Q1'], [22, 'accordeon_item', 1, 'Q2'],
+    ]);
+    // Sans cle children, le serveur garde le contenu de l'item tel quel.
+    assert.equal(payload.children.some((item) => 'children' in item), false);
+});
+
+test('ajouter un item le place en dernier, le selectionne et le numerote', () => {
+    const b = accordionBuilder();
+    const [accordion] = b.blocks;
+
+    b.addItem(accordion);
+    const added = accordion.children.at(-1);
+
+    assert.equal(accordion.children.length, 3);
+    assert.equal(added.type, 'accordeon_item');
+    assert.equal(added.id, null);
+    assert.equal(added.parentUid, accordion.uid);
+    assert.equal(added.slotIndex, 2);
+    assert.deepEqual(added.data, { title: '' });
+    assert.deepEqual(added.children, []);
+    assert.equal(b.selectedUid, added.uid);
+    assert.equal(b.current, added);
+    assert.equal(b.dirty, true);
+});
+
+test('un nouvel item part sans cle id, avec sa position', () => {
+    const b = accordionBuilder();
+    b.addItem(b.blocks[0]);
+
+    const added = JSON.parse(JSON.stringify(buildPayload(b.blocks)))[0].children.at(-1);
+
+    assert.equal('id' in added, false);
+    assert.equal(added.slot_index, 2);
+    assert.deepEqual(added.data, { title: '' });
+});
+
+test('un accordeon refuse un item de plus que la limite du serveur', () => {
+    const b = accordionBuilder();
+    const [accordion] = b.blocks;
+
+    while (accordion.children.length < 60) b.addItem(accordion);
+    b.addItem(accordion);
+
+    assert.equal(accordion.children.length, 60);
+});
+
+test('deplace un item et renumerote les positions', () => {
+    const b = accordionBuilder();
+    const [accordion] = b.blocks;
+    const [first, second] = accordion.children;
+
+    b.moveItem(accordion, first, 1);
+    assert.deepEqual(accordion.children.map((item) => [item.id, item.slotIndex]), [[22, 0], [21, 1]]);
+    assert.deepEqual(buildPayload(b.blocks)[0].children.map((item) => [item.id, item.slot_index]), [[22, 0], [21, 1]]);
+
+    // Le dernier ne descend pas, le premier ne monte pas.
+    b.moveItem(accordion, first, 1);
+    b.moveItem(accordion, second, -1);
+    assert.deepEqual(accordion.children.map((item) => item.id), [22, 21]);
+});
+
+test('retirer un item existant demande confirmation, compte une suppression et renumerote', () => {
+    const calls = stubBrowser({ confirm: () => false });
+    const b = accordionBuilder();
+    const [accordion] = b.blocks;
+
+    b.removeItem(accordion, accordion.children[0]);
+    assert.equal(accordion.children.length, 2);
+    assert.equal(calls.confirm, 1);
+    assert.equal(b.pendingDeletions, 0);
+
+    stubBrowser({ confirm: () => true });
+    b.selectedUid = accordion.children[0].uid;
+    b.removeItem(accordion, accordion.children[0]);
+
+    assert.deepEqual(accordion.children.map((item) => [item.id, item.slotIndex]), [[22, 0]]);
+    assert.equal(b.pendingDeletions, 1);
+    assert.equal(b.selectedUid, accordion.uid);
+});
+
+test('retirer un item pas encore enregistre ne demande rien et ne compte pas', () => {
+    const calls = stubBrowser();
+    const b = accordionBuilder();
+    const [accordion] = b.blocks;
+
+    b.addItem(accordion);
+    b.removeItem(accordion, accordion.children.at(-1));
+
+    assert.equal(calls.confirm, 0);
+    assert.equal(b.pendingDeletions, 0);
+    assert.equal(accordion.children.length, 2);
+});
+
+test('apres enregistrement, les ids des items crees sont relus par position', async () => {
+    stubBrowser({ fetch: () => reply(200, savedItems([21, 22, 23])) });
+    const b = accordionBuilder();
+    b.addItem(b.blocks[0]);
+
+    await b.save();
+
+    assert.deepEqual(b.blocks[0].children.map((item) => item.id), [21, 22, 23]);
+    assert.equal(b.dirty, false);
+});
+
+test('apres un deplacement et un enregistrement, chaque item garde son id', async () => {
+    stubBrowser({ fetch: () => reply(200, savedItems([22, 21])) });
+    const b = accordionBuilder();
+    b.moveItem(b.blocks[0], b.blocks[0].children[0], 1);
+
+    await b.save();
+
+    assert.deepEqual(b.blocks[0].children.map((item) => item.id), [22, 21]);
+});
+
+test('recharge la page si le nombre d items renvoyes diverge', async () => {
+    const calls = stubBrowser({ fetch: () => reply(200, savedItems([21])) });
+    const b = accordionBuilder();
+
+    await b.save();
+
+    assert.equal(calls.reload, 1);
+});
+
+test('les erreurs d un item remontent sur la carte de l accordeon', () => {
+    const b = accordionBuilder();
+    const [accordion] = b.blocks;
+    b.errors = mapErrors({ 'blocks.0.children.1.data.title': ['Le titre est obligatoire.'] }, [accordion.uid], [accordion.children.map((item) => item.uid)]);
+
+    assert.deepEqual(b.errors.b22, { title: ['Le titre est obligatoire.'] });
+    assert.equal(b.containerError(accordion), 'Le titre est obligatoire.');
+});
+
+test('le resume d un accordeon compte ses items', () => {
+    const b = accordionBuilder();
+
+    assert.equal(b.summary(b.blocks[0]), '2 item(s) · FAQ');
+});
