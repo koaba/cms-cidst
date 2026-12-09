@@ -14,6 +14,9 @@ export const MAX_GALLERY_ITEMS = 20;
 /** Meme limite que le serveur (SaveBuilderRequest : blocks.*.children max 60). */
 export const MAX_ACCORDION_ITEMS = 60;
 
+/** Meme limite que le serveur (SaveBuilderRequest : blocks.*.children.*.children max 60). */
+export const MAX_ITEM_CONTENTS = 60;
+
 /** Type interne des items d'un accordeon (jamais propose dans la palette). */
 const ITEM_TYPE = 'accordeon_item';
 
@@ -32,8 +35,9 @@ function leafPayload(block) {
  * Blocs verrouilles : id et type seulement. Nouveaux blocs : sans id.
  * Un conteneur (colonnes) envoie la liste complete de ses enfants editables, chacun avec sa colonne ;
  * un enfant verrouille n'est jamais envoye : le serveur le conserve tel quel.
- * Un accordeon envoie ses items, numerotes par leur position ; leur contenu n'est pas envoye
- * (sans cle children, le serveur garde le contenu de l'item).
+ * Un accordeon envoie ses items, numerotes par leur position ; chaque item envoie la liste complete
+ * et ordonnee de ses contenus editables (sans colonne : le serveur les range tous dans la colonne 0).
+ * Un contenu verrouille n'est jamais envoye : le serveur le conserve tel quel.
  */
 export function buildPayload(blocks) {
     return blocks.map((block) => {
@@ -44,7 +48,15 @@ export function buildPayload(blocks) {
         if (Array.isArray(block.children)) {
             payload.children = block.children
                 .filter((child) => !child.locked)
-                .map((child, position) => ({ ...leafPayload(child), slot_index: child.type === ITEM_TYPE ? position : child.slotIndex }));
+                .map((child, position) => {
+                    const entry = { ...leafPayload(child), slot_index: child.type === ITEM_TYPE ? position : child.slotIndex };
+
+                    if (child.type === ITEM_TYPE && Array.isArray(child.children)) {
+                        entry.children = child.children.filter((content) => !content.locked).map(leafPayload);
+                    }
+
+                    return entry;
+                });
         }
 
         return payload;
@@ -53,17 +65,31 @@ export function buildPayload(blocks) {
 
 /**
  * Convertit les erreurs Laravel (`blocks.N.data.champ`, `blocks.N.id`,
- * `blocks.N.children.M.data.champ`...) en { uid: { champ: [messages] }, _global: [messages] }.
- * `childUids[N][M]` est l'uid du M-ieme enfant envoye du bloc N.
+ * `blocks.N.children.M.data.champ`, `blocks.N.children.M.children.K.data.champ`...) en
+ * { uid: { champ: [messages] }, _global: [messages] }.
+ * `childUids[N][M]` est l'uid du M-ieme enfant envoye du bloc N ;
+ * `contentUids[N][M][K]` celui du K-ieme contenu envoye de l'item M du bloc N.
  */
-export function mapErrors(errors, uids, childUids = []) {
+export function mapErrors(errors, uids, childUids = [], contentUids = []) {
     const out = {};
 
     for (const [key, messages] of Object.entries(errors)) {
-        const child = key.match(/^blocks\.(\d+)\.children\.(\d+)\.(?:data\.)?(.+)$/);
-        const match = child ?? key.match(/^blocks\.(\d+)\.(?:data\.)?(.+)$/);
-        const uid = child ? childUids[Number(child[1])]?.[Number(child[2])] : (match ? uids[Number(match[1])] : null);
-        const field = child ? child[3] : match?.[2];
+        const content = key.match(/^blocks\.(\d+)\.children\.(\d+)\.children\.(\d+)\.(?:data\.)?(.+)$/);
+        const child = content ? null : key.match(/^blocks\.(\d+)\.children\.(\d+)\.(?:data\.)?(.+)$/);
+        const match = content ?? child ?? key.match(/^blocks\.(\d+)\.(?:data\.)?(.+)$/);
+        let uid = null;
+        let field = null;
+
+        if (content) {
+            uid = contentUids[Number(content[1])]?.[Number(content[2])]?.[Number(content[3])];
+            field = content[4];
+        } else if (child) {
+            uid = childUids[Number(child[1])]?.[Number(child[2])];
+            field = child[3];
+        } else if (match) {
+            uid = uids[Number(match[1])];
+            field = match[2];
+        }
 
         if (!uid) {
             (out._global ??= []).push(...messages);
@@ -268,15 +294,19 @@ export function pageBuilder() {
             return this.find(this.selectedUid);
         },
 
-        /** Bloc racine ou enfant d'un conteneur, par uid. */
+        /** Bloc racine, enfant d'un conteneur ou contenu d'un item, par uid. */
         find(uid) {
-            for (const block of this.blocks) {
-                if (block.uid === uid) return block;
-                const child = block.children?.find((item) => item.uid === uid);
-                if (child) return child;
-            }
+            const walk = (list) => {
+                for (const block of list) {
+                    if (block.uid === uid) return block;
+                    const found = Array.isArray(block.children) ? walk(block.children) : null;
+                    if (found) return found;
+                }
 
-            return null;
+                return null;
+            };
+
+            return walk(this.blocks);
         },
 
         /** Bloc conteneur de colonnes : il porte des enfants rangés par colonne (l'accordéon a sa propre zone). */
@@ -338,6 +368,45 @@ export function pageBuilder() {
             this.markDirty();
         },
 
+        /** Contenus editables d'un item (les blocs verrouilles ne se touchent pas ici). */
+        itemContents(item) {
+            return (item.children ?? []).filter((content) => !content.locked);
+        },
+
+        addItemContent(item, type) {
+            if (item.type !== ITEM_TYPE || !Array.isArray(item.children)) return;
+            if (!type || !this.nestableTypes.includes(type) || !this.types[type]) return;
+            if (this.itemContents(item).length >= MAX_ITEM_CONTENTS) return;
+
+            const content = this.newBlock(type, item.uid, null);
+            item.children.push(content);
+            this.selectedUid = content.uid;
+            this.markDirty();
+        },
+
+        /** Deplace un contenu parmi les contenus editables de son item (jamais d'un item a l'autre). */
+        moveItemContent(item, content, delta) {
+            const editable = this.itemContents(item);
+            const target = editable[editable.indexOf(content) + delta];
+            if (editable.indexOf(content) < 0 || !target) return;
+
+            const a = item.children.indexOf(content);
+            const b = item.children.indexOf(target);
+            [item.children[a], item.children[b]] = [item.children[b], item.children[a]];
+            this.markDirty();
+        },
+
+        removeItemContent(item, content) {
+            const index = item.children?.indexOf(content) ?? -1;
+            if (index < 0 || content.locked) return;
+            if (content.id && !window.confirm('Supprimer ce bloc ? La suppression sera appliquée à l\'enregistrement.')) return;
+
+            if (content.id) this.pendingDeletions++;
+            item.children.splice(index, 1);
+            if (this.selectedUid === content.uid) this.selectedUid = item.uid;
+            this.markDirty();
+        },
+
         /** Types que l'on peut ranger dans une colonne, avec leur libelle. */
         get nestablePalette() {
             return this.nestableTypes.filter((type) => this.types[type]).map((type) => ({ type, label: this.types[type].label }));
@@ -394,7 +463,7 @@ export function pageBuilder() {
             const own = this.blockError(block.uid);
             if (own) return own;
 
-            return (block.children ?? []).map((child) => this.blockError(child.uid)).find(Boolean) ?? '';
+            return (block.children ?? []).map((child) => this.containerError(child)).find(Boolean) ?? '';
         },
 
         get fields() {
@@ -753,6 +822,8 @@ export function pageBuilder() {
             this.setStatus('Enregistrement…', 'info');
             const uids = this.blocks.map((block) => block.uid);
             const childUids = this.blocks.map((block) => (block.children ?? []).filter((child) => !child.locked).map((child) => child.uid));
+            const contentUids = this.blocks.map((block) => (block.children ?? []).filter((child) => !child.locked)
+                .map((child) => (child.children ?? []).filter((content) => !content.locked).map((content) => content.uid)));
 
             try {
                 const response = await fetch(this.saveUrl, {
@@ -767,7 +838,7 @@ export function pageBuilder() {
                 const body = await response.json().catch(() => ({}));
 
                 if (response.status === 422) {
-                    this.errors = mapErrors(body.errors ?? {}, uids, childUids);
+                    this.errors = mapErrors(body.errors ?? {}, uids, childUids, contentUids);
                     const first = Object.keys(this.errors).find((key) => key !== '_global');
                     if (first) this.selectedUid = first;
                     this.setStatus(this.errors._global?.[0] ?? 'Certains blocs sont invalides. Rien n\'a été enregistré.', 'error');
@@ -832,18 +903,44 @@ export function pageBuilder() {
 
             const slots = new Set([...block.children.map((child) => child.slotIndex), ...(item.children ?? []).map((child) => child.slot_index)]);
 
-            return [...slots].every((slot) => this.sentChildren(block, slot).length === (item.children ?? []).filter((child) => child.slot_index === slot).length);
+            const sameCounts = [...slots].every((slot) => this.sentChildren(block, slot).length === (item.children ?? []).filter((child) => child.slot_index === slot).length);
+
+            return sameCounts && this.contentsAligned(item, block);
+        },
+
+        /** Contenus des items d'un accordeon : meme nombre envoye et renvoye, item par item. */
+        contentsAligned(item, block) {
+            return block.children.every((child) => {
+                if (child.type !== ITEM_TYPE || child.locked) return true;
+
+                const server = (item.children ?? []).find((node) => node.slot_index === child.slotIndex);
+
+                return this.itemContents(child).length === (server?.children ?? []).length;
+            });
+        },
+
+        /** Relie par position les ids des contenus d'un item enregistre. */
+        linkContents(serverItem, item) {
+            if (item.type !== ITEM_TYPE) return;
+
+            this.itemContents(item).forEach((content, position) => { content.id = serverItem.children[position].id; });
         },
 
         linkChildren(item, block) {
             if (!Array.isArray(block.children)) return;
 
-            for (const child of block.children) child.mediaId = null;
+            for (const child of block.children) {
+                child.mediaId = null;
+                for (const content of child.children ?? []) content.mediaId = null;
+            }
 
             const slots = new Set((item.children ?? []).map((child) => child.slot_index));
             for (const slot of slots) {
                 const server = item.children.filter((child) => child.slot_index === slot);
-                this.sentChildren(block, slot).forEach((child, position) => { child.id = server[position].id; });
+                this.sentChildren(block, slot).forEach((child, position) => {
+                    child.id = server[position].id;
+                    this.linkContents(server[position], child);
+                });
             }
         },
     };

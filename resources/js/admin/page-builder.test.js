@@ -471,9 +471,13 @@ function accordionBuilder() {
     return b;
 }
 
+// Le serveur renvoie aussi le contenu de chaque item : l'item 21 du jeu d'essai porte le texte 31.
 const savedItems = (ids) => ({ success: true, version: 'v2', blocks: [{
     id: 7, type: 'accordeon', order: 0,
-    children: ids.map((id, position) => ({ id, type: 'accordeon_item', slot_index: position, order: position, children: [] })),
+    children: ids.map((id, position) => ({
+        id, type: 'accordeon_item', slot_index: position, order: position,
+        children: id === 21 ? [{ id: 31, type: 'texte', slot_index: 0, order: 0 }] : [],
+    })),
 }] });
 
 test('un accordeon se distingue des colonnes et des blocs simples', () => {
@@ -485,15 +489,15 @@ test('un accordeon se distingue des colonnes et des blocs simples', () => {
     assert.equal(b.isAccordion({ type: 'accordeon', locked: true }), false);
 });
 
-test('un accordeon envoie ses items avec leur position, sans leur contenu', () => {
+test('un accordeon envoie ses items avec leur position et leur contenu', () => {
     const b = accordionBuilder();
     const [payload] = buildPayload(b.blocks);
 
     assert.deepEqual(payload.children.map((item) => [item.id, item.type, item.slot_index, item.data.title]), [
         [21, 'accordeon_item', 0, 'Q1'], [22, 'accordeon_item', 1, 'Q2'],
     ]);
-    // Sans cle children, le serveur garde le contenu de l'item tel quel.
-    assert.equal(payload.children.some((item) => 'children' in item), false);
+    // Le contenu de chaque item est la liste complete et ordonnee de ses blocs editables.
+    assert.deepEqual(payload.children.map((item) => item.children.map((content) => content.id)), [[31], []]);
 });
 
 test('ajouter un item le place en dernier, le selectionne et le numerote', () => {
