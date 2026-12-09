@@ -369,3 +369,83 @@ test('un contenu verrouille ne se retire pas', () => {
     assert.equal(b.pendingDeletions, 0);
     assert.equal(b.dirty, false);
 });
+
+// ------------------------------------------------------------ lot 2d-2 : inspecteur (etat expose a la vue)
+
+test('un contenu d item se distingue d un enfant de colonne, d un item et d un bloc racine', () => {
+    const b = contentBuilder();
+    const [accordion] = b.blocks;
+    const item = accordion.children[0];
+    b.blocks.push(b.hydrate({
+        id: 3, type: 'colonnes', locked: false, data: { column_count: 2 },
+        children: [{ id: 11, type: 'texte', locked: false, slot_index: 0, data: { content: 'A' } }],
+    }));
+    const flags = (uid) => { b.selectedUid = uid; return [b.currentIsItem, b.currentIsItemContent, b.currentIsColumnChild]; };
+
+    assert.deepEqual(flags(accordion.uid), [false, false, false]);
+    assert.deepEqual(flags(item.uid), [true, false, false]);
+    assert.deepEqual(flags(item.children[0].uid), [false, true, false]);
+    assert.deepEqual(flags('b11'), [false, false, true]);
+    assert.deepEqual(flags(null), [false, false, false]);
+});
+
+test('un contenu d item affiche les champs de son propre type', () => {
+    const b = contentBuilder();
+    b.types.texte.fields = [{ key: 'content', label: 'Contenu' }];
+    b.types.accordeon.itemFields = [{ key: 'title', label: 'Titre' }];
+    b.selectedUid = b.blocks[0].children[0].children[0].uid;
+
+    assert.deepEqual(b.fields.map((field) => field.key), ['content']);
+});
+
+test('l aide du contenu d un item compte ses blocs, enregistre ou non', () => {
+    const b = contentBuilder();
+    const [accordion] = b.blocks;
+    b.selectedUid = accordion.children[0].uid;
+    assert.match(b.itemContentHint, /2 bloc\(s\)/);
+
+    b.addItem(accordion);
+    assert.match(b.itemContentHint, /0 bloc\(s\)/);
+    assert.doesNotMatch(b.itemContentHint, /Enregistrez/);
+});
+
+test('l aide d un item compte aussi ses blocs verrouilles et le dit', () => {
+    const b = contentBuilder();
+    b.selectedUid = b.blocks[0].children[0].uid;
+
+    assert.match(b.itemContentHint, /1 géré par l'éditeur classique/);
+});
+
+test('l aide du contenu est vide hors d un item', () => {
+    const b = contentBuilder();
+    b.selectedUid = b.blocks[0].uid;
+
+    assert.equal(b.itemContentHint, '');
+});
+
+test('retirer un item dont un contenu est selectionne reselectionne l accordeon', () => {
+    stubBrowser();
+    const b = contentBuilder();
+    const [accordion] = b.blocks;
+    b.selectedUid = accordion.children[0].children[1].uid;
+
+    b.removeItem(accordion, accordion.children[0]);
+
+    assert.equal(b.selectedUid, accordion.uid);
+    assert.equal(b.current, accordion);
+});
+
+test('retirer un item ne change pas la selection d un autre item', () => {
+    stubBrowser();
+    const b = contentBuilder();
+    const [accordion] = b.blocks;
+    b.selectedUid = accordion.children[1].uid;
+
+    b.removeItem(accordion, accordion.children[0]);
+
+    assert.equal(b.selectedUid, 'b22');
+});
+
+test('la limite de contenus par item est exposee a la vue', () => {
+    assert.equal(pageBuilder().maxItemContents, 60);
+});

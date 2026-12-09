@@ -212,6 +212,7 @@ export function pageBuilder() {
         paletteType: null,
         seq: 0,
         maxItems: MAX_ACCORDION_ITEMS,
+        maxItemContents: MAX_ITEM_CONTENTS,
         version: null,
         stale: false,
         requiresDeleteCode: false,
@@ -364,7 +365,7 @@ export function pageBuilder() {
             if (item.id) this.pendingDeletions++;
             accordion.children.splice(accordion.children.indexOf(item), 1);
             this.renumberItems(accordion);
-            if (this.selectedUid === item.uid) this.selectedUid = accordion.uid;
+            if (this.selectedUid === item.uid || (item.children ?? []).some((content) => content.uid === this.selectedUid)) this.selectedUid = accordion.uid;
             this.markDirty();
         },
 
@@ -481,14 +482,24 @@ export function pageBuilder() {
             return this.current?.type === ITEM_TYPE;
         },
 
-        /** Aide sous le titre d'un item : son contenu se gere dans l'editeur classique, une fois l'item enregistre. */
+        /** Le bloc courant est-il un contenu d'item (un bloc range dans un item d'accordeon) ? */
+        get currentIsItemContent() {
+            return !!this.current?.parentUid && this.find(this.current.parentUid)?.type === ITEM_TYPE;
+        },
+
+        /** Le bloc courant est-il un enfant d'un bloc colonnes ? */
+        get currentIsColumnChild() {
+            return !!this.current?.parentUid && !this.currentIsItem && !this.currentIsItemContent;
+        },
+
+        /** Aide sous le titre d'un item : nombre de blocs modifiables, et de blocs que le Builder conserve tels quels. */
         get itemContentHint() {
             if (!this.currentIsItem) return '';
-            if (!this.current.id) return 'Enregistrez la page pour pouvoir ajouter du contenu à cet item.';
 
-            const count = this.current.children?.length ?? 0;
+            const editable = this.itemContents(this.current).length;
+            const locked = (this.current.children ?? []).length - editable;
 
-            return `Contenu : ${count} bloc(s). Il se modifie dans l'éditeur classique.`;
+            return `Contenu : ${editable} bloc(s)${locked > 0 ? `, plus ${locked} géré${locked > 1 ? 's' : ''} par l'éditeur classique` : ''}.`;
         },
 
         /** « image » ou « video » : nature du media unique du bloc courant. */

@@ -673,13 +673,11 @@ test('le titre d un item se modifie dans ses donnees et salit la page', () => {
     assert.deepEqual(buildPayload(b.blocks)[0].children[0].data, { title: 'Nouvelle question' });
 });
 
-test('l aide du contenu d un item depend de son enregistrement', () => {
+test('l aide du contenu d un item compte ses blocs de contenu', () => {
     const b = accordionWithItemFields();
     b.selectedUid = b.blocks[0].children[0].uid;
-    assert.match(b.itemContentHint, /1 bloc/);
 
-    b.addItem(b.blocks[0]);
-    assert.match(b.itemContentHint, /Enregistrez la page/);
+    assert.match(b.itemContentHint, /1 bloc/);
 });
 
 test('un item recoit son lien d edition depuis le serveur', () => {

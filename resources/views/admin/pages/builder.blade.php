@@ -125,7 +125,7 @@
                                     </div>
                                 </template>
 
-                                {{-- Accordéon : titres et ordre des items (le contenu se gère dans l'éditeur classique) --}}
+                                {{-- Accordéon : titres et ordre des items (le contenu d'un item se gère dans l'inspecteur) --}}
                                 <template x-if="isAccordion(block)">
                                     <div class="mt-3 rounded-lg border border-dashed border-cidst-border bg-cidst-bg p-2">
                                         <p class="text-xs font-semibold text-cidst-muted" x-text="'Items (' + block.children.length + ' / ' + maxItems + ')'"></p>
@@ -185,12 +185,51 @@
                                 <div class="space-y-2">
                                     <button type="button" class="text-sm text-cidst-muted hover:underline" x-on:click="select(current.parentUid)">&larr; Retour à l'accordéon</button>
                                     <p class="rounded-lg bg-cidst-bg p-2 text-xs text-cidst-muted" x-text="itemContentHint"></p>
+
+                                    {{-- Contenu de l'item : le sous-formulaire arrête input/change (sinon la page serait marquée modifiée à chaque saisie) --}}
+                                    <fieldset id="item-content" class="space-y-2 rounded-lg border border-cidst-border p-2" x-on:input.stop x-on:change.stop>
+                                        <legend class="px-1 text-xs font-semibold text-cidst-muted" x-text="'Contenu (' + itemContents(current).length + ' / ' + maxItemContents + ')'"></legend>
+                                        <ul class="space-y-1">
+                                            <template x-for="(content, contentIndex) in itemContents(current)" x-bind:key="content.uid">
+                                                <li class="flex items-center gap-1 rounded-md border bg-cidst-surface px-2 py-1.5 text-sm"
+                                                    x-bind:class="selectedUid === content.uid ? 'border-cidst-primary ring-1 ring-cidst-primary/30' : 'border-cidst-border'">
+                                                    <button type="button" class="min-w-0 flex-1 text-left focus:outline-none focus:ring-2 focus:ring-cidst-primary/40" x-on:click.stop="select(content.uid)">
+                                                        <span class="font-medium text-cidst-text" x-text="content.label"></span>
+                                                        <span x-show="content.id === null" class="ml-1 text-xs text-cidst-primary">Nouveau</span>
+                                                        <span class="block truncate text-xs text-cidst-muted" x-text="summary(content)"></span>
+                                                        <span x-show="blockError(content.uid)" class="block text-xs font-medium text-cidst-danger" x-text="blockError(content.uid)"></span>
+                                                    </button>
+                                                    <button type="button" class="rounded p-1 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
+                                                            aria-label="Monter le bloc dans l'item" x-bind:disabled="contentIndex === 0" x-on:click.stop="moveItemContent(current, content, -1)">&uarr;</button>
+                                                    <button type="button" class="rounded p-1 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
+                                                            aria-label="Descendre le bloc dans l'item" x-bind:disabled="contentIndex === itemContents(current).length - 1" x-on:click.stop="moveItemContent(current, content, 1)">&darr;</button>
+                                                    <button type="button" class="rounded p-1 text-cidst-danger hover:bg-cidst-danger-soft"
+                                                            aria-label="Retirer le bloc de l'item" x-on:click.stop="removeItemContent(current, content)">&times;</button>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                        <p x-show="itemContents(current).length === 0" class="text-xs text-cidst-muted">Aucun bloc dans cet item.</p>
+                                        <select class="w-full rounded-lg border-cidst-border text-sm focus:border-cidst-primary focus:ring-cidst-primary disabled:opacity-40"
+                                                aria-label="Ajouter un bloc dans l'item" x-bind:disabled="itemContents(current).length >= maxItemContents"
+                                                x-on:change.stop="addItemContent(current, $event.target.value); $event.target.value = ''">
+                                            <option value="">+ Ajouter un bloc…</option>
+                                            <template x-for="entry in nestablePalette" x-bind:key="entry.type">
+                                                <option x-bind:value="entry.type" x-text="entry.label"></option>
+                                            </template>
+                                        </select>
+                                    </fieldset>
+
                                     <a x-show="current.id && current.editUrl" x-bind:href="current.editUrl"
-                                       class="inline-block rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary">Modifier le contenu de l'item</a>
+                                       class="inline-block rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary">Ouvrir l'item dans l'éditeur classique</a>
                                 </div>
                             </template>
 
-                            <template x-if="current.parentUid && !currentIsItem">
+                            {{-- Bloc de contenu d'un item : retour à l'item (pas de choix de colonne) --}}
+                            <template x-if="currentIsItemContent">
+                                <button type="button" class="text-sm text-cidst-muted hover:underline" x-on:click="select(current.parentUid)">&larr; Retour à l'item</button>
+                            </template>
+
+                            <template x-if="currentIsColumnChild">
                                 <div class="space-y-2">
                                     <button type="button" class="text-sm text-cidst-muted hover:underline" x-on:click="select(current.parentUid)">&larr; Retour aux colonnes</button>
                                     <div class="space-y-1">
