@@ -627,3 +627,71 @@ test('le resume d un accordeon compte ses items', () => {
 
     assert.equal(b.summary(b.blocks[0]), '2 item(s) · FAQ');
 });
+
+// ------------------------------------------------------------ accordeon : interface (lot 2c)
+
+function accordionWithItemFields() {
+    const b = accordionBuilder();
+    b.types.accordeon.itemFields = [{ key: 'title', type: 'text', label: 'Titre de l\'item', required: true, max: 255 }];
+
+    return b;
+}
+
+test('un item affiche les champs d item declares par son accordeon', () => {
+    const b = accordionWithItemFields();
+    b.selectedUid = b.blocks[0].children[0].uid;
+
+    assert.deepEqual(b.fields.map((field) => field.key), ['title']);
+    assert.equal(b.currentIsItem, true);
+});
+
+test('un item sans champs declares n affiche aucun champ', () => {
+    const b = accordionBuilder();
+    b.selectedUid = b.blocks[0].children[0].uid;
+
+    assert.deepEqual(b.fields, []);
+});
+
+test('un accordeon ou un bloc simple n est pas un item', () => {
+    const b = accordionWithItemFields();
+    b.selectedUid = b.blocks[0].uid;
+
+    assert.equal(b.currentIsItem, false);
+    assert.deepEqual(b.fields, []);
+});
+
+test('le titre d un item se modifie dans ses donnees et salit la page', () => {
+    const b = accordionWithItemFields();
+    const item = b.blocks[0].children[0];
+    b.selectedUid = item.uid;
+    item.data.title = 'Nouvelle question';
+
+    assert.deepEqual(buildPayload(b.blocks)[0].children[0].data, { title: 'Nouvelle question' });
+});
+
+test('l aide du contenu d un item depend de son enregistrement', () => {
+    const b = accordionWithItemFields();
+    b.selectedUid = b.blocks[0].children[0].uid;
+    assert.match(b.itemContentHint, /1 bloc/);
+
+    b.addItem(b.blocks[0]);
+    assert.match(b.itemContentHint, /Enregistrez la page/);
+});
+
+test('un item recoit son lien d edition depuis le serveur', () => {
+    const b = accordionBuilder();
+    const item = b.hydrate({ id: 40, type: 'accordeon_item', label: 'Item', locked: false, slot_index: 0, editUrl: '/admin/x', data: { title: 'Q' }, children: [] }, 'b7');
+
+    assert.equal(item.editUrl, '/admin/x');
+});
+
+test('la limite d items est exposee a la vue', () => {
+    assert.equal(pageBuilder().maxItems, 60);
+});
+
+test('un accordeon n est pas un conteneur de colonnes', () => {
+    const b = accordionBuilder();
+
+    assert.equal(b.isContainer(b.blocks[0]), false);
+    assert.equal(b.isContainer(b.hydrate({ id: 8, type: 'colonnes', label: 'Colonnes', locked: false, data: { column_count: 2 }, children: [] })), true);
+});

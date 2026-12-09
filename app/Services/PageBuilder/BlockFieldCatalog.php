@@ -165,12 +165,15 @@ final class BlockFieldCatalog
             'fields' => [
                 ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
             ],
+            'itemFields' => [
+                ['key' => 'title', 'type' => 'text', 'label' => 'Titre de l\'item', 'required' => true, 'max' => 255],
+            ],
             'note' => 'Les items (titre + contenu) se gèrent dans le bloc.',
         ],
     ];
 
     /**
-     * Forme d'une definition : creatable, container, media, mediaMultiple, mediaKind, mediaWhen, defaults, fields, design, note.
+     * Forme d'une definition : creatable, container, media, mediaMultiple, mediaKind, mediaWhen, defaults, fields, itemFields (items d'un accordeon), design, note.
      * Le type n'est pas detaille : au-dela d'une dizaine de definitions, PHPStan generalise la constante DEFINITIONS
      * et refuse la forme exacte (return.type).
      *
