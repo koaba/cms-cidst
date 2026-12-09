@@ -8,6 +8,7 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PdfDocument;
+use App\Models\SiteSetting;
 use App\Services\DeleteCodeVerifier;
 use App\Services\PageBuilder\BlockFieldCatalog;
 use App\Services\PageBuilder\BlockSyncService;
@@ -46,6 +47,10 @@ class PageBuilderController extends Controller
                 'blocks' => $blocks,
                 'version' => $sync->version($page),
                 'requiresDeleteCode' => $verifier->isRequiredFor(auth()->user()),
+                'pdfUploadUrl' => route('admin.pages.builder.pdf.store', $page),
+                'pdfMaxCount' => (int) config('media.max_pdfs', 10),
+                'pdfMaxFileBytes' => (int) config('media.max_pdf_upload_kb') * 1024,
+                'pdfWatermarkDefault' => (bool) SiteSetting::current()->pdf_watermark_default_enabled,
             ],
         ]);
     }

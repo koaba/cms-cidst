@@ -147,7 +147,7 @@ final class BlockFieldCatalog
             'defaults' => ['title' => '', 'pdf_document_id' => ''],
             'fields' => [
                 ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
-                ['key' => 'pdf_document_id', 'type' => 'select', 'label' => 'Document PDF', 'required' => true, 'optionsFrom' => 'pdf_documents', 'help' => 'Pour ajouter un nouveau document, utilisez d\'abord le menu « Documents PDF ».'],
+                ['key' => 'pdf_document_id', 'type' => 'select', 'label' => 'Document PDF', 'required' => true, 'optionsFrom' => 'pdf_documents', 'help' => 'Choisissez un document existant ou envoyez-en un nouveau avec le formulaire ci-dessous.'],
             ],
         ],
         'colonnes' => [

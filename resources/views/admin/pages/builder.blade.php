@@ -293,7 +293,7 @@
                                         <select x-bind:id="'field-' + field.key" x-model="current.data[field.key]"
                                                 class="w-full rounded-lg border-cidst-border text-sm focus:border-cidst-primary focus:ring-cidst-primary">
                                             <template x-for="option in field.options" x-bind:key="option.value">
-                                                <option x-bind:value="option.value" x-text="option.label"></option>
+                                                <option x-bind:value="option.value" x-bind:selected="String(option.value) === String(current.data[field.key] ?? '')" x-text="option.label"></option>
                                             </template>
                                         </select>
                                     </template>
@@ -308,6 +308,59 @@
                                     <p x-show="field.help" class="text-xs text-cidst-muted" x-text="field.help"></p>
                                     <p x-show="fieldError(field.key)" class="text-xs font-medium text-cidst-danger" x-text="fieldError(field.key)"></p>
                                 </div>
+                            </template>
+
+                            {{-- Envoi d'un nouveau PDF : requête séparée de l'enregistrement (route admin.pages.builder.pdf.store).
+                                 Les événements input/change s'arrêtent ici : remplir ce formulaire ne modifie pas la page. --}}
+                            <template x-if="showsPdfUpload">
+                                <fieldset id="pdf-upload" x-on:input.stop x-on:change.stop x-bind:disabled="pdfUpload.busy"
+                                          class="space-y-3 rounded-lg border border-cidst-border p-3">
+                                    <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-cidst-muted">Envoyer un nouveau PDF</legend>
+
+                                    <div class="space-y-1">
+                                        <label for="pdf-upload-files" class="block text-sm font-medium text-cidst-text">Fichiers PDF</label>
+                                        <input id="pdf-upload-files" type="file" accept="application/pdf,.pdf" multiple aria-describedby="pdf-upload-help"
+                                               class="block w-full text-sm text-cidst-text file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-cidst-border file:bg-cidst-bg file:px-3 file:py-2 file:text-sm file:font-medium file:text-cidst-text hover:file:border-cidst-primary"
+                                               x-on:change="setPdfFiles($event.target.files); $event.target.value = ''">
+                                        <p id="pdf-upload-help" class="text-xs text-cidst-muted">{{ config('media.max_pdfs', 10) }} fichiers au plus, {{ round(config('media.max_pdf_upload_kb') / 1024) }} Mo chacun.</p>
+                                    </div>
+
+                                    <ul class="space-y-1" x-show="pdfUpload.files.length > 0" aria-label="Fichiers choisis">
+                                        <template x-for="(file, fileIndex) in pdfUpload.files" x-bind:key="fileIndex + ':' + file.name">
+                                            <li class="flex items-center gap-2 rounded-lg bg-cidst-bg px-2 py-1 text-xs text-cidst-text">
+                                                <span class="min-w-0 flex-1 truncate" x-text="file.name"></span>
+                                                <button type="button" class="rounded p-1.5 text-cidst-danger hover:bg-cidst-danger-soft focus:outline-none focus:ring-2 focus:ring-cidst-primary/40"
+                                                        x-bind:aria-label="'Retirer ' + file.name" x-on:click="removePdfFile(fileIndex)">&times;</button>
+                                            </li>
+                                        </template>
+                                    </ul>
+
+                                    <div class="space-y-1">
+                                        <label for="pdf-upload-title" class="block text-sm font-medium text-cidst-text">Titre du document <span class="text-cidst-primary">*</span></label>
+                                        <input id="pdf-upload-title" type="text" maxlength="255" x-model="pdfUpload.title"
+                                               x-bind:aria-invalid="pdfUpload.errors.title ? 'true' : 'false'"
+                                               class="w-full rounded-lg border-cidst-border text-sm focus:border-cidst-primary focus:ring-cidst-primary"
+                                               x-bind:class="pdfUpload.errors.title ? 'border-cidst-danger' : ''">
+                                    </div>
+
+                                    <label class="flex items-center gap-2 text-sm text-cidst-text">
+                                        <input type="checkbox" x-model="pdfUpload.watermark" class="rounded border-cidst-border text-cidst-primary focus:ring-cidst-primary">
+                                        <span>Appliquer le filigrane</span>
+                                    </label>
+
+                                    <div id="pdf-upload-errors" role="alert" x-show="Object.keys(pdfUpload.errors).length > 0" class="space-y-1">
+                                        <template x-for="(message, messageIndex) in Object.values(pdfUpload.errors).flat()" x-bind:key="messageIndex + ':' + message">
+                                            <p class="text-xs font-medium text-cidst-danger" x-text="message"></p>
+                                        </template>
+                                    </div>
+
+                                    <button type="button"
+                                            class="rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary focus:outline-none focus:ring-2 focus:ring-cidst-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                                            x-bind:disabled="pdfUpload.busy" x-on:click="uploadPdf()"
+                                            x-text="pdfUpload.busy ? 'Envoi en cours…' : 'Envoyer le PDF'"></button>
+
+                                    <p class="text-xs text-cidst-muted">Le document est créé dès l'envoi ; il n'est lié au bloc qu'à l'enregistrement de la page. Un document envoyé mais non lié reste disponible dans « Documents PDF ».</p>
+                                </fieldset>
                             </template>
 
                             {{-- Apparence : options stockees dans data.design (jamais data.style) --}}
