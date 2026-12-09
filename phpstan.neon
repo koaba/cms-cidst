@@ -6,3 +6,7 @@ parameters:
     paths:
         - app
     level: 5
+    # Poste de travail lent (2 coeurs, 4 Go) : un cache froid depassait 600 s (delai par defaut).
+    parallel:
+        processTimeout: 1800.0
+        maximumNumberOfProcesses: 2
