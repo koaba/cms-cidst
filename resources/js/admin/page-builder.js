@@ -112,6 +112,7 @@ export function pageBuilder() {
         dragIndex: null,
         paletteType: null,
         seq: 0,
+        maxItems: MAX_ACCORDION_ITEMS,
         version: null,
         stale: false,
         requiresDeleteCode: false,
@@ -197,9 +198,9 @@ export function pageBuilder() {
             return null;
         },
 
-        /** Bloc conteneur (colonnes) : il porte des enfants rangés par colonne. */
+        /** Bloc conteneur de colonnes : il porte des enfants rangés par colonne (l'accordéon a sa propre zone). */
         isContainer(block) {
-            return !block.locked && Array.isArray(block.children);
+            return !block.locked && Array.isArray(block.children) && !this.isAccordion(block);
         },
 
         /** Bloc accordeon : ses enfants sont des items, numerotes par leur position. */
@@ -316,7 +317,28 @@ export function pageBuilder() {
         },
 
         get fields() {
-            return this.current && !this.current.locked ? (this.types[this.current.type]?.fields ?? []) : [];
+            if (!this.current || this.current.locked) return [];
+
+            if (this.currentIsItem) {
+                return this.types[this.find(this.current.parentUid)?.type]?.itemFields ?? [];
+            }
+
+            return this.types[this.current.type]?.fields ?? [];
+        },
+
+        /** Le bloc courant est-il un item d'accordeon (type interne, absent de la palette) ? */
+        get currentIsItem() {
+            return this.current?.type === ITEM_TYPE;
+        },
+
+        /** Aide sous le titre d'un item : son contenu se gere dans l'editeur classique, une fois l'item enregistre. */
+        get itemContentHint() {
+            if (!this.currentIsItem) return '';
+            if (!this.current.id) return 'Enregistrez la page pour pouvoir ajouter du contenu à cet item.';
+
+            const count = this.current.children?.length ?? 0;
+
+            return `Contenu : ${count} bloc(s). Il se modifie dans l'éditeur classique.`;
         },
 
         /** « image » ou « video » : nature du media unique du bloc courant. */

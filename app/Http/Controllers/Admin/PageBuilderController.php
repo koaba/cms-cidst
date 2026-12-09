@@ -107,6 +107,7 @@ class PageBuilderController extends Controller
             'label' => (string) config('page_blocks.internal_types.'.BlockSyncService::ITEM_TYPE),
             'locked' => false,
             'slot_index' => $item->slot_index,
+            'editUrl' => route('admin.pages.blocks.items.edit', [$page, $item->parent_id, $item->id]),
             'data' => $item->data ?? [],
             'children' => $item->getRelation('children')
                 ->sortBy([['order', 'asc'], ['id', 'asc']])

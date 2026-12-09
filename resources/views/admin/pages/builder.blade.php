@@ -124,6 +124,34 @@
                                         </template>
                                     </div>
                                 </template>
+
+                                {{-- Accordéon : titres et ordre des items (le contenu se gère dans l'éditeur classique) --}}
+                                <template x-if="isAccordion(block)">
+                                    <div class="mt-3 rounded-lg border border-dashed border-cidst-border bg-cidst-bg p-2">
+                                        <p class="text-xs font-semibold text-cidst-muted" x-text="'Items (' + block.children.length + ' / ' + maxItems + ')'"></p>
+                                        <ul class="mt-1 space-y-1">
+                                            <template x-for="(item, itemIndex) in block.children" x-bind:key="item.uid">
+                                                <li class="flex items-center gap-1 rounded-md border bg-cidst-surface px-2 py-1.5 text-sm"
+                                                    x-bind:class="selectedUid === item.uid ? 'border-cidst-primary ring-1 ring-cidst-primary/30' : 'border-cidst-border'">
+                                                    <button type="button" class="min-w-0 flex-1 text-left focus:outline-none focus:ring-2 focus:ring-cidst-primary/40" x-on:click.stop="select(item.uid)">
+                                                        <span class="font-medium text-cidst-text" x-text="item.data.title || 'Item sans titre'"></span>
+                                                        <span x-show="item.id === null" class="ml-1 text-xs text-cidst-primary">Nouveau</span>
+                                                        <span class="block truncate text-xs text-cidst-muted" x-text="(item.children?.length ?? 0) + ' bloc(s) de contenu'"></span>
+                                                        <span x-show="blockError(item.uid)" class="block text-xs font-medium text-cidst-danger" x-text="blockError(item.uid)"></span>
+                                                    </button>
+                                                    <button type="button" class="rounded p-1 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
+                                                            aria-label="Monter cet item" x-bind:disabled="itemIndex === 0" x-on:click.stop="moveItem(block, item, -1)">&uarr;</button>
+                                                    <button type="button" class="rounded p-1 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
+                                                            aria-label="Descendre cet item" x-bind:disabled="itemIndex === block.children.length - 1" x-on:click.stop="moveItem(block, item, 1)">&darr;</button>
+                                                    <button type="button" class="rounded p-1 text-cidst-danger hover:bg-cidst-danger-soft"
+                                                            aria-label="Supprimer cet item" x-on:click.stop="removeItem(block, item)">&times;</button>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                        <button type="button" class="mt-2 w-full rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary disabled:opacity-40"
+                                                x-bind:disabled="block.children.length >= maxItems" x-on:click.stop="addItem(block)">+ Ajouter un item</button>
+                                    </div>
+                                </template>
                             </div>
                             <div class="flex shrink-0 gap-1">
                                 <button type="button" class="rounded p-1.5 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
@@ -152,7 +180,17 @@
                             </div>
 
                             {{-- Bloc range dans une colonne : retour au conteneur et choix de la colonne --}}
-                            <template x-if="current.parentUid">
+                            {{-- Item d'accordéon : retour à l'accordéon et accès au contenu --}}
+                            <template x-if="currentIsItem">
+                                <div class="space-y-2">
+                                    <button type="button" class="text-sm text-cidst-muted hover:underline" x-on:click="select(current.parentUid)">&larr; Retour à l'accordéon</button>
+                                    <p class="rounded-lg bg-cidst-bg p-2 text-xs text-cidst-muted" x-text="itemContentHint"></p>
+                                    <a x-show="current.id && current.editUrl" x-bind:href="current.editUrl"
+                                       class="inline-block rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary">Modifier le contenu de l'item</a>
+                                </div>
+                            </template>
+
+                            <template x-if="current.parentUid && !currentIsItem">
                                 <div class="space-y-2">
                                     <button type="button" class="text-sm text-cidst-muted hover:underline" x-on:click="select(current.parentUid)">&larr; Retour aux colonnes</button>
                                     <div class="space-y-1">
