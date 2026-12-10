@@ -13,7 +13,7 @@ uses(RefreshDatabase::class);
  *    et affiche les actualites a plat, sans rien couper.
  * 3. Menu admin sur mobile : le bouton change d'etat (aria-expanded) a l'ouverture et a la fermeture.
  *
- * Liste complete du controle visuel : docs/passation.txt, section 8, point 1.
+ * Liste complete du controle visuel : docs/passation.txt, section 8, point 3 (CONTROLE VISUEL).
  */
 
 it('propose un lien d evitement vers le contenu sur le site public', function () {
