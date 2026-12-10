@@ -18,7 +18,7 @@ final class PublicSliders
     /** Sliders actifs, tries, medias charges ; null si la page n'a aucun bloc sliders (aucune requete). */
     public static function forPage(Page $page): ?Collection
     {
-        $blocks = $page->blocks->where('type', 'sliders');
+        $blocks = $page->getRelation('blocks')->where('type', 'sliders');
 
         if ($blocks->isEmpty()) {
             return null;
