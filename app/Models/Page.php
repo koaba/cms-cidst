@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Concerns\HasPublicVisibility;
 use App\Concerns\HasSeo;
 use App\Contracts\HasPublicUrl;
+use App\Support\HomePage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -92,7 +93,7 @@ class Page extends Model implements HasPublicUrl
 
     public function publicUrl(): string
     {
-        return route('pages.show', $this);
+        return HomePage::is($this) ? route('home') : route('pages.show', $this);
     }
 
     protected static function boot()
@@ -105,6 +106,12 @@ class Page extends Model implements HasPublicUrl
 
             PageSlugRedirect::where('old_slug', $page->slug)->delete();
             PageSlugRedirect::updateOrCreate(['old_slug' => $page->getOriginal('slug')], ['page_id' => $page->id]);
+        });
+        // La cle etrangere remet deja home_page_id a null en base : on vide le cache des reglages.
+        static::deleted(function ($page) {
+            if (HomePage::is($page)) {
+                SiteSetting::current()->update(['home_page_id' => null]);
+            }
         });
         static::creating(function ($page) {
             $baseSlug = Str::slug($page->slug ?: $page->title);
