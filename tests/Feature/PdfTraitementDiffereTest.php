@@ -258,7 +258,7 @@ function pdfDiffereGenerateurMiniatures(): PdfThumbnailProcessor
     return $faux;
 }
 
-it('regenere la miniature serveur apres le filigrane', function () {
+it('genere la miniature serveur une seule fois, a l envoi, apres le filigrane', function () {
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
     $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(true));
     $miniatures = pdfDiffereGenerateurMiniatures();
@@ -266,7 +266,20 @@ it('regenere la miniature serveur apres le filigrane', function () {
     $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
     pdfDiffereTraiter();
 
-    // Une fois a l'envoi (PDF d'origine), une fois apres le filigrane.
+    // Le filigrane est pose avant la miniature de l'envoi : elle le montre deja, rien a regenerer.
+    expect($miniatures->appels)->toHaveCount(1)
+        ->and($miniatures->appels[0])->toBe($media->path);
+});
+
+it('regenere la miniature d un ancien PDF en attente apres son filigrane differe', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(true));
+    $miniatures = pdfDiffereGenerateurMiniatures();
+
+    $media = pdfDiffereAncienEnAttente();
+    pdfDiffereTraiter();
+
+    // Une fois a l'envoi (PDF d'origine, sans filigrane), une fois apres le filigrane differe.
     expect($miniatures->appels)->toHaveCount(2)
         ->and($miniatures->appels[1])->toBe($media->path);
 });
