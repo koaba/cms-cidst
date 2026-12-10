@@ -7,7 +7,9 @@
         <p class="text-cidst-success mt-2">{{ session('success') }}</p>
     @endif
 
-    @php($homePageId = \App\Support\HomePage::id())
+    @php
+        $homePageId = \App\Support\HomePage::id();
+    @endphp
     @error('page_id')<div class="alert alert-error mb-4">{{ $message }}</div>@enderror
     @error('delete_code')<div class="alert alert-error mb-4">{{ $message }}</div>@enderror
     <table class="w-full mt-4 border-collapse">
