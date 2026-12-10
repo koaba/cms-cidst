@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Page;
 use App\Support\HomePage;
 use App\Support\PublicPageCache;
+use App\Support\PublicSliders;
 
 class PageController extends Controller
 {
@@ -26,7 +27,8 @@ class PageController extends Controller
         }
 
         $pdfDocuments = PublicPageCache::hydrate($page);
+        $sliders = PublicSliders::forPage($page);
 
-        return view('public.pages.show', compact('page', 'pdfDocuments'));
+        return view('public.pages.show', compact('page', 'pdfDocuments', 'sliders'));
     }
 }

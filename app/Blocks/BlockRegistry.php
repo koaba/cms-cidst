@@ -13,6 +13,7 @@ use App\Blocks\Rules\ImageRules;
 use App\Blocks\Rules\PdfRules;
 use App\Blocks\Rules\SectionFondRules;
 use App\Blocks\Rules\SeparateurRules;
+use App\Blocks\Rules\SlidersRules;
 use App\Blocks\Rules\TexteRules;
 use App\Blocks\Rules\VideoRules;
 use App\Contracts\BlockRules;
@@ -37,6 +38,7 @@ class BlockRegistry
         'pdf' => PdfRules::class,
         'colonnes' => ColonnesRules::class,
         'accordeon' => AccordeonRules::class,
+        'sliders' => SlidersRules::class,
         'accordeon_item' => AccordeonItemRules::class,
     ];
 

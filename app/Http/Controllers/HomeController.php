@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Slider;
 use App\Support\HomePage;
 use App\Support\PublicPageCache;
+use App\Support\PublicSliders;
 
 class HomeController extends Controller
 {
@@ -15,7 +16,9 @@ class HomeController extends Controller
         if ($page !== null) {
             $pdfDocuments = PublicPageCache::hydrate($page);
 
-            return view('public.pages.home', compact('page', 'pdfDocuments'));
+            $sliders = PublicSliders::forPage($page);
+
+            return view('public.pages.home', compact('page', 'pdfDocuments', 'sliders'));
         }
 
         $homeSliders = Slider::with('media')->where('is_active', true)->orderBy('order')->take(5)->get();

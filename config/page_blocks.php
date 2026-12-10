@@ -14,6 +14,7 @@ return [
         'colonnes' => 'Colonnes',
         'accordeon' => 'Accordéon',
         'banniere_hero' => 'Bannière Hero',
+        'sliders' => 'Sliders',
         // Types restants à implémenter :
         // 'chiffres_cles'
     ],
@@ -34,8 +35,8 @@ return [
      * Ajouter un type ici suffit à le rendre disponible dans les colonnes,
      * tant qu'il est enregistré dans BlockRegistry (BlockRegistry::types()).
      * `colonnes` ne doit jamais y figurer (pas d'imbrication de colonnes
-     * dans des colonnes). `diaporama`/`slider`, une fois implémentés,
-     * resteront volontairement exclus (décision produit : bloc pleine largeur).
+     * dans des colonnes). `sliders` (bloc livré) reste
+     * volontairement exclu (décision produit : bloc pleine largeur).
      * `accordeon` volontairement exclu pour l'instant : pas encore testé en
      * imbrication (colonnes > accordeon > accordeon_item > contenu serait
      * une récursion à 4 niveaux) — à activer plus tard si besoin, une ligne

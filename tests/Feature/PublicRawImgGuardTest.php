@@ -22,6 +22,7 @@ function expectedRawImgCounts(): array
         // Repli des sliders sans media (teste dans PublicSlidersMediaImgTest).
         'welcome.blade.php' => 1,
         'public/sliders/index.blade.php' => 1,
+        'pages/blocks/_sliders.blade.php' => 1,
         // Image d'article stockee hors table media (migration a prevoir).
         'components/news-sidebar.blade.php' => 1,
         'public/articles/index.blade.php' => 1,
