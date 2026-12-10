@@ -40,22 +40,26 @@ beforeEach(function () {
     config(['services.pdf_compression.enabled' => true]);
 });
 
-it('marque le PDF en attente sans compresser ni filigraner pendant l envoi', function () {
+it('filigrane a l envoi puis marque le PDF en attente de compression seule', function () {
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
-    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->never());
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(true));
 
     $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
 
+    // Le filigrane est deja pose : rien n'est a refaire pendant le traitement differe.
     expect($media->pdf_status)->toBe(PdfProcessingStatus::Pending)
-        ->and($media->pdf_watermark)->toBeTrue()
+        ->and($media->pdf_watermark)->toBeFalse()
         ->and($media->pdf_status_at)->not->toBeNull();
 });
 
-it('retient que le filigrane n est pas demande', function () {
+it('ne filigrane pas a l envoi quand il n est pas demande', function () {
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->never());
     $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->never());
 
-    expect(pdfDiffereEnvoi()->pdf_watermark)->toBeFalse();
+    $media = pdfDiffereEnvoi();
+
+    expect($media->pdf_status)->toBe(PdfProcessingStatus::Pending)
+        ->and($media->pdf_watermark)->toBeFalse();
 });
 
 it('filigrane tout de suite et ne marque rien quand la compression est desactivee', function () {
@@ -69,7 +73,41 @@ it('filigrane tout de suite et ne marque rien quand la compression est desactive
         ->and($media->pdf_watermark)->toBeFalse();
 });
 
-it('compresse puis filigrane dans cet ordre, recalcule la taille et termine', function () {
+it('filigrane a l envoi puis compresse apres, sans refiligraner, recalcule la taille et termine', function () {
+    $ordre = new ArrayObject;
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()
+        ->andReturnUsing(function () use ($ordre) {
+            $ordre[] = 'compression';
+
+            return true;
+        }));
+    // once() : un second appel pendant le traitement differe poserait le filigrane deux fois.
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()
+        ->andReturnUsing(function () use ($ordre) {
+            $ordre[] = 'filigrane';
+
+            return true;
+        }));
+
+    $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
+    pdfDiffereTraiter();
+    $media->refresh();
+
+    expect($ordre->getArrayCopy())->toBe(['filigrane', 'compression'])
+        ->and($media->pdf_status)->toBe(PdfProcessingStatus::Done)
+        ->and($media->size)->toBe(Storage::disk('public')->size($media->path));
+});
+
+/** PDF en attente tel que l'ancien contrat le laissait : filigrane differe (pdf_watermark vrai), pas encore pose. */
+function pdfDiffereAncienEnAttente(): Media
+{
+    $media = pdfDiffereEnvoi();
+    Media::whereKey($media->id)->update(['pdf_watermark' => true]);
+
+    return $media->fresh();
+}
+
+it('traite encore un ancien PDF en attente dont le filigrane etait differe : compression puis filigrane', function () {
     $ordre = new ArrayObject;
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()
         ->andReturnUsing(function () use ($ordre) {
@@ -84,13 +122,11 @@ it('compresse puis filigrane dans cet ordre, recalcule la taille et termine', fu
             return true;
         }));
 
-    $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
+    $media = pdfDiffereAncienEnAttente();
     pdfDiffereTraiter();
-    $media->refresh();
 
     expect($ordre->getArrayCopy())->toBe(['compression', 'filigrane'])
-        ->and($media->pdf_status)->toBe(PdfProcessingStatus::Done)
-        ->and($media->size)->toBe(Storage::disk('public')->size($media->path));
+        ->and($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Done);
 });
 
 it('compresse sans filigrane quand il n est pas demande', function () {
@@ -113,11 +149,11 @@ it('termine normalement quand la compression n allege rien', function () {
     expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Done);
 });
 
-it('passe en echec quand le filigrane echoue, sans perdre le fichier', function () {
+it('passe en echec quand le filigrane differe d un ancien PDF en attente echoue, sans perdre le fichier', function () {
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
     $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(false));
 
-    $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
+    $media = pdfDiffereAncienEnAttente();
     pdfDiffereTraiter();
 
     expect($media->fresh()->pdf_status)->toBe(PdfProcessingStatus::Failed)
@@ -222,7 +258,7 @@ function pdfDiffereGenerateurMiniatures(): PdfThumbnailProcessor
     return $faux;
 }
 
-it('regenere la miniature serveur apres le filigrane', function () {
+it('genere la miniature serveur une seule fois, a l envoi, apres le filigrane', function () {
     $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
     $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(true));
     $miniatures = pdfDiffereGenerateurMiniatures();
@@ -230,7 +266,20 @@ it('regenere la miniature serveur apres le filigrane', function () {
     $media = pdfDiffereEnvoi(['apply_watermark_pdfs' => '1']);
     pdfDiffereTraiter();
 
-    // Une fois a l'envoi (PDF d'origine), une fois apres le filigrane.
+    // Le filigrane est pose avant la miniature de l'envoi : elle le montre deja, rien a regenerer.
+    expect($miniatures->appels)->toHaveCount(1)
+        ->and($miniatures->appels[0])->toBe($media->path);
+});
+
+it('regenere la miniature d un ancien PDF en attente apres son filigrane differe', function () {
+    $this->mock(PdfCompressor::class, fn ($mock) => $mock->shouldReceive('compress')->once()->andReturn(true));
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(true));
+    $miniatures = pdfDiffereGenerateurMiniatures();
+
+    $media = pdfDiffereAncienEnAttente();
+    pdfDiffereTraiter();
+
+    // Une fois a l'envoi (PDF d'origine, sans filigrane), une fois apres le filigrane differe.
     expect($miniatures->appels)->toHaveCount(2)
         ->and($miniatures->appels[1])->toBe($media->path);
 });

@@ -9,12 +9,15 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Traitement differe d'un PDF deja envoye : compression PUIS filigrane (le filigrane reecrit le PDF
- * page par page), recalcul de la taille et, si un filigrane a ete pose, de la miniature serveur
- * (celle generee a l'envoi montrait la page SANS filigrane).
+ * Traitement differe d'un PDF deja envoye : compression, puis recalcul de la taille. Le filigrane est
+ * pose a l'envoi (MediaSyncService::pdfCallback) et n'est PAS rejoue ici.
+ *
+ * Compatibilite : un Media encore en attente depuis l'ancien contrat (pdf_watermark vrai : filigrane
+ * differe, jamais pose) est filigrane apres la compression (le filigrane reecrit le PDF page par page),
+ * et sa miniature serveur est regeneree (celle de l'envoi montrait la page SANS filigrane).
  *
  * Appele par la commande pdf:process-pending, qui reserve le Media (statut "en cours") avant.
- * Ne leve jamais d'exception : le PDF d'origine reste servi en cas de probleme.
+ * Ne leve jamais d'exception : le PDF deja stocke reste servi en cas de probleme.
  */
 class PdfPostProcessor
 {

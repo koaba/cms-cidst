@@ -227,8 +227,9 @@ Detail complet : docs/sauvegardes.md (utilisateur) et le resume technique #9 (co
   - BACKUP_STORAGE_PATH : ESSAIS seulement (dossier nomme "app" a la sauvegarde comme a la restauration). Jamais en
     production. Une restauration de scope Tout ecrase le storage_path REEL.
   - PDF differes : MediaSyncService::pdfCallback() est le POINT UNIQUE D'ENTREE ; pdf:process-pending (chaque minute)
-    compresse puis filigrane. PDF_COMPRESSION_ENABLED=false en production tant que la decision A n'est pas prise
-    (garde par tests/Unit/EnvProductionExampleTest.php : a modifier sciemment).
+    compresse SEULEMENT (le filigrane est pose a l'envoi : decision A tranchee, 08/12). PDF_COMPRESSION_ENABLED=false
+    en production tant que le rendu filigrane + compression n'a pas ete valide a l'oeil sur un vrai PDF (garde par
+    tests/Unit/EnvProductionExampleTest.php : a modifier sciemment apres cette validation).
   - Essais REELS faits (07/12) : sauvegarde complete (38 tables, archive de 320 Mo), backup:restore scope Base sur une
     base de copie (200 s, base de travail inchangee), compression Ghostscript (ebook -35,7 %, screen -58,4 % sur un
     livre de 10,75 Mo), PDF bout en bout avec schedule:work.
@@ -285,13 +286,17 @@ Compression PDF : App\Services\PdfCompressor::compress($cheminRelatif) : bool (G
   (defaut false : A ACTIVER dans le .env de chaque installation), PDF_COMPRESSION_GS_BINARY (gs ; gswin64c sous
   Windows), PDF_COMPRESSION_QUALITY (ebook ; liste blanche screen|ebook|printer|prepress|default),
   PDF_COMPRESSION_TIMEOUT (300 s : traitement differe, personne n'attend).
-  TRAITEMENT DIFFERE (compression active) : MediaSyncService::pdfCallback(bool $watermark) ne compresse PLUS pendant
-  l'envoi : il marque le Media (colonnes pdf_status pending|running|done|failed, pdf_watermark, pdf_status_at ;
-  enum PdfProcessingStatus). La commande pdf:process-pending (planifiee chaque minute, withoutOverlapping, comme
-  backup:process) reserve le plus ancien PDF en attente et appelle PdfPostProcessor : compression, PUIS filigrane
-  (le filigrane reecrit le PDF), recalcul de size et, si filigrane, de la miniature serveur. Un traitement "running"
-  trop ancien passe en "failed" (Media::pdfStale). Fenetre connue : tant que le traitement n'a pas eu lieu, le PDF
-  est en ligne sans filigrane (choix client, option A). Compression inactive : filigrane immediat, comme avant.
+  TRAITEMENT DIFFERE (compression active) : MediaSyncService::pdfCallback(bool $watermark) pose TOUJOURS le filigrane
+  a l'envoi (le hook s'execute avant la miniature serveur : elle montre le filigrane) ; il ne differe que la
+  compression : il marque le Media (colonnes pdf_status pending|running|done|failed, pdf_status_at ; enum
+  PdfProcessingStatus ; pdf_watermark n'est plus renseigne). La commande pdf:process-pending (planifiee chaque
+  minute, withoutOverlapping, comme backup:process) reserve le plus ancien PDF en attente et appelle
+  PdfPostProcessor : compression et recalcul de size. DECISION A (08/12) : filigrane synchrone, compression
+  differee. Le filigrane n'est pas idempotent (le rejouer le poserait deux fois), la compression l'est : un cron
+  arrete laisse un PDF filigrane, simplement plus lourd. Compatibilite : un Media deja en attente avec
+  pdf_watermark vrai (ancien contrat) est encore filigrane apres sa compression. Un traitement "running" trop
+  ancien passe en "failed" (Media::pdfStale). Limite connue : si le filigrane echoue a l'envoi (watermarkPdf
+  retourne false, sans exception), le PDF est servi sans filigrane, comme avant le traitement differe.
   Pourquoi pas un job de file : .env.production.example est en QUEUE_CONNECTION=sync (le job serait execute pendant
   la requete) et l'installeur ne cree aucun worker ; le cron schedule:run est, lui, deja obligatoire.
   app:check-environment (ligne pdf_compression) avertit si des PDF attendent depuis plus de 10 minutes (cron absent).

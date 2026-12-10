@@ -28,7 +28,7 @@ Limite connue : la commande lit le `php.ini` de la ligne de commande. Sur un heb
 
 - Un worker de file (`QUEUE_CONNECTION=database`) : sans worker, aucune variante d'image n'est generee.
 - `pdftoppm` (Poppler) ou l'extension Imagick avec Ghostscript pour les miniatures PDF cote serveur.
-- Ghostscript (`gs`, ou `gswin64c` sous Windows) si `PDF_COMPRESSION_ENABLED=true` : les PDF sont alleges avant le filigrane, en arriere-plan par le planificateur (`pdf:process-pending`, cron `schedule:run` chaque minute, indispensable). Pendant ce traitement (en general moins d'une minute, davantage pour un gros PDF), le PDF est deja en ligne, sans filigrane.
+- Ghostscript (`gs`, ou `gswin64c` sous Windows) si `PDF_COMPRESSION_ENABLED=true` : le filigrane est pose a l'envoi (un PDF n'est jamais servi sans lui) et les PDF sont ensuite alleges en arriere-plan par le planificateur (`pdf:process-pending`, cron `schedule:run` chaque minute, indispensable). Pendant ce traitement (en general moins d'une minute, davantage pour un gros PDF), le PDF est deja en ligne, filigrane mais pas encore allege.
 - `memory_limit` de 256M.
 - `upload_max_filesize` >= 40M et `post_max_size` >= 45M : un PDF peut peser 40 Mo (`MEDIA_MAX_PDF_UPLOAD_KB`, defaut 40960). `post_max_size` plafonne le total d'un envoi : plusieurs gros PDF se televersent en plusieurs enregistrements. `app:check-environment` avertit si PHP est plus bas que la limite de l'application.
 

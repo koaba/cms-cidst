@@ -35,7 +35,8 @@ it('ne produit aucun probleme sur les controles de production', function () {
     expect($results->where('level', '!=', 'ok')->pluck('message')->all())->toBe([]);
 });
 
-it('garde la compression differee des PDF desactivee tant que le filigrane pendant l attente n est pas tranche', function () {
-    // Avec le traitement differe, le PDF original est servi SANS filigrane tant qu'il est "pending" (decision A).
+it('garde la compression differee des PDF desactivee tant que le rendu filigrane puis compression n est pas valide', function () {
+    // Decision A tranchee : le filigrane est pose a l'envoi, seule la compression est differee. Reste a valider
+    // a l'oeil (filigrane lisible apres Ghostscript) sur un vrai PDF avant d'activer ; alors modifier ce test.
     expect(productionExample()['PDF_COMPRESSION_ENABLED'] ?? null)->toBe('false');
 });
