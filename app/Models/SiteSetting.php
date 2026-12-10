@@ -56,6 +56,7 @@ class SiteSetting extends Model
         'festivals_simulated_on',
         'festivals_options',
         'backup_options',
+        'home_page_id',
     ];
 
     protected $hidden = ['delete_code_hash'];
@@ -80,6 +81,7 @@ class SiteSetting extends Model
         'festivals_simulated_on' => 'date',
         'festivals_options' => 'array',
         'backup_options' => 'array',
+        'home_page_id' => 'integer',
     ];
 
     public function getPrimaryColorAttribute($value): string

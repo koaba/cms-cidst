@@ -1,5 +1,5 @@
-PASSATION TECHNIQUE - CMS CIDST - etat au 8 decembre 2026
-=========================================================
+PASSATION TECHNIQUE - CMS CIDST - etat au 10 decembre 2026
+==========================================================
 
 UNIQUE document de passation du depot : il remplace toutes les passations precedentes (#44 a #54), supprimees
 le 03/12/2026 ; elles restent consultables dans l'historique Git (git show stable-2026-12-02-builder-video:docs/
@@ -30,14 +30,23 @@ Production prevue : VPS Ubuntu 24.04, Nginx, PHP-FPM 8.3, MySQL, Let's Encrypt.
 CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESSION_DRIVER=database.
 
 
-2. ETAT AU 08/12/2026
+2. ETAT AU 10/12/2026
 ---------------------
-master == origin/master == 48f840e ("Merge branch 'feat/backup-restore-bouton'"), tag
-stable-2026-12-08-backup-restore-bouton. Aucune branche de lot ouverte.
-Dernier chiffre de suite complete COLLE (hook pre-push, push de 48f840e) : Pest 2175 passes, 1 ignore (droits
-Unix 600 sous Windows), 7408 assertions (503 s, 4 processus). Pint (633 fichiers) et Larastan verts au meme push.
+master == origin/master == 6aca88e ("Merge branch 'fix/pdf-filigrane-synchrone'"), tag
+stable-2026-12-10-pdf-filigrane-synchrone. Aucune branche de lot ouverte. Verifie le 10/12 sur le poste du
+client : master propre et aligne, aucun tag local non pousse, git stash list VIDE.
+Dernier chiffre de suite complete (hook pre-push du 10/12) : Pest 2349 passes, 1 ignore (droits Unix 600 sous
+Windows), 484 s, 4 processus. Larastan vert ; tests cibles du lot 61 OK.
 La duree du hook varie de 320 a 503 s selon la charge du poste : pas un signal de regression en soi.
 Tags stables recents (du plus recent au plus ancien) :
+  stable-2026-12-10-pdf-filigrane-synchrone filigrane a l'envoi, compression seule differee (decision A)
+  stable-2026-12-09-builder-pdf-interface  formulaire d'envoi PDF dans l'inspecteur du bloc pdf (lot 3b-3)
+  stable-2026-12-09-pdf-design             options de design du bloc pdf (lot 3b-1)
+  stable-2026-12-09-builder-pdf-envoi      endpoint d'envoi PDF du builder (lot 3a)
+  stable-2026-12-09-accordeon-interface    interface de l'accordeon dans le builder (lot 2c)
+  stable-2026-12-09-accordeon-rendu        accordeon public accessible, details/summary (lot 2a)
+  stable-2026-12-08-builder-lot1           rapatriement colonnes, accordeon (backend), galerie (lot 1)
+  stable-2026-12-08-builder-design-options data.design (section 3ter)
   stable-2026-12-08-backup-restore-bouton  bouton de restauration Super Admin (RestoreRequest, backup:restore-pending)
   stable-2026-12-08-backup-orphelins       adoption des dossiers de sauvegarde sans ligne apres une restauration
   stable-2026-12-08-backup-storage-path    BACKUP_STORAGE_PATH (essais de restauration uniquement)
@@ -47,29 +56,34 @@ Tags stables recents (du plus recent au plus ancien) :
   stable-2026-12-04-pdf-differe            traitement differe des PDF (pdf:process-pending)
   stable-2026-12-04-pdf-categories         PDF de categories : compression + filigrane optionnel (pdfCallback)
   stable-2026-12-04-pdf-erreurs            erreurs d'envoi des PDF en rouge cote navigateur (type, poids, nombre)
-  stable-2026-12-03-pdf-40mo               limite PDF portee a 40 Mo par defaut
-  stable-2026-12-03-pdf-limite             limite PDF lue dans la config + controle pdf_upload_limits
-  stable-2026-12-03-pdf-compression        compression Ghostscript des PDF avant filigrane (desactivee par defaut)
-  stable-2026-12-03-nettoyage              passation unique, fichiers inutiles retires
-  stable-2026-12-03-a11ybase               accessibilite de base (lien d'evitement, menu admin, bandeau)
-  stable-2026-12-02-builder-video          champ video dans le builder (lot B)
-  stable-2026-12-02-media-upload           envoi de fichiers depuis la mediatheque (lot B0)
-  stable-2026-12-02-builder-section-fond   section_fond dans le builder (lot A)
-  stable-2026-12-01-couvertures            couvertures comptees comme medias utilises (lot 4)
-  stable-2026-12-01-vignettes-hook         vignettes PDF/video de la mediatheque + pre-push allege
-  stable-2026-11-30-mediaprune-paragraphes media:prune et retours a la ligne des articles
-  stable-2026-11-26-backupmirror, -backupoptions, 11-25-backupdashboard, -backupbeforeupdate, -deployhardening,
-  11-24-testscoverage, -festivaladmin, -festivalnewyear, 11-23-festivaldecor, -festivalthemes, -festivalscalendar
-Branches distantes anciennes (etat exact [non verifie]) : feat/builder-galerie, feat/festival-themes,
-  feat/festivals-calendar, lot1-pdf-colonnes-accordeon ; fix/backup-mysqldump-binary est fusionnee (supprimable).
+  stable-2026-12-03-pdf-40mo, -pdf-limite, -pdf-compression, -nettoyage, -a11ybase
+  stable-2026-12-02-builder-video, -media-upload, -builder-section-fond ; 12-01-couvertures, -vignettes-hook ;
+  11-30-mediaprune-paragraphes ; 11-26-backupmirror, -backupoptions ; 11-25-backupdashboard, -backupbeforeupdate,
+  -deployhardening ; 11-24-testscoverage, -festivaladmin, -festivalnewyear ; 11-23-festivaldecor, -festivalthemes,
+  -festivalscalendar
+Branches distantes (10/12) :
+  - fusionnees, supprimables : feat/festival-themes, feat/festivals-calendar, fix/backup-mysqldump-binary,
+    transit/lot-2d (= d9bee92, accordeon lot 2d, deja dans master).
+  - feat/builder-galerie (02/12) et lot1-pdf-colonnes-accordeon (02/12) : en avance sur master par leurs hash, mais
+    leur contenu a ete RAPATRIE sur master sous d'autres hash (lot 1, tag stable-2026-12-08-builder-lot1)
+    [equivalence fichier par fichier non verifiee] ; a comparer (git diff master <branche> -- app resources tests)
+    avant suppression.
+  - archive/wip-style-options : ARCHIVE, ne rien en faire (voir ci-dessous).
+Branches locales du poste client (10/12) : nombreuses branches de lots deja fusionnees (supprimables avec
+  git branch -d). lot1-pdf-colonnes-accordeon porte UN commit local jamais pousse, d625937 (02/12, "interface de
+  l'accordeon dans le Page Builder (lot 1c-b)") : OBSOLETE, l'interface de l'accordeon a ete livree autrement
+  (lots 2b, 2c, 2d). Ne pas le pousser ; le lire avant de supprimer la branche (git branch -D).
+Fichiers non suivis du poste, a ne JAMAIS commiter : .env.bak-dossier, .env.bak-mysqldump, .env.bak-pdf,
+  pest-sortie.txt.
 STASH "wip style-options" : REGLE le 08/12/2026. Il avait deja ete converti en branche locale
-  archive/wip-style-options (point de depart 29/10/2026, 634 commits de retard), poussee sur origin le 08/12. Son contenu
-  (data.design + selecteur d'alignement du bloc texte) existe deja sur master sous d'autres hash (feat/builder-design-ui,
-  408c78b) ; la fusionner creerait un conflit et un second selecteur. NE RIEN en faire ; la branche reste comme archive.
+  archive/wip-style-options (point de depart 29/10/2026), poussee sur origin le 08/12 ; git stash list est vide
+  depuis. Son contenu (data.design + selecteur d'alignement du bloc texte) existe deja sur master sous d'autres hash
+  (feat/builder-design-ui, 408c78b) ; la fusionner creerait un conflit et un second selecteur. NE RIEN en faire ; la
+  branche reste comme archive.
 
 NON FAIT / [non verifie] :
   - AUCUN controle visuel (admin/festivals, page Sauvegardes avec le bloc miroir, site avec dates simulees,
-    Clair/Sombre, mobile, test de la touche Tab : voir section 8, point 1).
+    Clair/Sombre, mobile, test de la touche Tab : voir section 8, point 3).
   - Icones du Nouvel An (star, firework, glass) et colombe (Pentecote) non validees visuellement ; fenetres
     before/after des fetes a valider.
   - scripts/install-serveur.sh et scripts/deployer.ps1 JAMAIS executes en reel.
@@ -77,6 +91,8 @@ NON FAIT / [non verifie] :
     pas la copie miroir, pas l'extraction des fichiers ni le bouton de l'admin (voir section 3bis).
   - Branches MySQL/PostgreSQL de App\Support\SqlDate::bucket non testees. SMTP (Gmail) jamais eprouve.
   - Mutations de controle non faites sur FestivalSettingsTest, BackupSettings, BackupController, BackupRestoreRequestTest.
+  - Rendu filigrane PUIS compression jamais valide a l'oeil sur un vrai PDF (PDF_COMPRESSION_ENABLED reste false).
+  - Builder : bloc pdf, accordeon, colonnes, galerie jamais controles visuellement par le client (mobile, Sombre).
 
 DECISIONS DU CLIENT : tout le cote serveur (deploiement, domaine, SMTP, production) est reporte A LA FIN ;
 d'abord regler les problemes et le design. Controle visuel complet avant la fin du projet. Une seule
@@ -262,6 +278,47 @@ Detail complet : docs/sauvegardes.md (utilisateur) et le resume technique #9 (co
   - Seul le bloc texte porte ces options pour l'instant. Le fond "primary" depend du contraste du theme (ContrastGuardTest).
   - Tests : tests/Unit/DesignOptionsTest.php, tests/Feature/BlockDesignOptionsTest.php (prefixe de fonctions : bdo).
 
+3quater. PAGE BUILDER ET PDF (lots du 08 au 10/12/2026)
+---------------------------------------------------
+Fichiers : app/Services/PageBuilder/BlockFieldCatalog.php (catalogue : types, champs, defauts, DESIGN),
+  BlockSyncService (enregistrement de l'arbre), Admin\PageBuilderController, Admin\PageBuilderPdfController
+  (route POST admin.pages.builder.pdf.store, throttle 30/min), resources/js/admin/page-builder*.js (+ *.test.js,
+  tests Node lances par le hook), vue admin/pages/builder.blade.php, blocs publics
+  resources/views/pages/blocks/_<type>.blade.php.
+Types du catalogue (10/12) : texte, image, video, galerie, bouton, citation, separateur, section_fond,
+  banniere_hero, colonnes, accordeon, pdf.
+Lots livres :
+  - lot 1 (rapatriement) : colonnes (enfants par colonne, parent_id + slot_index), accordeon (items et contenu),
+    galerie ; chaque type du catalogue a ses regles et sa vue publique (test garde) ; pdf_document_id n'est plus
+    un champ media du bloc pdf.
+  - accordeon : 2a rendu public en <details>/<summary> (clavier, sans script) ; 2b logique des items (ajout, ordre,
+    retrait, position envoyee) ; 2c interface (titres, ordre, zone des items) ; 2d-1 logique du contenu des items
+    (JS seul) ; 2d-2 inspecteur du contenu d'un item.
+  - pdf : 3a endpoint d'envoi (document PDF "non classe" cree via createPdfDocument + pdfCallback) ; 3b-1 options
+    de design du bloc pdf (alignement, largeur, espacement, fond ; data.design, section 3ter) ; 3b-2 logique JS
+    (fichiers, erreurs 422, selection du document) ; 3b-3 formulaire dans l'inspecteur (limites serveur exposees,
+    filigrane coche par defaut selon pdf_watermark_default_enabled).
+  - fix/pdf-filigrane-synchrone (10/12, decision A) : pdfCallback pose le filigrane A L'ENVOI (watermarkService->
+    watermarkPdf) avant la miniature serveur ; si la compression est active il retourne seulement
+    ['pdf_status' => Pending, 'pdf_status_at' => now()] (pdf_watermark n'est plus pose). Miniature generee UNE
+    fois (deux fois seulement pour un ancien PDF en attente avec pdf_watermark vrai : compression, PUIS filigrane,
+    puis miniature regeneree). Tests avec watermarkPdf()->never() (CategoryPdfCompression, ArticlePdfTest,
+    PdfCompressorTest, PageBlockPdfCompression) = cas "filigrane non demande" : toujours valides.
+ABANDONNE : ancien "lot B" (PdfRules, PageBuilderPdfTest, BlockPdfRenderTest, contrat DeclaresBuilderOnlyFields)
+  et la branche feat/builder-bloc-pdf de l'assistant : jamais livres, ne pas reprendre.
+Editeur classique (A SUPPRIMER apres parite, decision client) : Admin\PageBlockController, vues
+  resources/views/admin/pages/blocks/*, routes admin.pages.blocks.* (routes/web.php) et leurs tests.
+Accueil (lot feat/accueil-page) : site_settings.home_page_id (FK pages, nullOnDelete, cast integer) choisi par le
+  Super Admin dans Administration > Pages (bouton "Definir comme accueil" / "Retirer de l'accueil", route PUT
+  admin.home-page.update, Admin\HomePageController, UpdateHomePageRequest). App\Support\HomePage : id(), is(Page),
+  page() (page choisie ET publique, sinon null). HomeController : page() non nul -> vue public/pages/home (blocs
+  via PublicPageCache, h1 sr-only si aucun bloc banniere_hero, SEO de la page) ; sinon vue welcome inchangee avec
+  $homeSliders (Sliders actifs, tries par order, 5 max) = REPLI. Page::publicUrl() renvoie route('home') pour la
+  page d'accueil (canonique) ; /pages/<slug> de cette page redirige en 301 vers / ; le sitemap ne la liste pas
+  (deja en tete sur /). Suppression de la page : la FK remet home_page_id a null, le hook deleted de Page vide le
+  cache des reglages. Tests : tests/Feature/HomePageTest.php (prefixe homePage).
+
+
 4. ARCHITECTURE FONCTIONNELLE (resume)
 --------------------------------------
 Controleurs publics : ArticleController (route blog.show + middleware track.view:article), PageController,
@@ -411,27 +468,39 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
   ecrit dans storage/ ; cron schedule:run indispensable (sinon aucune sauvegarde ne tourne).
 
 
-8. PROCHAINES ETAPES (dans l'ordre recommande)
-----------------------------------------------
-  1. CONTROLE VISUEL (bloquant, sans code) AVANT Noel (15/12/2026) : admin/festivals, page Sauvegardes (bandeaux
+8. PROCHAINES ETAPES (dans l'ordre recommande, au 10/12/2026)
+-------------------------------------------------------------
+Decisions du client (08-10/12) : (1) transferer TOUTES les options de l'editeur classique vers le Builder
+  (accordeon, colonnes, banniere...), SUPPRIMER l'editeur classique, puis rendre l'accueil EDITABLE par le
+  Builder ; (2) decision A laissee a l'assistant -> filigrane synchrone, compression differee (FAIT) ; (3) envoi
+  PDF du Builder leger, via pdfCallback (FAIT) ; (4) PDF d'abord, puis accordeon et le reste ; (5) serveur et
+  production a la fin.
+  1. ACCUEIL EDITABLE PAR LE BUILDER (AVANT la suppression de l'editeur classique), en 3 lots :
+     a) feat/accueil-page : page d'accueil choisie parmi les pages, repli sur welcome (FAIT, voir 3quater).
+     b) bloc "sliders" du Builder (choix retenu le 10/12 faute de reponse : bloc placable/deplacable ; reprend le
+        rendu et le script du slider de welcome).
+     c) commande qui cree la page "Accueil" a partir de l'accueil actuel (banniere_hero depuis hero_* et cta_*,
+        colonnes "Notre mission", bloc sliders), sans la choisir automatiquement.
+  2. PARITE editeur classique -> Builder (banniere comprise : celle qui contient tout l'editeur classique), puis
+     suppression de PageBlockController, vues admin/pages/blocks/*, routes admin.pages.blocks.* et leurs tests.
+  3. CONTROLE VISUEL (sans code ; voir aussi tests/Feature/AccessibilityBaseTest.php) AVANT Noel (15/12/2026) : admin/festivals, page Sauvegardes (bandeaux
      done / failed / running a partir d'un restauration.json de test, formulaire de confirmation, mobile), dates
      simulees (Noel 2026-12-20, Nouvel An 2026-12-31, Paques 2027-03-25, Pentecote 2027-05-14, Independance
      2027-06-20), Clair / Sombre / mobile, touche Tab (lien "Aller au contenu", public ET admin), reduction des
-     animations. Vider la date simulee puis SUPPRIMER C:\Sauvegardes\CIDST\restauration.json.
-  2. Renseigner BACKUP_MYSQL_BINARY dans le .env du poste, php artisan config:clear, app:check-environment.
-  3. ESSAI REEL de l'extraction ET du bouton (scope Tout) sur base de copie + dossier jetable (BACKUP_STORAGE_PATH).
-  4. Nettoyage client : DROP DATABASE cidst_essai_restore ; supprimer C:\Sauvegardes\CIDST-essai.
-  5. Decision A (filigrane pendant l'attente du traitement differe), puis controle visuel du PDF filigrane ; choix
-     de la qualite ebook ou screen (decision B).
-  6. Etendre data.design aux autres blocs (un bloc par lot : citation, colonnes, bouton, galerie...), voir section 3ter.
-     Examiner les branches distantes anciennes (feat/builder-galerie, feat/festival-themes, feat/festivals-calendar,
-     lot1-pdf-colonnes-accordeon) et supprimer celles qui sont fusionnees.
-  7. Mutations de controle : FestivalSettingsTest, BackupSettings, BackupController, BackupRestoreRequestTest.
-  8. Decisions H (migrate apres restauration d'un schema ancien) et I (page de maintenance) avec l'essai du serveur jetable.
-  9. Decisions client : icones GIF des fetes, retention de l'Audience, mise a jour depuis le tableau de bord (option A).
- 10. EN DERNIER : premier deploiement sur un serveur jetable (scripts jamais executes, sauvegarde + RESTAURATION
+     animations, blocs du Builder (pdf, accordeon, colonnes, galerie). Vider la date simulee puis SUPPRIMER
+     C:\Sauvegardes\CIDST\restauration.json.
+  4. Renseigner BACKUP_MYSQL_BINARY dans le .env du poste, php artisan config:clear, app:check-environment.
+  5. ESSAI REEL de l'extraction ET du bouton (scope Tout) sur base de copie + dossier jetable (BACKUP_STORAGE_PATH).
+     Nettoyage ensuite : DROP DATABASE cidst_essai_restore ; supprimer C:\Sauvegardes\CIDST-essai.
+  6. Validation visuelle du PDF filigrane puis compresse ; choix ebook ou screen (decision B) ; SEULEMENT ENSUITE
+     PDF_COMPRESSION_ENABLED=true (avec le cote serveur, et EnvProductionExampleTest modifie sciemment).
+  7. Etendre data.design aux autres blocs (un bloc par lot), voir section 3ter. Nettoyer les branches (section 2).
+  8. Mutations de controle : FestivalSettingsTest, BackupSettings, BackupController, BackupRestoreRequestTest.
+  9. Decisions H (migrate apres restauration d'un schema ancien) et I (page de maintenance) avec l'essai du serveur jetable.
+ 10. Decisions client : icones GIF des fetes, retention de l'Audience, mise a jour depuis le tableau de bord (option A).
+ 11. EN DERNIER : premier deploiement sur un serveur jetable (scripts jamais executes, sauvegarde + RESTAURATION
      reelles avec un vrai MySQL, miroir, SMTP), puis production.
- 11. FIN DE PROJET - protection des sauvegardes : section "Emplacement et protection", recuperation vers le poste
+ 12. FIN DE PROJET - protection des sauvegardes : section "Emplacement et protection", recuperation vers le poste
      (scp + tache planifiee), chiffrement (age ou gpg, cle hors serveur), champ d'emplacement valide, media:prune
      planifie avec delai de grace.
 
@@ -443,6 +512,13 @@ minimale ; mutation de controle ; Pint, Larastan, Pest complet ; commits fichier
 git add .) ; push (le hook rejoue Pint, Larastan, tests JS, Pest complet, ~7 min par push) ; fusion --no-ff,
 jamais squash ; verifier master == origin/master ; ALORS SEULEMENT tag stable-AAAA-MM-JJ-<lot>, push du tag ;
 supprimer la branche. Commits sans accents, une ligne : "feat: <resume> (lot X) : <fichier>" ; LF.
+Livraison actuelle (depuis le 08/12) : patchs git format-patch appliques par git am --3way, retrouves dans
+  C:\Users\CIDST005\Downloads par RADICAL de nom (variantes " (1)" tolerees, refus si empreintes differentes) ;
+  script PowerShell 5 en un seul bloc & { ... }, chcp 65001, helper Invoke-Git qui leve une exception si git
+  echoue, Set-Location sur le depot ; verifie branche, arbre propre, nombre de commits, etape rouge reelle, Pint
+  (commit "style: pint" si besoin), Pest cibles (trouves par nom), Larastan, fusion --no-ff, push (si le hook
+  refuse : reset --hard sur le commit d'avant), merge-base --is-ancestor, tag, branch -d. Le hook se lance depuis
+  Git Bash. Commits de l'assistant : trailers Co-Authored-By et Claude-Session.
 Script de lot type (a reutiliser) : un seul bloc "& { ... }" ; Wait-Net (reseau), Push-Retry, Mutate
 (restauration depuis la memoire), refus de continuer si un fichier inattendu est modifie, liste ordonnee
 fichier -> message de commit, etapes : branche, extraction du zip, tests cibles, tests avec le tar GNU de

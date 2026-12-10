@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Page;
+use App\Support\HomePage;
 use App\Support\PublicPageCache;
 
 class PageController extends Controller
@@ -18,6 +19,10 @@ class PageController extends Controller
     {
         if (! $page->isPubliclyVisible()) {
             abort(404);
+        }
+
+        if (HomePage::is($page)) {
+            return redirect()->route('home', status: 301);
         }
 
         $pdfDocuments = PublicPageCache::hydrate($page);

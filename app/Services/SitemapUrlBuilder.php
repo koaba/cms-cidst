@@ -5,12 +5,13 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\Page;
 use App\Models\PdfDocument;
+use App\Support\HomePage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 /**
  * Construit la liste des URL du sitemap : accueil, pages de liste non vides,
- * puis chaque article, page et document PDF indexable.
+ * puis chaque article, page (hors page d'accueil) et document PDF indexable.
  */
 class SitemapUrlBuilder
 {
@@ -20,7 +21,8 @@ class SitemapUrlBuilder
     public function build(): Collection
     {
         $articles = Article::publiclyVisible()->with('seo')->get();
-        $pages = Page::publiclyVisible()->with('seo')->get();
+        // La page d'accueil choisie est servie sur "/", deja listee en tete.
+        $pages = Page::publiclyVisible()->with('seo')->get()->reject(fn (Page $page) => HomePage::is($page));
         $documents = PdfDocument::all();
 
         return collect([['loc' => url('/'), 'lastmod' => null]])
