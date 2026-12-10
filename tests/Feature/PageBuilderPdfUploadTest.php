@@ -63,14 +63,16 @@ it('n applique pas de filigrane quand il n est pas demande', function () {
     pbpuEnvoi($this)->assertCreated();
 });
 
-it('passe par le traitement differe quand il est actif', function () {
+it('filigrane a l envoi puis laisse seule la compression au traitement differe quand il est actif', function () {
     config(['services.pdf_compression.enabled' => true]);
+    $this->mock(WatermarkService::class, fn ($mock) => $mock->shouldReceive('watermarkPdf')->once()->andReturn(true));
 
     pbpuEnvoi($this, ['apply_watermark' => true])->assertCreated();
 
+    // Le filigrane est deja pose : le traitement differe ne doit pas le rejouer (pdf_watermark reste faux).
     $media = Media::where('mime_type', 'application/pdf')->firstOrFail();
     expect($media->pdf_status)->toBe(PdfProcessingStatus::Pending)
-        ->and($media->pdf_watermark)->toBeTrue();
+        ->and($media->pdf_watermark)->toBeFalse();
 });
 
 it('reutilise la categorie non classe d un envoi a l autre', function () {
