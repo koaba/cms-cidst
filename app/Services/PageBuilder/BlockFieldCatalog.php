@@ -27,6 +27,7 @@ final class BlockFieldCatalog
     private const DESIGN = [
         'texte' => ['align', 'width', 'padding', 'background'],
         'pdf' => ['align', 'width', 'padding', 'background'],
+        'sliders' => ['width', 'padding', 'background'],
     ];
 
     private const DEFINITIONS = [
@@ -170,6 +171,16 @@ final class BlockFieldCatalog
                 ['key' => 'title', 'type' => 'text', 'label' => 'Titre de l\'item', 'required' => true, 'max' => 255],
             ],
             'note' => 'Les items (titre + contenu) se gèrent dans le bloc.',
+        ],
+        'sliders' => [
+            'creatable' => true,
+            'defaults' => ['max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5],
+            'fields' => [
+                ['key' => 'max_slides', 'type' => 'number', 'label' => 'Nombre maximum de diapositives', 'min' => 1, 'max' => 10, 'help' => 'Les sliders actifs sont repris dans l\'ordre défini dans Administration > Sliders.'],
+                ['key' => 'autoplay', 'type' => 'checkbox', 'label' => 'Défilement automatique'],
+                ['key' => 'autoplay_interval', 'type' => 'number', 'label' => 'Durée d\'affichage (secondes)', 'min' => 2, 'max' => 30, 'showWhen' => ['autoplay' => true]],
+            ],
+            'note' => 'Aucun contenu à saisir ici : le bloc affiche les sliders actifs du site.',
         ],
     ];
 

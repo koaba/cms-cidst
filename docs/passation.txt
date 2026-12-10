@@ -285,7 +285,7 @@ Fichiers : app/Services/PageBuilder/BlockFieldCatalog.php (catalogue : types, ch
   (route POST admin.pages.builder.pdf.store, throttle 30/min), resources/js/admin/page-builder*.js (+ *.test.js,
   tests Node lances par le hook), vue admin/pages/builder.blade.php, blocs publics
   resources/views/pages/blocks/_<type>.blade.php.
-Types du catalogue (10/12) : texte, image, video, galerie, bouton, citation, separateur, section_fond,
+Types du catalogue (10/12, + sliders) : texte, image, video, galerie, bouton, citation, separateur, section_fond,
   banniere_hero, colonnes, accordeon, pdf.
 Lots livres :
   - lot 1 (rapatriement) : colonnes (enfants par colonne, parent_id + slot_index), accordeon (items et contenu),
@@ -306,6 +306,14 @@ Lots livres :
     PdfCompressorTest, PageBlockPdfCompression) = cas "filigrane non demande" : toujours valides.
 ABANDONNE : ancien "lot B" (PdfRules, PageBuilderPdfTest, BlockPdfRenderTest, contrat DeclaresBuilderOnlyFields)
   et la branche feat/builder-bloc-pdf de l'assistant : jamais livres, ne pas reprendre.
+Bloc "sliders" (lot 2a, 10/12) : type 'sliders' (catalogue, App\Blocks\Rules\SlidersRules, config page_blocks.types ;
+  PAS imbricable dans les colonnes). Champs : max_slides (1-10, defaut 5), autoplay (defaut vrai), autoplay_interval
+  (2-30 s, defaut 5) + data.design (width, padding, background). Aucun contenu propre : affiche les Sliders actifs
+  (admin > Sliders, tries par order). App\Support\PublicSliders::forPage($page) charge les sliders UNE fois par page
+  (null sans bloc sliders) ; PageController::show et HomeController passent $sliders a la vue ; la vue
+  pages/blocks/_sliders.blade.php en prend max_slides et se replie sur PublicSliders::active() si $sliders manque.
+  Identifiant unique par bloc (sliders-<id>), script par bloc, prefers-reduced-motion respecte, bouton pause,
+  diapositives masquees en aria-hidden + inert. Tests : tests/Feature/PageBuilderSlidersTest.php (prefixe pbsl).
 Editeur classique (A SUPPRIMER apres parite, decision client) : Admin\PageBlockController, vues
   resources/views/admin/pages/blocks/*, routes admin.pages.blocks.* (routes/web.php) et leurs tests.
 Accueil (lot feat/accueil-page) : site_settings.home_page_id (FK pages, nullOnDelete, cast integer) choisi par le
@@ -478,7 +486,8 @@ Decisions du client (08-10/12) : (1) transferer TOUTES les options de l'editeur 
   1. ACCUEIL EDITABLE PAR LE BUILDER (AVANT la suppression de l'editeur classique), en 3 lots :
      a) feat/accueil-page : page d'accueil choisie parmi les pages, repli sur welcome (FAIT, voir 3quater).
      b) bloc "sliders" du Builder (choix retenu le 10/12 faute de reponse : bloc placable/deplacable ; reprend le
-        rendu et le script du slider de welcome).
+        rendu et le script du slider de welcome). Lot 2a FAIT (regles, catalogue, vue publique, une requete par
+        page, voir 3quater) ; reste 2b = inspecteur verifie dans le builder (JS), 2c = welcome reutilise la vue.
      c) commande qui cree la page "Accueil" a partir de l'accueil actuel (banniere_hero depuis hero_* et cta_*,
         colonnes "Notre mission", bloc sliders), sans la choisir automatiquement.
   2. PARITE editeur classique -> Builder (banniere comprise : celle qui contient tout l'editeur classique), puis
