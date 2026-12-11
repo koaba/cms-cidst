@@ -44,7 +44,7 @@ it('n\'expose pas les donnees d\'un bloc verrouille', function () {
 
     $this->actingAs($this->admin)
         ->get(route('admin.pages.builder.show', $this->page))
-        ->assertViewHas('builder', function (array $builder) use ($cols) {
+        ->assertViewHas('builder', function (array $builder) {
             $block = $builder['blocks'][0];
 
             expect($block['locked'])->toBeTrue();
