@@ -92,16 +92,16 @@ test('supprimer un bloc pas encore enregistre ne demande rien et ne compte pas',
     assert.equal(b.blocks.length, 2);
 });
 
-test('un bloc verrouille ne se supprime pas', () => {
+test('un bloc verrouille se supprime comme les autres, apres confirmation', () => {
     const calls = stubBrowser();
     const b = builder();
     b.blocks[0].locked = true;
 
     b.remove(0);
 
-    assert.equal(calls.confirm, 0);
-    assert.equal(b.pendingDeletions, 0);
-    assert.equal(b.blocks.length, 2);
+    assert.equal(calls.confirm, 1);
+    assert.equal(b.pendingDeletions, 1);
+    assert.equal(b.blocks.length, 1);
 });
 
 // ------------------------------------------------------------ enregistrement
@@ -678,13 +678,6 @@ test('l aide du contenu d un item compte ses blocs de contenu', () => {
     b.selectedUid = b.blocks[0].children[0].uid;
 
     assert.match(b.itemContentHint, /1 bloc/);
-});
-
-test('un item recoit son lien d edition depuis le serveur', () => {
-    const b = accordionBuilder();
-    const item = b.hydrate({ id: 40, type: 'accordeon_item', label: 'Item', locked: false, slot_index: 0, editUrl: '/admin/x', data: { title: 'Q' }, children: [] }, 'b7');
-
-    assert.equal(item.editUrl, '/admin/x');
 });
 
 test('la limite d items est exposee a la vue', () => {

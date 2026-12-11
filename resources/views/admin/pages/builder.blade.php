@@ -12,7 +12,6 @@
     <noscript>
         <p class="rounded-lg border border-cidst-border bg-cidst-surface p-4 text-sm">
             Le Page Builder nécessite JavaScript.
-            <a href="{{ $builder['classicUrl'] }}" class="font-medium text-cidst-primary underline">Utiliser l'éditeur classique</a>
         </p>
     </noscript>
 
@@ -24,7 +23,6 @@
 
             {{-- Barre d'actions --}}
             <div class="sticky top-16 z-30 mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-cidst-border bg-cidst-surface/95 p-3 shadow-sm backdrop-blur">
-                <a href="{{ $builder['classicUrl'] }}" class="rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary">Éditeur classique</a>
                 <p role="status" aria-live="polite" class="min-w-0 flex-1 text-sm"
                    x-bind:class="statusKind === 'ok' ? 'text-cidst-success' : (statusKind === 'error' ? 'text-cidst-danger' : 'text-cidst-muted')"
                    x-text="status || (dirty ? 'Modifications non enregistrées' : '')"></p>
@@ -158,7 +156,7 @@
                                         aria-label="Monter le bloc" x-bind:disabled="index === 0" x-on:click.stop="move(index, -1)">&uarr;</button>
                                 <button type="button" class="rounded p-1.5 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
                                         aria-label="Descendre le bloc" x-bind:disabled="index === blocks.length - 1" x-on:click.stop="move(index, 1)">&darr;</button>
-                                <button type="button" x-show="!block.locked" class="rounded p-1.5 text-cidst-danger hover:bg-cidst-danger-soft"
+                                <button type="button" class="rounded p-1.5 text-cidst-danger hover:bg-cidst-danger-soft"
                                         aria-label="Supprimer le bloc" x-on:click.stop="remove(index)">&times;</button>
                             </div>
                         </div>
@@ -218,9 +216,6 @@
                                             </template>
                                         </select>
                                     </fieldset>
-
-                                    <a x-show="current.id && current.editUrl" x-bind:href="current.editUrl"
-                                       class="inline-block rounded-lg border border-cidst-border px-3 py-2 text-sm font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary">Ouvrir l'item dans l'éditeur classique</a>
                                 </div>
                             </template>
 
@@ -246,8 +241,7 @@
 
                             <template x-if="current.locked">
                                 <div class="space-y-3 text-sm text-cidst-muted">
-                                    <p>Ce bloc est géré par l'éditeur classique. Le Page Builder le conserve tel quel, avec son contenu imbriqué : vous pouvez seulement le déplacer.</p>
-                                    <a x-bind:href="current.editUrl" class="inline-block rounded-lg border border-cidst-border px-3 py-2 font-medium text-cidst-text hover:border-cidst-primary hover:text-cidst-primary">Modifier dans l'éditeur classique</a>
+                                    <p>Ce type de bloc n'est pas connu du Page Builder. Il est conservé tel quel, avec son contenu imbriqué : vous pouvez le déplacer ou le supprimer.</p>
                                 </div>
                             </template>
 

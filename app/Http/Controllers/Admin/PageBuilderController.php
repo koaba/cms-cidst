@@ -30,7 +30,7 @@ class PageBuilderController extends Controller
             ->with(['media', 'children.media', 'children.children.media'])
             ->orderBy('order')
             ->get()
-            ->map(fn (PageBlock $block) => $this->blockPayload($block, $page, $labels))
+            ->map(fn (PageBlock $block) => $this->blockPayload($block, $labels))
             ->all();
 
         $types = collect(BlockFieldCatalog::all())
@@ -41,7 +41,6 @@ class PageBuilderController extends Controller
             'page' => $page,
             'builder' => [
                 'saveUrl' => route('admin.pages.builder.save', $page),
-                'classicUrl' => route('admin.pages.blocks.index', $page),
                 'types' => $types,
                 'nestableTypes' => BlockSyncService::nestableTypes(),
                 'blocks' => $blocks,
@@ -62,7 +61,7 @@ class PageBuilderController extends Controller
      * @param  array<string, string>  $labels
      * @return array<string, mixed>
      */
-    private function blockPayload(PageBlock $block, Page $page, array $labels, bool $nested = false): array
+    private function blockPayload(PageBlock $block, array $labels, bool $nested = false): array
     {
         $editable = in_array($block->type, BlockSyncService::editableTypes(), true);
 
@@ -78,9 +77,7 @@ class PageBuilderController extends Controller
         }
 
         if (! $editable) {
-            return $base + ['childrenCount' => $nested ? 0 : $block->children_count] + ($nested ? [] : [
-                'editUrl' => route('admin.pages.blocks.edit', [$page, $block->id]),
-            ]);
+            return $base + ['childrenCount' => $nested ? 0 : $block->children_count];
         }
 
         $payload = $base + ['data' => $block->data ?? []] + $this->mediaPayload($block);
@@ -89,8 +86,8 @@ class PageBuilderController extends Controller
             $payload['children'] = $block->children
                 ->sortBy([['slot_index', 'asc'], ['order', 'asc'], ['id', 'asc']])
                 ->map(fn (PageBlock $child) => $child->type === BlockSyncService::ITEM_TYPE
-                    ? $this->itemPayload($child, $page, $labels)
-                    : $this->blockPayload($child, $page, $labels, true))
+                    ? $this->itemPayload($child, $labels)
+                    : $this->blockPayload($child, $labels, true))
                 ->values()->all();
         }
 
@@ -104,7 +101,7 @@ class PageBuilderController extends Controller
      * @param  array<string, string>  $labels
      * @return array<string, mixed>
      */
-    private function itemPayload(PageBlock $item, Page $page, array $labels): array
+    private function itemPayload(PageBlock $item, array $labels): array
     {
         return [
             'id' => $item->id,
@@ -112,11 +109,10 @@ class PageBuilderController extends Controller
             'label' => (string) config('page_blocks.internal_types.'.BlockSyncService::ITEM_TYPE),
             'locked' => false,
             'slot_index' => $item->slot_index,
-            'editUrl' => route('admin.pages.blocks.items.edit', [$page, $item->parent_id, $item->id]),
             'data' => $item->data ?? [],
             'children' => $item->getRelation('children')
                 ->sortBy([['order', 'asc'], ['id', 'asc']])
-                ->map(fn (PageBlock $content) => $this->blockPayload($content, $page, $labels, true))
+                ->map(fn (PageBlock $content) => $this->blockPayload($content, $labels, true))
                 ->values()->all(),
         ];
     }

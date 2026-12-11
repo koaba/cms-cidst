@@ -251,7 +251,6 @@ export function pageBuilder() {
                 type: raw.type,
                 label: raw.label,
                 locked: raw.locked,
-                editUrl: raw.editUrl ?? null,
                 childrenCount: raw.childrenCount ?? 0,
                 media: raw.media ?? null,
                 mediaId: null,
@@ -273,7 +272,6 @@ export function pageBuilder() {
                 type,
                 label: definition.label,
                 locked: false,
-                editUrl: null,
                 childrenCount: 0,
                 media: null,
                 mediaId: null,
@@ -333,7 +331,6 @@ export function pageBuilder() {
                 type: ITEM_TYPE,
                 label: 'Item d\'accordéon',
                 locked: false,
-                editUrl: null,
                 childrenCount: 0,
                 media: null,
                 mediaId: null,
@@ -499,7 +496,7 @@ export function pageBuilder() {
             const editable = this.itemContents(this.current).length;
             const locked = (this.current.children ?? []).length - editable;
 
-            return `Contenu : ${editable} bloc(s)${locked > 0 ? `, plus ${locked} géré${locked > 1 ? 's' : ''} par l'éditeur classique` : ''}.`;
+            return `Contenu : ${editable} bloc(s)${locked > 0 ? `, plus ${locked} de type inconnu, conservé${locked > 1 ? 's' : ''} tel quel` : ''}.`;
         },
 
         /** « image » ou « video » : nature du media unique du bloc courant. */
@@ -772,7 +769,7 @@ export function pageBuilder() {
 
         remove(index) {
             const block = this.blocks[index];
-            if (!block || block.locked) return;
+            if (!block) return;
             if (block.id && !window.confirm('Supprimer ce bloc ? La suppression sera appliquée à l\'enregistrement.')) return;
 
             if (block.id) this.pendingDeletions++;

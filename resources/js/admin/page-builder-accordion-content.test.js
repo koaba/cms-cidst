@@ -413,7 +413,7 @@ test('l aide d un item compte aussi ses blocs verrouilles et le dit', () => {
     const b = contentBuilder();
     b.selectedUid = b.blocks[0].children[0].uid;
 
-    assert.match(b.itemContentHint, /1 géré par l'éditeur classique/);
+    assert.match(b.itemContentHint, /1 de type inconnu, conservé tel quel/);
 });
 
 test('l aide du contenu est vide hors d un item', () => {
