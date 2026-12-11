@@ -102,10 +102,3 @@ it('autorise le role Publication', function () {
         ->assertOk()
         ->assertSee('data-page-builder', false);
 });
-
-it('est relie depuis l\'editeur classique', function () {
-    $this->actingAs($this->admin)
-        ->get(route('admin.pages.blocks.index', $this->page))
-        ->assertOk()
-        ->assertSee(route('admin.pages.builder.show', $this->page), false);
-});

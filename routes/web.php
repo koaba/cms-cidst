@@ -14,7 +14,6 @@ use App\Http\Controllers\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Admin\MediaOrderController;
 use App\Http\Controllers\Admin\MenuController as AdminMenuController;
 use App\Http\Controllers\Admin\NewsTickerController as AdminNewsTickerController;
-use App\Http\Controllers\Admin\PageBlockController as AdminPageBlockController;
 use App\Http\Controllers\Admin\PageBuilderController as AdminPageBuilderController;
 use App\Http\Controllers\Admin\PageBuilderPdfController as AdminPageBuilderPdfController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
@@ -68,15 +67,6 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin, UserRole::
     Route::get('/admin/guide', GuideController::class)->name('admin.guide');
     Route::resource('admin/articles', AdminArticleController::class)->names('admin.articles')->middlewareFor('destroy', 'confirm.delete');
     Route::resource('admin/pages', AdminPageController::class)->names('admin.pages')->middlewareFor('destroy', 'confirm.delete');
-    Route::prefix('admin/pages/{page}/blocks')->name('admin.pages.blocks.')->group(function () {
-        Route::get('/', [AdminPageBlockController::class, 'index'])->name('index');
-        Route::get('/create/{type}', [AdminPageBlockController::class, 'create'])->name('create');
-        Route::post('/', [AdminPageBlockController::class, 'store'])->name('store');
-        Route::get('/{blockId}/edit', [AdminPageBlockController::class, 'edit'])->name('edit');
-        Route::put('/{blockId}', [AdminPageBlockController::class, 'update'])->name('update');
-        Route::delete('/{blockId}', [AdminPageBlockController::class, 'destroy'])->name('destroy')->middleware('confirm.delete');
-        Route::post('/reorder', [AdminPageBlockController::class, 'reorder'])->name('reorder');
-    });
     Route::get('admin/pages/{page}/builder', [AdminPageBuilderController::class, 'show'])->name('admin.pages.builder.show');
     Route::post('admin/pages/{page}/builder', [AdminPageBuilderController::class, 'save'])->name('admin.pages.builder.save');
     Route::post('admin/pages/{page}/builder/pdf', [AdminPageBuilderPdfController::class, 'store'])->middleware('throttle:30,1')->name('admin.pages.builder.pdf.store');

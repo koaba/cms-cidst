@@ -122,12 +122,3 @@ it('refuse un utilisateur sans role', function () {
 it('refuse un visiteur non connecte', function () {
     $this->postJson(route('admin.pages.builder.pdf.store', $this->page), [])->assertUnauthorized();
 });
-
-it('laisse le bloc classique creer son document a la volee', function () {
-    $this->actingAs($this->admin)->post(route('admin.pages.blocks.store', $this->page), [
-        'type' => 'pdf', 'pdf_source' => 'new', 'pdf_title' => 'Via le classique', 'pdfs' => [pbpuPdf()],
-    ])->assertSessionHasNoErrors();
-
-    $bloc = $this->page->blocks()->whereNull('parent_id')->firstOrFail();
-    expect(PdfDocument::findOrFail($bloc->data['pdf_document_id'])->title)->toBe('Via le classique');
-});
