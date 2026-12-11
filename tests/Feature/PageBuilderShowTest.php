@@ -32,7 +32,7 @@ it('affiche le builder avec les blocs racine dans l\'ordre', function () {
         ->assertViewHas('builder', function (array $builder) use ($texte, $cols) {
             expect(array_column($builder['blocks'], 'id'))->toBe([$cols->id, $texte->id]);
             expect($builder['saveUrl'])->toBe(route('admin.pages.builder.save', $this->page));
-            expect($builder['classicUrl'])->toBe(route('admin.pages.blocks.index', $this->page));
+            expect($builder)->not->toHaveKey('classicUrl');
 
             return true;
         });
@@ -50,7 +50,7 @@ it('n\'expose pas les donnees d\'un bloc verrouille', function () {
             expect($block['locked'])->toBeTrue();
             expect($block)->not->toHaveKey('data');
             expect($block['childrenCount'])->toBe(1);
-            expect($block['editUrl'])->toBe(route('admin.pages.blocks.edit', [$this->page, $cols->id]));
+            expect($block)->not->toHaveKey('editUrl');
 
             return true;
         });
