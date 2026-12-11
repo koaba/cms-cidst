@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Article;
+use App\Models\Page;
 use App\Models\SiteSetting;
 
 it('affiche les articles publiés récents dans la sidebar', function () {
@@ -41,19 +42,37 @@ it('limite la sidebar à 5 articles', function () {
     $response->assertSee('Actualités récentes');
 });
 
-it('affiche le plugin Facebook quand facebook_url est renseignée', function () {
+it('affiche une carte qui ouvre la page Facebook quand facebook_url est renseignée', function () {
     SiteSetting::current()->update(['facebook_url' => 'https://facebook.com/cidst']);
-    $response = $this->get('/pages');
-    $response->assertOk();
-    $response->assertSee('facebook.com/plugins/page.php', false);
-    $response->assertSee(urlencode('https://facebook.com/cidst'), false);
-});
-it('n\'affiche pas de plugin Facebook quand facebook_url est vide', function () {
-    SiteSetting::current()->update(['facebook_url' => null]);
-    $response = $this->get('/pages');
 
-    $response->assertOk();
-    $response->assertDontSee('facebook.com/plugins/page.php');
+    $this->get('/pages')
+        ->assertOk()
+        ->assertSee('Suivez-nous sur Facebook')
+        ->assertSee('href="https://facebook.com/cidst"', false)
+        ->assertSee('target="_blank"', false)
+        ->assertSee('rel="noopener noreferrer"', false);
+});
+
+it('ne charge aucun contenu Facebook externe dans la sidebar', function () {
+    SiteSetting::current()->update(['facebook_url' => 'https://facebook.com/cidst']);
+
+    $this->get('/pages')
+        ->assertOk()
+        ->assertDontSee('facebook.com/plugins', false)
+        ->assertDontSee('<iframe', false);
+});
+
+it('n\'affiche pas la carte Facebook quand facebook_url est vide', function () {
+    SiteSetting::current()->update(['facebook_url' => null]);
+
+    $this->get('/pages')->assertOk()->assertDontSee('Suivez-nous sur Facebook');
+});
+
+it('garde les actualités récentes dans la sidebar de la page d\'accueil', function () {
+    $page = Page::factory()->create(['title' => 'Accueil', 'slug' => 'accueil']);
+    SiteSetting::current()->update(['home_page_id' => $page->id]);
+
+    $this->get('/')->assertOk()->assertViewIs('public.pages.home')->assertSee('Actualités récentes');
 });
 
 it('affiche un état vide propre quand aucune actualité n\'existe', function () {
