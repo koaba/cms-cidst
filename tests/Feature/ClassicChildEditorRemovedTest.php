@@ -27,12 +27,12 @@ it('ne declare plus la route classique', function (string $name) {
     expect(Route::has($name))->toBeFalse();
 })->with('routes des enfants classiques');
 
-it('ne contient plus les controleurs des enfants classiques', function (string $class) {
-    expect(class_exists($class))->toBeFalse();
+it('ne contient plus les fichiers des controleurs des enfants classiques', function (string $file) {
+    expect(file_exists(app_path('Http/Controllers/Admin/'.$file.'.php')))->toBeFalse();
 })->with([
-    'App\\Http\\Controllers\\Admin\\ColumnChildBlockController',
-    'App\\Http\\Controllers\\Admin\\AccordionItemController',
-    'App\\Http\\Controllers\\Admin\\AccordionItemContentController',
+    'ColumnChildBlockController',
+    'AccordionItemController',
+    'AccordionItemContentController',
 ]);
 
 it('affiche la page classique d un bloc colonnes sans la zone des enfants', function () {
