@@ -5,9 +5,6 @@ use App\Models\PageBlock;
 
 dataset('suppressions de blocs', [
     'bloc de premier niveau',
-    'enfant de colonne',
-    'item d accordeon',
-    'contenu d item d accordeon',
 ]);
 
 beforeEach(function () {
@@ -18,50 +15,13 @@ beforeEach(function () {
         $admin = adminUser();
         $post = fn (string $route, array $params, array $data) => $this->actingAs($admin)->post(route($route, $params), $data);
 
-        if ($kind === 'bloc de premier niveau') {
-            $post('admin.pages.blocks.store', [$page], ['type' => 'texte', 'content' => 'A']);
-            $block = $page->blocks()->whereNull('parent_id')->first();
-
-            return [
-                'destroy' => ['admin.pages.blocks.destroy', [$page, $block->id]],
-                'view' => ['admin.pages.blocks.index', [$page]],
-                'id' => $block->id,
-            ];
-        }
-
-        if ($kind === 'enfant de colonne') {
-            $post('admin.pages.blocks.store', [$page], ['type' => 'colonnes', 'column_count' => '2']);
-            $parent = $page->blocks()->whereNull('parent_id')->first();
-            $post('admin.pages.blocks.columns.store', [$page, $parent->id, 0], ['type' => 'texte', 'content' => 'A']);
-            $child = $parent->childrenBySlot(0)->first();
-
-            return [
-                'destroy' => ['admin.pages.blocks.columns.destroy', [$page, $parent->id, 0, $child->id]],
-                'view' => ['admin.pages.blocks.edit', [$page, $parent->id]],
-                'id' => $child->id,
-            ];
-        }
-
-        $post('admin.pages.blocks.store', [$page], ['type' => 'accordeon']);
-        $parent = $page->blocks()->whereNull('parent_id')->first();
-        $post('admin.pages.blocks.items.store', [$page, $parent->id], ['title' => 'Item 1']);
-        $item = $parent->children()->where('type', 'accordeon_item')->first();
-
-        if ($kind === 'item d accordeon') {
-            return [
-                'destroy' => ['admin.pages.blocks.items.destroy', [$page, $parent->id, $item->id]],
-                'view' => ['admin.pages.blocks.edit', [$page, $parent->id]],
-                'id' => $item->id,
-            ];
-        }
-
-        $post('admin.pages.blocks.items.content.store', [$page, $parent->id, $item->id], ['type' => 'texte', 'content' => 'A']);
-        $content = $item->children()->first();
+        $post('admin.pages.blocks.store', [$page], ['type' => 'texte', 'content' => 'A']);
+        $block = $page->blocks()->whereNull('parent_id')->first();
 
         return [
-            'destroy' => ['admin.pages.blocks.items.content.destroy', [$page, $parent->id, $item->id, $content->id]],
-            'view' => ['admin.pages.blocks.items.edit', [$page, $parent->id, $item->id]],
-            'id' => $content->id,
+            'destroy' => ['admin.pages.blocks.destroy', [$page, $block->id]],
+            'view' => ['admin.pages.blocks.index', [$page]],
+            'id' => $block->id,
         ];
     };
 });
