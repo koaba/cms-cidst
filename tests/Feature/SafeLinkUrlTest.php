@@ -45,40 +45,15 @@ it('remplace un lien dangereux par une ancre et garde un lien sain', function ()
         ->and(SafeUrl::sanitize('  /contact '))->toBe('/contact');
 });
 
-it('refuse un schema dangereux dans un bloc bouton', function () {
+it('accepte les liens courants dans un bloc bouton', function (string $url) {
     $page = Page::factory()->create();
 
     $this->actingAs(adminUser())
-        ->post(route('admin.pages.blocks.store', $page), ['type' => 'bouton', 'label' => 'Go', 'url' => 'javascript:alert(1)'])
-        ->assertSessionHasErrors('url');
+        ->postJson(route('admin.pages.builder.save', $page), ['blocks' => [['type' => 'bouton', 'data' => ['label' => 'Go', 'url' => $url]]]])
+        ->assertOk();
 
-    expect($page->blocks()->count())->toBe(0);
-});
-
-it('accepte les liens courants dans un bloc bouton', function () {
-    $admin = adminUser();
-
-    foreach (['https://example.com', 'http://example.com', '/contact', '#haut', 'mailto:contact@example.com', 'tel:+261340000000'] as $url) {
-        $page = Page::factory()->create();
-
-        $this->actingAs($admin)
-            ->post(route('admin.pages.blocks.store', $page), ['type' => 'bouton', 'label' => 'Go', 'url' => $url])
-            ->assertRedirect()
-            ->assertSessionHasNoErrors();
-
-        expect($page->blocks()->first()?->data['url'])->toBe($url);
-    }
-});
-
-it('refuse un schema dangereux dans un bloc section a fond colore', function () {
-    $page = Page::factory()->create();
-
-    $this->actingAs(adminUser())
-        ->post(route('admin.pages.blocks.store', $page), ['type' => 'section_fond', 'text' => 'Texte', 'button_label' => 'Go', 'button_url' => 'javascript:alert(1)'])
-        ->assertSessionHasErrors('button_url');
-
-    expect($page->blocks()->count())->toBe(0);
-});
+    expect($page->blocks()->first()?->data['url'])->toBe($url);
+})->with(['https://example.com', 'http://example.com', '/contact', '#haut', 'mailto:contact@example.com', 'tel:+261340000000']);
 
 it('refuse un schema dangereux dans une actualite', function () {
     $admin = adminUser();

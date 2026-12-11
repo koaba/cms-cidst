@@ -37,14 +37,12 @@ it('enregistre chaque type de nestable_in_columns', function () {
         ->and(array_intersect($nestable, ['colonnes', 'accordeon_item']))->toBe([]);
 });
 
-it('fournit une vue admin et une vue publique pour chaque type', function () {
+it('fournit une vue publique pour chaque type', function () {
     $missing = [];
 
     foreach (array_keys(config('page_blocks.types')) as $type) {
-        foreach (['admin.pages.blocks.partials._', 'pages.blocks._'] as $prefix) {
-            if (! view()->exists($prefix.$type)) {
-                $missing[] = $prefix.$type;
-            }
+        if (! view()->exists('pages.blocks._'.$type)) {
+            $missing[] = 'pages.blocks._'.$type;
         }
     }
 

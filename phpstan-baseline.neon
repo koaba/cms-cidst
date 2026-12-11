@@ -106,12 +106,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/PageBlockController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
-			identifier: property.notFound
-			count: 1
 			path: app/Http/Controllers/Admin/PageBuilderController.php
 
 		-
