@@ -1,13 +1,10 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Http\Controllers\Admin\AccordionItemContentController as AdminAccordionItemContentController;
-use App\Http\Controllers\Admin\AccordionItemController as AdminAccordionItemController;
 use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Admin\AudienceController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
-use App\Http\Controllers\Admin\ColumnChildBlockController as AdminColumnChildBlockController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FestivalController;
@@ -79,30 +76,6 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin, UserRole::
         Route::put('/{blockId}', [AdminPageBlockController::class, 'update'])->name('update');
         Route::delete('/{blockId}', [AdminPageBlockController::class, 'destroy'])->name('destroy')->middleware('confirm.delete');
         Route::post('/reorder', [AdminPageBlockController::class, 'reorder'])->name('reorder');
-
-        Route::prefix('{blockId}/columns/{slotIndex}')->name('columns.')->group(function () {
-            Route::get('/create/{type}', [AdminColumnChildBlockController::class, 'create'])->name('create');
-            Route::post('/', [AdminColumnChildBlockController::class, 'store'])->name('store');
-            Route::get('/{childId}/edit', [AdminColumnChildBlockController::class, 'edit'])->name('edit');
-            Route::put('/{childId}', [AdminColumnChildBlockController::class, 'update'])->name('update');
-            Route::delete('/{childId}', [AdminColumnChildBlockController::class, 'destroy'])->name('destroy')->middleware('confirm.delete');
-        });
-
-        Route::prefix('{blockId}/items')->name('items.')->group(function () {
-            Route::post('/', [AdminAccordionItemController::class, 'store'])->name('store');
-            Route::get('/{itemId}/edit', [AdminAccordionItemController::class, 'edit'])->name('edit');
-            Route::put('/{itemId}', [AdminAccordionItemController::class, 'update'])->name('update');
-            Route::delete('/{itemId}', [AdminAccordionItemController::class, 'destroy'])->name('destroy')->middleware('confirm.delete');
-            Route::post('/reorder', [AdminAccordionItemController::class, 'reorder'])->name('reorder');
-
-            Route::prefix('{itemId}/content')->name('content.')->group(function () {
-                Route::get('/create/{type}', [AdminAccordionItemContentController::class, 'create'])->name('create');
-                Route::post('/', [AdminAccordionItemContentController::class, 'store'])->name('store');
-                Route::get('/{contentId}/edit', [AdminAccordionItemContentController::class, 'edit'])->name('edit');
-                Route::put('/{contentId}', [AdminAccordionItemContentController::class, 'update'])->name('update');
-                Route::delete('/{contentId}', [AdminAccordionItemContentController::class, 'destroy'])->name('destroy')->middleware('confirm.delete');
-            });
-        });
     });
     Route::get('admin/pages/{page}/builder', [AdminPageBuilderController::class, 'show'])->name('admin.pages.builder.show');
     Route::post('admin/pages/{page}/builder', [AdminPageBuilderController::class, 'save'])->name('admin.pages.builder.save');

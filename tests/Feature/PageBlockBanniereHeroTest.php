@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Media;
 use App\Models\Page;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -159,29 +158,6 @@ it('remplace l image quand une nouvelle est fournie', function () {
     expect($media->first()->original_name)->toBe('apres.jpg');
 });
 
-it('ne permet pas d imbriquer un hero dans une colonne', function () {
-    $page = Page::factory()->create();
-    $page->blocks()->create([
-        'type' => 'colonnes',
-        'data' => ['column_count' => 2],
-        'order' => 0,
-    ]);
-    $parent = $page->blocks()->whereNull('parent_id')->first();
-
-    $response = $this->actingAs($this->admin)->post(
-        route('admin.pages.blocks.columns.store', [$page, $parent->id, 0]),
-        [
-            'type' => 'banniere_hero',
-            'titre' => 'Interdit',
-            'image' => UploadedFile::fake()->image('hero.jpg'),
-        ]
-    );
-
-    $response->assertNotFound();
-    expect(Page::find($page->id)->blocks()->where('type', 'banniere_hero')->count())->toBe(0);
-    expect(Media::count())->toBe(0);
-});
-
 it('conserve le bouton a la creation puis a la mise a jour', function () {
     $page = Page::factory()->create();
 
@@ -215,23 +191,4 @@ it('conserve le bouton a la creation puis a la mise a jour', function () {
     expect($data['titre'])->toBe('Titre modifie');
     expect($data['bouton_texte'])->toBe('En savoir plus');
     expect($data['overlay_opacity'])->toBe(65);
-});
-
-it('refuse le formulaire hero dans une colonne mais accepte texte', function () {
-    $page = Page::factory()->create();
-    $parent = $page->blocks()->create([
-        'type' => 'colonnes',
-        'data' => ['column_count' => 2],
-        'order' => 0,
-    ]);
-
-    $hero = $this->actingAs($this->admin)
-        ->get(route('admin.pages.blocks.columns.create', [$page, $parent->id, 0, 'banniere_hero']))
-        ->status();
-    $texte = $this->actingAs($this->admin)
-        ->get(route('admin.pages.blocks.columns.create', [$page, $parent->id, 0, 'texte']))
-        ->status();
-
-    expect($hero)->toBe(404);
-    expect($texte)->toBe(200);
 });

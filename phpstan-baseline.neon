@@ -7,24 +7,6 @@ parameters:
 			path: app/Console/Commands/MigrateVideosToMedia.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/AccordionItemContentController.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Controllers\\Admin\\AccordionItemController\:\:\$blockMedia\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/Admin/AccordionItemController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/AccordionItemController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Article\:\:\$coverMedia\.$#'
 			identifier: property.notFound
 			count: 1
@@ -89,12 +71,6 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/Admin/CategoryController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ColumnChildBlockController.php
 
 		-
 			message: '#^Relation ''user'' is not found in App\\Models\\Article model\.$#'
