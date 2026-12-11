@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\SitemapController;
 use App\Models\Page;
 use App\Models\SiteSetting;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Page a blocs servie sur "/" (site_settings.home_page_id).
@@ -31,5 +33,12 @@ final class HomePage
         $page = $id === null ? null : Page::find($id);
 
         return $page?->isPubliclyVisible() ? $page : null;
+    }
+
+    /** Choisit (ou retire, avec null) la page d'accueil et vide le cache du sitemap, qui ne la liste pas. */
+    public static function choose(?int $pageId): void
+    {
+        SiteSetting::current()->update(['home_page_id' => $pageId]);
+        Cache::forget(SitemapController::CACHE_KEY);
     }
 }
