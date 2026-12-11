@@ -199,8 +199,8 @@ class BlockMediaService
      * Crée un document PDF dans la catégorie « Non classé » (auto-créée) à partir des champs
      * pdf_title, pdfs et apply_watermark de la requête. Les fichiers passent par
      * MediaSyncService::syncPdfDocument(), donc par pdfCallback() : filigrane et traitement
-     * différé sont ceux du module Documents PDF. Point d'entrée commun du bloc classique et
-     * de l'envoi depuis le Page Builder.
+     * différé sont ceux du module Documents PDF. Point d'entrée de l'envoi depuis le Page
+     * Builder.
      */
     public function createPdfDocument(Request $request): PdfDocument
     {

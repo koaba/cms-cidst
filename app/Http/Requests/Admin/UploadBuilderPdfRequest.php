@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Envoi d'un nouveau document PDF depuis le Page Builder. Les limites (nombre, poids, type)
- * viennent des règles du bloc pdf : une seule source avec l'éditeur classique.
+ * viennent des règles du bloc pdf (PdfRules) : une seule source.
  */
 class UploadBuilderPdfRequest extends FormRequest
 {
