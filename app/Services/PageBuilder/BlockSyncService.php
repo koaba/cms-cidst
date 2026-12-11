@@ -39,7 +39,7 @@ class BlockSyncService
     /** Type interne des items d'un accordeon (absent du catalogue : jamais cree seul). */
     public const ITEM_TYPE = 'accordeon_item';
 
-    /** Nombre maximal d'images d'une galerie (meme limite que l'editeur classique). */
+    /** Nombre maximal d'images d'une galerie (limite de la galerie du Builder). */
     public const MAX_GALLERY_ITEMS = 20;
 
     public function __construct(private BlockMediaService $blockMedia) {}

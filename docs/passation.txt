@@ -1,4 +1,4 @@
-PASSATION TECHNIQUE - CMS CIDST - etat au 10 decembre 2026
+PASSATION TECHNIQUE - CMS CIDST - etat au 11 decembre 2026
 ==========================================================
 
 UNIQUE document de passation du depot : il remplace toutes les passations precedentes (#44 a #54), supprimees
@@ -30,8 +30,15 @@ Production prevue : VPS Ubuntu 24.04, Nginx, PHP-FPM 8.3, MySQL, Let's Encrypt.
 CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESSION_DRIVER=database.
 
 
-2. ETAT AU 10/12/2026
+2. ETAT AU 11/12/2026
 ---------------------
+MISE A JOUR 11/12 : master == origin/master == b6389cd (tag stable-2026-12-11-builder-d3b). L'EDITEUR CLASSIQUE DE
+BLOCS EST SUPPRIME (D1 liens, D2 enfants de colonne et items d'accordeon, D3 PageBlockController + ManagesBlocks +
+vues admin/pages/blocks + routes admin.pages.blocks.*). Tests de non-regression : ClassicEditorRemovedTest. Tags :
+stable-2026-12-11-builder-sans-classique, -builder-d2, -parite-builder-media, -builder-d3b. Le Builder est
+l'UNIQUE editeur de blocs. Le chiffre de suite complete ci-dessous date du 10/12 (apres D3 : [non verifie]).
+Le reste de cette section decrit l'etat au 10/12 et peut etre en retard : le code et les tests font foi.
+
 master == origin/master == 6aca88e ("Merge branch 'fix/pdf-filigrane-synchrone'"), tag
 stable-2026-12-10-pdf-filigrane-synchrone. Aucune branche de lot ouverte. Verifie le 10/12 sur le poste du
 client : master propre et aligne, aucun tag local non pousse, git stash list VIDE.
@@ -303,7 +310,7 @@ Lots livres :
     ['pdf_status' => Pending, 'pdf_status_at' => now()] (pdf_watermark n'est plus pose). Miniature generee UNE
     fois (deux fois seulement pour un ancien PDF en attente avec pdf_watermark vrai : compression, PUIS filigrane,
     puis miniature regeneree). Tests avec watermarkPdf()->never() (CategoryPdfCompression, ArticlePdfTest,
-    PdfCompressorTest, PageBlockPdfCompression) = cas "filigrane non demande" : toujours valides.
+    PdfCompressorTest ; PageBlockPdfCompression supprime avec l'editeur classique) = cas "filigrane non demande" : toujours valides.
 ABANDONNE : ancien "lot B" (PdfRules, PageBuilderPdfTest, BlockPdfRenderTest, contrat DeclaresBuilderOnlyFields)
   et la branche feat/builder-bloc-pdf de l'assistant : jamais livres, ne pas reprendre.
 Bloc "sliders" (lot 2a, 10/12) : type 'sliders' (catalogue, App\Blocks\Rules\SlidersRules, config page_blocks.types ;
@@ -320,8 +327,9 @@ Commande home:create-page (lot 3, 10/12) : App\Console\Commands\CreateHomePage +
   dangereux ignore et signale), colonnes "Notre mission" (3 textes Fiable/Structuree/Accessible), bloc sliders.
   Ne choisit PAS la page (home_page_id reste intact). Refuse une seconde page de meme slug sans --force.
   hero_eyebrow n'a pas de bloc equivalent : signale, non repris. Tests : tests/Feature/HomeCreatePageCommandTest.php (hcp).
-Editeur classique (A SUPPRIMER apres parite, decision client) : Admin\PageBlockController, vues
-  resources/views/admin/pages/blocks/*, routes admin.pages.blocks.* (routes/web.php) et leurs tests.
+Editeur classique : SUPPRIME le 11/12 (etapes D1 a D3). Il n'existe plus de PageBlockController, de trait
+  ManagesBlocks, de vues admin/pages/blocks/* ni de routes admin.pages.blocks.* ; la vue admin _sliders de
+  l'editeur classique a disparu avec lui (un nouveau type de bloc n'a donc plus besoin de vue admin).
 Accueil (lot feat/accueil-page) : site_settings.home_page_id (FK pages, nullOnDelete, cast integer) choisi par le
   Super Admin dans Administration > Pages (bouton "Definir comme accueil" / "Retirer de l'accueil", route PUT
   admin.home-page.update, Admin\HomePageController, UpdateHomePageRequest). App\Support\HomePage : id(), is(Page),
@@ -496,8 +504,8 @@ Decisions du client (08-10/12) : (1) transferer TOUTES les options de l'editeur 
         page, voir 3quater) ; reste 2b = inspecteur verifie dans le builder (JS), 2c = welcome reutilise la vue.
      c) commande qui cree la page "Accueil" a partir de l'accueil actuel (banniere_hero depuis hero_* et cta_*,
         colonnes "Notre mission", bloc sliders), sans la choisir automatiquement. Lot 3 FAIT (voir 3quater).
-  2. PARITE editeur classique -> Builder (banniere comprise : celle qui contient tout l'editeur classique), puis
-     suppression de PageBlockController, vues admin/pages/blocks/*, routes admin.pages.blocks.* et leurs tests.
+  2. PARITE editeur classique -> Builder puis suppression de l'editeur classique : FAIT le 11/12 (D0 a D3, voir
+     section 2). D4 (nettoyage des commentaires et de cette passation) : FAIT.
   3. CONTROLE VISUEL (sans code ; voir aussi tests/Feature/AccessibilityBaseTest.php) AVANT Noel (15/12/2026) : admin/festivals, page Sauvegardes (bandeaux
      done / failed / running a partir d'un restauration.json de test, formulaire de confirmation, mobile), dates
      simulees (Noel 2026-12-20, Nouvel An 2026-12-31, Paques 2027-03-25, Pentecote 2027-05-14, Independance
