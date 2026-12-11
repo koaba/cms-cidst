@@ -28,20 +28,14 @@
 
     @if ($facebookUrl)
         <div class="border-t border-cidst-border mt-3 pt-3">
-            <p class="text-xs font-medium text-cidst-text mb-2">Suivez-nous sur Facebook</p>
-            <div class="rounded-lg overflow-hidden">
-                <iframe
-                    src="https://www.facebook.com/plugins/page.php?href={{ urlencode($facebookUrl) }}&tabs=timeline&width=280&height=400&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false&lazy=true"
-                    width="100%"
-                    height="400"
-                    style="border:none; overflow:hidden;"
-                    scrolling="no"
-                    frameborder="0"
-                    allowfullscreen="true"
-                    allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                    loading="lazy">
-                </iframe>
-            </div>
+            <a href="{{ $facebookUrl }}" target="_blank" rel="noopener noreferrer"
+               class="group flex items-center gap-3 rounded-lg border border-cidst-border bg-cidst-bg p-3 transition hover:border-cidst-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cidst-primary">
+                <x-footer-icon name="facebook" />
+                <span class="min-w-0">
+                    <span class="block text-xs font-semibold text-cidst-text underline-offset-4 group-hover:underline">Suivez-nous sur Facebook</span>
+                    <span class="block text-[11px] text-cidst-muted">Ouvrir notre page officielle<span class="sr-only"> (nouvel onglet)</span></span>
+                </span>
+            </a>
         </div>
     @endif
 </aside>
