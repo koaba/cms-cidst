@@ -41,7 +41,7 @@ it('expose le lien d edition du contenu de chaque item', function () {
 
             expect($builder['blocks'][0]['id'])->toBe($accordeon->id)
                 ->and($payload['id'])->toBe($item->id)
-                ->and($payload['editUrl'])->toBe(route('admin.pages.blocks.items.edit', [$this->page, $accordeon->id, $item->id]));
+                ->and($payload)->not->toHaveKey('editUrl');
 
             return true;
         });
@@ -99,10 +99,10 @@ it('propose un retour a l item, et non aux colonnes, pour un contenu d item', fu
         ->assertSee('Retour à l\'item', false);
 });
 
-it('garde un acces a l editeur classique depuis un item enregistre', function () {
+it('ne renvoie plus vers l editeur classique depuis un item enregistre', function () {
     $this->actingAs($this->admin)
         ->get(route('admin.pages.builder.show', $this->page))
-        ->assertSee('Ouvrir l\'item dans l\'éditeur classique', false)
+        ->assertDontSee('éditeur classique', false)
         ->assertDontSee('Modifier le contenu de l\'item', false);
 });
 

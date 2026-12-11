@@ -680,13 +680,6 @@ test('l aide du contenu d un item compte ses blocs de contenu', () => {
     assert.match(b.itemContentHint, /1 bloc/);
 });
 
-test('un item recoit son lien d edition depuis le serveur', () => {
-    const b = accordionBuilder();
-    const item = b.hydrate({ id: 40, type: 'accordeon_item', label: 'Item', locked: false, slot_index: 0, editUrl: '/admin/x', data: { title: 'Q' }, children: [] }, 'b7');
-
-    assert.equal(item.editUrl, '/admin/x');
-});
-
 test('la limite d items est exposee a la vue', () => {
     assert.equal(pageBuilder().maxItems, 60);
 });
