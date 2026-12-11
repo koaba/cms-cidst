@@ -769,7 +769,7 @@ export function pageBuilder() {
 
         remove(index) {
             const block = this.blocks[index];
-            if (!block) return;
+            if (!block || block.locked) return;
             if (block.id && !window.confirm('Supprimer ce bloc ? La suppression sera appliquée à l\'enregistrement.')) return;
 
             if (block.id) this.pendingDeletions++;

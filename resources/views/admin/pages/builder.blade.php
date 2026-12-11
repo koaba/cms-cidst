@@ -156,7 +156,7 @@
                                         aria-label="Monter le bloc" x-bind:disabled="index === 0" x-on:click.stop="move(index, -1)">&uarr;</button>
                                 <button type="button" class="rounded p-1.5 text-cidst-muted hover:bg-cidst-bg hover:text-cidst-text disabled:opacity-30"
                                         aria-label="Descendre le bloc" x-bind:disabled="index === blocks.length - 1" x-on:click.stop="move(index, 1)">&darr;</button>
-                                <button type="button" class="rounded p-1.5 text-cidst-danger hover:bg-cidst-danger-soft"
+                                <button type="button" x-show="!block.locked" class="rounded p-1.5 text-cidst-danger hover:bg-cidst-danger-soft"
                                         aria-label="Supprimer le bloc" x-on:click.stop="remove(index)">&times;</button>
                             </div>
                         </div>
@@ -241,7 +241,7 @@
 
                             <template x-if="current.locked">
                                 <div class="space-y-3 text-sm text-cidst-muted">
-                                    <p>Ce type de bloc n'est pas connu du Page Builder. Il est conservé tel quel, avec son contenu imbriqué : vous pouvez le déplacer ou le supprimer.</p>
+                                    <p>Ce type de bloc n'est pas connu du Page Builder. Il est conservé tel quel, avec son contenu imbriqué : vous pouvez seulement le déplacer.</p>
                                 </div>
                             </template>
 
