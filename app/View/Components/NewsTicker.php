@@ -11,9 +11,21 @@ use Illuminate\View\Component;
 
 class NewsTicker extends Component
 {
+    /** Vitesses : pixels par seconde en horizontal, secondes par actualite en vertical. */
+    public const SPEEDS = [
+        'slow' => ['label' => 'Lente', 'pixels' => 60, 'seconds' => 5],
+        'normal' => ['label' => 'Normale', 'pixels' => 100, 'seconds' => 3],
+        'fast' => ['label' => 'Rapide', 'pixels' => 150, 'seconds' => 2],
+    ];
+
     public Collection $items;
 
     public string $direction;
+
+    /** Duree d'un passage complet, en secondes. */
+    public int $duration;
+
+    private bool $enabled;
 
     public function __construct()
     {
@@ -33,7 +45,33 @@ class NewsTicker extends Component
 
         // Articles recents d'abord, tickers manuels ensuite (choix demande)
         $this->items = $recentArticles->concat($manualTickers);
-        $this->direction = SiteSetting::current()->news_ticker_direction ?? 'horizontal';
+        $settings = SiteSetting::current();
+        // ?? : un modele en cache anterieur a la migration n'a pas encore ces colonnes.
+        $this->enabled = $settings->news_ticker_enabled ?? true;
+        $this->direction = $settings->news_ticker_direction ?? 'horizontal';
+        $this->duration = $this->durationFor(self::SPEEDS[$settings->news_ticker_speed] ?? self::SPEEDS['normal']);
+    }
+
+    public function shouldRender(): bool
+    {
+        return $this->enabled && $this->items->isNotEmpty();
+    }
+
+    /**
+     * Sans JavaScript, la largeur reelle est inconnue : elle est estimee (8 px par caractere,
+     * 64 px entre deux actualites, ecran de 1000 px) pour garder une vitesse reguliere.
+     *
+     * @param  array{label: string, pixels: int, seconds: int}  $speed
+     */
+    private function durationFor(array $speed): int
+    {
+        if ($this->direction === 'vertical') {
+            return ($this->items->count() + 1) * $speed['seconds'];
+        }
+
+        $width = 1000 + $this->items->sum(fn (object $item): int => mb_strlen($item->content) * 8 + 64);
+
+        return (int) ceil($width / $speed['pixels']);
     }
 
     public function render()

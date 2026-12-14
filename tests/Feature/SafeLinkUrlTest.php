@@ -111,12 +111,12 @@ it('neutralise un lien dangereux deja enregistre dans le bandeau d actualites', 
     $items = collect([(object) ['content' => 'Info', 'link_url' => 'javascript:alert(1)']]);
 
     foreach (['horizontal', 'vertical'] as $direction) {
-        $html = view('components.news-ticker', ['items' => $items, 'direction' => $direction])->render();
+        $html = view('components.news-ticker', ['items' => $items, 'direction' => $direction, 'duration' => 20])->render();
 
         expect($html)->not->toContain('javascript:')->toContain('href="#"');
     }
 
-    $safe = view('components.news-ticker', ['items' => collect([(object) ['content' => 'Info', 'link_url' => '/pages']]), 'direction' => 'horizontal'])->render();
+    $safe = view('components.news-ticker', ['items' => collect([(object) ['content' => 'Info', 'link_url' => '/pages']]), 'direction' => 'horizontal', 'duration' => 20])->render();
 
     expect($safe)->toContain('href="/pages"');
 });

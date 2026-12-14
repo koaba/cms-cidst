@@ -6,6 +6,7 @@ use App\Services\Festival\FestivalTheme;
 use App\Services\Theme\ContrastGuard;
 use App\Services\Theme\ThemePalette;
 use App\Services\Theme\ThemeRoles;
+use App\View\Components\NewsTicker;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -63,6 +64,8 @@ class UpdateSiteSettingRequest extends FormRequest
             'secondary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'theme' => ['nullable', Rule::in(array_keys(FestivalTheme::selectable()))],
             'news_ticker_direction' => 'nullable|in:horizontal,vertical',
+            'news_ticker_enabled' => 'nullable|boolean',
+            'news_ticker_speed' => ['nullable', Rule::in(array_keys(NewsTicker::SPEEDS))],
             'pages_grid_columns' => 'nullable|in:2,3,4',
             'pages_image_size' => 'nullable|in:small,medium,large',
             'facebook_url' => 'nullable|url:http,https|max:255',
