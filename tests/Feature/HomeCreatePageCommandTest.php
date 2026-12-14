@@ -152,7 +152,7 @@ it('reprend le texte d accroche hero_eyebrow comme surtitre de la banniere', fun
 
 it('laisse le surtitre vide sans texte d accroche', function () {
     adminUser();
-    hcpReglages(['hero_eyebrow' => null]);
+    hcpReglages(['hero_eyebrow' => '']);
 
     hcpLance();
 
