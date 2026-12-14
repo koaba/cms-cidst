@@ -42,11 +42,16 @@ final class BlockFieldCatalog
         'banniere_hero' => [
             'creatable' => true,
             'media' => true,
+            'mediaOptionalWhen' => ['fond' => 'uni'],
             'defaults' => [
                 'titre' => '', 'sous_titre' => '', 'bouton_texte' => '', 'bouton_url' => '',
-                'overlay_opacity' => 40, 'alt' => '',
+                'overlay_opacity' => 40, 'alt' => '', 'fond' => 'image',
             ],
             'fields' => [
+                ['key' => 'fond', 'type' => 'select', 'label' => 'Fond de la bannière', 'options' => [
+                    ['value' => 'image', 'label' => 'Image de fond'],
+                    ['value' => 'uni', 'label' => 'Fond uni (sans image)'],
+                ]],
                 ['key' => 'titre', 'type' => 'text', 'label' => 'Titre', 'required' => true, 'max' => 255],
                 ['key' => 'sous_titre', 'type' => 'text', 'label' => 'Sous-titre', 'max' => 500],
                 ['key' => 'bouton_texte', 'type' => 'text', 'label' => 'Texte du bouton', 'max' => 100],
@@ -185,7 +190,7 @@ final class BlockFieldCatalog
     ];
 
     /**
-     * Forme d'une definition : creatable, container, media, mediaMultiple, mediaKind, mediaWhen, defaults, fields, itemFields (items d'un accordeon), design, note.
+     * Forme d'une definition : creatable, container, media, mediaMultiple, mediaKind, mediaWhen, mediaOptionalWhen (media facultatif a la creation quand ces champs ont ces valeurs), defaults, fields, itemFields (items d'un accordeon), design, note.
      * Le type n'est pas detaille : au-dela d'une dizaine de definitions, PHPStan generalise la constante DEFINITIONS
      * et refuse la forme exacte (return.type).
      *

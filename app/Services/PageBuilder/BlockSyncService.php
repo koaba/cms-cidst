@@ -372,7 +372,7 @@ class BlockSyncService
             // Un bloc dont le media est conditionnel (video) doit en avoir un des que la condition est vraie.
             $conditional = isset(BlockFieldCatalog::for($type)['mediaWhen']);
 
-            if ($block === null || ($conditional && ! $block->media()->exists())) {
+            if (($block === null || ($conditional && ! $block->media()->exists())) && ! $this->mediaIsOptional($type, $data)) {
                 throw ValidationException::withMessages(["$path.media_id" => "Choisissez $label dans la mediatheque."]);
             }
 
@@ -461,6 +461,20 @@ class BlockSyncService
         }
 
         return true;
+    }
+
+    /** Le media est-il facultatif a la creation ? (banniere_hero a fond uni). */
+    private function mediaIsOptional(string $type, array $data): bool
+    {
+        $when = BlockFieldCatalog::for($type)['mediaOptionalWhen'] ?? [];
+
+        foreach ($when as $key => $expected) {
+            if (($data[$key] ?? null) !== $expected) {
+                return false;
+            }
+        }
+
+        return $when !== [];
     }
 
     /** Nombre de blocs editables que apply() va supprimer : racines absentes du plan et enfants retires. */
