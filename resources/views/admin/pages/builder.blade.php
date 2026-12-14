@@ -2,7 +2,11 @@
     @vite(['resources/js/admin/page-builder.js'])
 
     <div class="mb-4">
-        <a href="{{ route('admin.pages.edit', $page) }}" class="text-sm text-cidst-muted hover:underline">&larr; Retour à la page</a>
+        @if(\App\Support\HomePage::is($page))
+            <a href="{{ route('admin.home.show') }}" class="text-sm text-cidst-muted hover:underline">&larr; Retour à l'accueil</a>
+        @else
+            <a href="{{ route('admin.pages.edit', $page) }}" class="text-sm text-cidst-muted hover:underline">&larr; Retour à la page</a>
+        @endif
         <h1 class="mt-1 font-display text-2xl font-bold text-cidst-text">Page Builder</h1>
         <p class="text-sm text-cidst-muted">{{ $page->title }}</p>
     </div>

@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StorePageRequest;
 use App\Http\Requests\Admin\UpdatePageRequest;
 use App\Models\Page;
 use App\Services\MediaUploader;
+use App\Support\HomePage;
 use App\Traits\HasOrphanMediaCleanup;
 
 class PageController extends Controller
@@ -18,7 +19,9 @@ class PageController extends Controller
 
     public function index()
     {
-        $pages = Page::latest()->paginate(10);
+        $pages = Page::latest()
+            ->when(HomePage::id(), fn ($query, int $homeId) => $query->whereKeyNot($homeId))
+            ->paginate(10);
 
         return view('admin.pages.index', compact('pages'));
     }
@@ -81,7 +84,7 @@ class PageController extends Controller
         }
 
         return redirect()
-            ->route('admin.pages.index')
+            ->route(HomePage::is($page) ? 'admin.home.show' : 'admin.pages.index')
             ->with('success', 'La page a été modifiée avec succès.');
     }
 

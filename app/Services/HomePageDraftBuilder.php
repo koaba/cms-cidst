@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 /**
  * Cree, en brouillon, la page a blocs equivalente a l'accueil actuel (vue welcome) :
  * banniere (hero_title, hero_subtitle), boutons (cta_*), colonnes « Notre mission », bloc sliders.
- * Ne choisit PAS la page comme accueil : le Super Admin la controle puis clique « Definir comme accueil ».
+ * Ne choisit PAS la page comme accueil : le Super Admin la controle puis la choisit dans Administration > Accueil.
  */
 class HomePageDraftBuilder
 {

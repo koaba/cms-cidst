@@ -7,6 +7,7 @@
     @if(session('success'))
         <div class="alert alert-success mb-4">{{ session('success') }}</div>
     @endif
+    @error('page_id')<div class="alert alert-error mb-4">{{ $message }}</div>@enderror
 
     @if($page === null)
         <div class="rounded-xl border border-cidst-border bg-cidst-surface p-6 max-w-2xl" role="status">
@@ -16,7 +17,7 @@
                     @csrf
                     <x-admin.button type="submit">Créer l'accueil</x-admin.button>
                 </form>
-                <p class="mt-3 text-sm text-cidst-muted">Si une page Accueil existe déjà, choisissez-la dans Pages avec « Définir comme accueil ».</p>
+                <p class="mt-3 text-sm text-cidst-muted">Si une page Accueil existe déjà, choisissez-la plus bas dans « Changer de page d'accueil ».</p>
             @else
                 <p class="mt-3 text-sm text-cidst-muted">Demandez au Super Admin de créer l'accueil.</p>
             @endrole
@@ -66,10 +67,16 @@
 
                 <section aria-labelledby="zone-lateral" class="rounded-xl border border-cidst-border bg-cidst-surface p-4">
                     <h2 id="zone-lateral" class="font-display text-lg font-semibold text-cidst-text">Barre latérale</h2>
-                    <p class="text-sm text-cidst-muted">Les derniers articles publiés s'affichent automatiquement.</p>
-                    @role(\App\Enums\UserRole::SuperAdmin)
-                        <p class="mt-2 text-sm"><a href="{{ route('admin.settings.edit') }}" class="text-cidst-primary hover:underline">Lien Facebook</a></p>
-                    @endrole
+                    <ul class="mt-2 space-y-1 text-sm text-cidst-muted">
+                        <li><span class="font-medium text-cidst-text">Actualités récentes</span> : automatique, les derniers articles publiés.</li>
+                        <li>
+                            <span class="font-medium text-cidst-text">{{ $facebookSet ? 'Facebook : carte affichée' : 'Facebook : lien non renseigné' }}</span>
+                            @role(\App\Enums\UserRole::SuperAdmin)
+                                <a href="{{ route('admin.settings.edit') }}" class="ml-1 text-cidst-primary hover:underline">Modifier le lien</a>
+                            @endrole
+                        </li>
+                        <li>YouTube et LinkedIn : dans le pied de page.</li>
+                    </ul>
                 </section>
             </div>
 
@@ -84,4 +91,36 @@
             </section>
         </div>
     @endif
+
+    @role(\App\Enums\UserRole::SuperAdmin)
+        <section aria-labelledby="zone-choix" class="mt-6 max-w-4xl rounded-xl border border-cidst-border bg-cidst-surface p-4">
+            <h2 id="zone-choix" class="font-display text-lg font-semibold text-cidst-text">Changer de page d'accueil</h2>
+            <p class="text-sm text-cidst-muted">Choisissez une autre page existante. L'accueil actuel redevient une page ordinaire dans Pages.</p>
+            @if($candidates->isNotEmpty())
+                <form method="POST" action="{{ route('admin.home-page.update') }}" class="mt-3 flex flex-wrap items-end gap-3">
+                    @csrf
+                    @method('PUT')
+                    <label class="form-control">
+                        <span class="label-text text-sm">Page</span>
+                        <select name="page_id" class="select select-bordered select-sm">
+                            @foreach($candidates as $candidate)
+                                <option value="{{ $candidate->id }}">{{ $candidate->title }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <x-admin.button type="submit">Choisir cette page</x-admin.button>
+                </form>
+            @else
+                <p class="mt-3 text-sm text-cidst-muted">Aucune autre page n'existe pour le moment.</p>
+            @endif
+            @if($page)
+                <form method="POST" action="{{ route('admin.home-page.update') }}" class="mt-4">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="page_id" value="">
+                    <button type="submit" class="text-sm text-cidst-muted hover:underline">Revenir à l'ancien accueil</button>
+                </form>
+            @endif
+        </section>
+    @endrole
 </x-admin.layout>
