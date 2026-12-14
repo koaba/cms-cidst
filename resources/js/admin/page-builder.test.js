@@ -690,3 +690,25 @@ test('un accordeon n est pas un conteneur de colonnes', () => {
     assert.equal(b.isContainer(b.blocks[0]), false);
     assert.equal(b.isContainer(b.hydrate({ id: 8, type: 'colonnes', label: 'Colonnes', locked: false, data: { column_count: 2 }, children: [] })), true);
 });
+
+// ------------------------------------------------------------ asterisque du media (lot H3g)
+
+test('le media est obligatoire par defaut : asterisque affiche', () => {
+    const b = builder({
+        types: { banniere_hero: { media: true, mediaOptionalWhen: { fond: 'uni' } } },
+        blocks: [{ uid: 'h1', id: 1, type: 'banniere_hero', locked: false, data: { fond: 'image' }, mediaId: null }],
+    });
+    b.selectedUid = 'h1';
+
+    assert.equal(b.mediaRequired, true);
+});
+
+test('le media devient facultatif quand le fond est uni : plus d asterisque', () => {
+    const b = builder({
+        types: { banniere_hero: { media: true, mediaOptionalWhen: { fond: 'uni' } } },
+        blocks: [{ uid: 'h1', id: 1, type: 'banniere_hero', locked: false, data: { fond: 'uni' }, mediaId: null }],
+    });
+    b.selectedUid = 'h1';
+
+    assert.equal(b.mediaRequired, false);
+});
