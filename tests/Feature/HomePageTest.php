@@ -6,6 +6,7 @@ use App\Models\SiteSetting;
 use App\Support\HomePage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
 
@@ -95,44 +96,17 @@ it("ne liste pas l'adresse /pages/<slug> de la page d'accueil dans le sitemap", 
         ->assertSee('<loc>'.url('/').'</loc>', false);
 });
 
-it("permet au Super Admin de choisir puis de retirer la page d'accueil", function () {
-    $page = homePageCree();
-    $admin = adminUser();
-
-    $this->actingAs($admin)
-        ->put(route('admin.home-page.update'), ['page_id' => $page->id])
-        ->assertRedirect(route('admin.home.show'));
-    expect(SiteSetting::current()->home_page_id)->toBe($page->id);
-
-    $this->actingAs($admin)
-        ->put(route('admin.home-page.update'), ['page_id' => ''])
-        ->assertRedirect(route('admin.home.show'));
-    expect(SiteSetting::current()->home_page_id)->toBeNull();
-});
-
-it("vide le cache du sitemap quand la page d'accueil change", function () {
-    $page = homePageCree();
+it("vide le cache du sitemap quand la page Accueil est reprise", function () {
+    homePageCree();
     Cache::forever('sitemap.xml', collect());
 
-    $this->actingAs(adminUser())->put(route('admin.home-page.update'), ['page_id' => $page->id]);
+    $this->actingAs(adminUser())->post(route('admin.home.store'));
 
     expect(Cache::has('sitemap.xml'))->toBeFalse();
 });
 
-it("refuse une page d'accueil inexistante", function () {
-    $this->actingAs(adminUser())
-        ->put(route('admin.home-page.update'), ['page_id' => 999])
-        ->assertSessionHasErrors('page_id');
-
-    expect(SiteSetting::current()->home_page_id)->toBeNull();
-});
-
-it("refuse au role Publication de choisir la page d'accueil", function () {
-    $page = homePageCree();
-
-    $this->actingAs(publicationUser())
-        ->put(route('admin.home-page.update'), ['page_id' => $page->id])
-        ->assertForbidden();
+it("n'a plus de route pour changer de page d'accueil", function () {
+    expect(Route::has('admin.home-page.update'))->toBeFalse();
 });
 
 it("ne liste pas la page d'accueil dans Administration > Pages", function () {
