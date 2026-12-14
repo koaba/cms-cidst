@@ -2,10 +2,10 @@
 
 use App\Models\SiteSetting;
 
-// Lot 3h-1c : encart « Coordonnees » de la page Contact, carte OpenStreetMap chargee au clic
-// (aucune requete vers OpenStreetMap avant le clic) et lien « Itineraire » vers Google Maps.
+// Lot 3h-1c puis H3i : encart « Coordonnees » de la page Contact ; la carte s'ouvre dans un NOUVEL ONGLET
+// (lien « Voir sur la carte » vers OpenStreetMap, aucune iframe) avec le lien « Itineraire » vers Google Maps.
 
-const CONTACT_LOCATION_EMBED = 'https://www.openstreetmap.org/export/embed.html?bbox=47.5311%2C-18.9187%2C47.5411%2C-18.9087&layer=mapnik&marker=-18.9137%2C47.5361';
+const CONTACT_LOCATION_MAP = 'https://www.openstreetmap.org/?mlat=-18.9137&mlon=47.5361#map=17/-18.9137/47.5361';
 const CONTACT_LOCATION_DIRECTIONS = 'https://www.google.com/maps/dir/?api=1&destination=-18.9137%2C47.5361';
 
 function contactLocationSet(array $attributes): void
@@ -74,7 +74,7 @@ it('n affiche pas l encart avec l interrupteur des coordonnees decoche', functio
 
     expect($html)->not->toContain('id="coordonnees"')
         ->not->toContain('12 rue du Test')
-        ->not->toContain('data-map-src')
+        ->not->toContain('openstreetmap.org')
         ->not->toContain('google.com/maps');
 });
 
@@ -110,9 +110,9 @@ it('garde une zone tactile de 44 px sur chaque lien de l encart', function () {
     }
 });
 
-// ---------------------------------------------------------------- carte au clic
+// ---------------------------------------------------------------- carte dans un nouvel onglet
 
-it('propose la carte au clic sans aucune iframe au chargement', function () {
+it('ouvre la carte dans un nouvel onglet, sans iframe ni script de carte', function () {
     contactLocationSet(contactLocationPoint());
 
     $html = contactLocationPage($this);
@@ -120,26 +120,20 @@ it('propose la carte au clic sans aucune iframe au chargement', function () {
 
     expect($section)
         ->toContain('id="nous-trouver"')
-        ->toContain('<button type="button"')
-        ->toContain('data-map-src="'.e(CONTACT_LOCATION_EMBED).'"')
-        ->toContain('Afficher la carte')
+        ->toContain('href="'.e(CONTACT_LOCATION_MAP).'" target="_blank" rel="noopener noreferrer"')
+        ->toContain('Voir sur la carte')
+        ->toContain('(nouvel onglet)')
+        ->not->toContain('<button')
+        ->not->toContain('<script')
         ->and($html)->not->toContain('<iframe')
-        ->and($html)->not->toContain(' src="https://www.openstreetmap.org');
+        ->and($html)->not->toContain('data-map-src')
+        ->and($html)->not->toContain('Afficher la carte');
 });
 
-it('garde une zone tactile de 44 px sur le bouton de la carte', function () {
+it('indique les services ouverts dans le nouvel onglet', function () {
     contactLocationSet(contactLocationPoint());
 
-    // Le menu mobile a aussi un bouton : on ne regarde que celui de l'encart.
-    preg_match('/<button type="button"[^>]*>/', contactLocationSection(contactLocationPage($this)), $button);
-
-    expect($button[0] ?? '')->toContain('min-h-[44px]');
-});
-
-it('indique que la carte vient d OpenStreetMap et n est chargee qu au clic', function () {
-    contactLocationSet(contactLocationPoint());
-
-    expect(contactLocationSection(contactLocationPage($this)))->toContain('OpenStreetMap');
+    expect(contactLocationSection(contactLocationPage($this)))->toContain('OpenStreetMap')->toContain('Google Maps');
 });
 
 it('affiche le lien Itineraire dans un nouvel onglet', function () {
@@ -158,7 +152,7 @@ it('n affiche ni carte ni itineraire sans point GPS', function () {
 
     expect(contactLocationSection($html))->toContain('12 rue du Test')
         ->and($html)->not->toContain('id="nous-trouver"')
-        ->and($html)->not->toContain('data-map-src')
+        ->and($html)->not->toContain('Voir sur la carte')
         ->and($html)->not->toContain("Itin\u{e9}raire");
 });
 
@@ -171,7 +165,7 @@ it('affiche la carte sans autre coordonnee', function () {
 it('n affiche pas la carte quand un seul des deux champs GPS est rempli', function () {
     contactLocationSet(['contact_address' => '12 rue du Test', 'map_latitude' => -18.9137]);
 
-    expect(contactLocationPage($this))->not->toContain('data-map-src');
+    expect(contactLocationPage($this))->not->toContain('Voir sur la carte');
 });
 
 it('laisse le formulaire de contact intact', function () {

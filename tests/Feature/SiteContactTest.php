@@ -64,16 +64,16 @@ it('construit le lien d itineraire Google Maps', function () {
         ->toBe('https://www.google.com/maps/dir/?api=1&destination=-18.9137%2C47.5361');
 });
 
-it('construit l adresse de la carte OpenStreetMap integree', function () {
-    expect(siteContactMake(['map_latitude' => -18.9137, 'map_longitude' => 47.5361])->osmEmbedUrl())
-        ->toBe('https://www.openstreetmap.org/export/embed.html?bbox=47.5311%2C-18.9187%2C47.5411%2C-18.9087&layer=mapnik&marker=-18.9137%2C47.5361');
+it('construit le lien de la carte OpenStreetMap', function () {
+    expect(siteContactMake(['map_latitude' => -18.9137, 'map_longitude' => 47.5361])->mapUrl())
+        ->toBe('https://www.openstreetmap.org/?mlat=-18.9137&mlon=47.5361#map=17/-18.9137/47.5361');
 });
 
 it('ne construit ni itineraire ni carte sans point GPS', function () {
     $contact = siteContactMake(['map_latitude' => -18.9137]);
 
     expect($contact->directionsUrl())->toBeNull()
-        ->and($contact->osmEmbedUrl())->toBeNull();
+        ->and($contact->mapUrl())->toBeNull();
 });
 
 // ---------------------------------------------------------------- interrupteur unique
@@ -90,7 +90,7 @@ it('masque toutes les coordonnees avec l interrupteur unique', function () {
         ->and($contact->facebook())->toBeNull()
         ->and($contact->coordinates())->toBeNull()
         ->and($contact->directionsUrl())->toBeNull()
-        ->and($contact->osmEmbedUrl())->toBeNull();
+        ->and($contact->mapUrl())->toBeNull();
 });
 
 it('considere les coordonnees comme affichees par defaut', function () {

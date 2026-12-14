@@ -13,9 +13,6 @@ use App\Models\SiteSetting;
  */
 class SiteContact
 {
-    /** Demi-cote de la carte integree, en degres (environ 550 m). */
-    private const MAP_PADDING = 0.005;
-
     public function __construct(private readonly SiteSetting $settings) {}
 
     public static function current(): self
@@ -156,7 +153,8 @@ class SiteContact
         return 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($this->pair($point['lat'], $point['lng']));
     }
 
-    public function osmEmbedUrl(): ?string
+    /** Carte OpenStreetMap centree sur le point (ouverte dans un nouvel onglet : aucune iframe). */
+    public function mapUrl(): ?string
     {
         $point = $this->coordinates();
 
@@ -164,15 +162,10 @@ class SiteContact
             return null;
         }
 
-        $bbox = implode(',', array_map(self::format(...), [
-            $point['lng'] - self::MAP_PADDING,
-            $point['lat'] - self::MAP_PADDING,
-            $point['lng'] + self::MAP_PADDING,
-            $point['lat'] + self::MAP_PADDING,
-        ]));
+        $lat = self::format($point['lat']);
+        $lng = self::format($point['lng']);
 
-        return 'https://www.openstreetmap.org/export/embed.html?bbox='.rawurlencode($bbox)
-            .'&layer=mapnik&marker='.rawurlencode($this->pair($point['lat'], $point['lng']));
+        return "https://www.openstreetmap.org/?mlat={$lat}&mlon={$lng}#map=17/{$lat}/{$lng}";
     }
 
     private function pair(float $lat, float $lng): string
