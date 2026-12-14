@@ -30,8 +30,17 @@ Production prevue : VPS Ubuntu 24.04, Nginx, PHP-FPM 8.3, MySQL, Let's Encrypt.
 CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESSION_DRIVER=database.
 
 
-2. ETAT AU 11/12/2026
+2. ETAT AU 14/12/2026
 ---------------------
+MISE A JOUR 14/12 (fin de journee) : master == origin/master == 1fd855a (tag stable-2026-12-14-accueil-h5a-bis),
+2381 tests verts, 1 ignore. Lots depuis H3f, dans l'ordre :
+  H3g  (-accueil-h3g) : l'asterisque du selecteur d'image du Builder disparait quand le media est facultatif.
+  H3h  (-gps-pied-de-page) : Latitude/Longitude dans le bloc "Pied de page public" de /admin/settings.
+  H3i  (-carte-nouvel-onglet) : la carte de /contact s'ouvre dans un nouvel onglet (liens "Voir sur la carte" et
+       "Itineraire") ; plus d'iframe ni de script ; openstreetmap retire de frame-src. SiteContact::mapUrl().
+       Le bloc "Nous trouver" n'apparait que si les deux coordonnees sont saisies ET "Afficher les coordonnees" cochee.
+  H5a  (-accueil-h5a) : selecteur "Changer de page d'accueil" supprime ; page d'accueil non supprimable.
+  H5a bis (-accueil-h5a-bis) : "Contenu" et "Date de publication" facultatifs pour la page d'accueil.
 MISE A JOUR 14/12 : master == origin/master == fbab345 (tag stable-2026-12-14-accueil-h3f), 2377 tests verts, 1 ignore.
 Lots du 14/12 : H3a (tag -accueil-h3a), H3a bis (-accueil-h3a-surtitre), H3b (-accueil-h3b), H3f (-accueil-h3f), retrait des
 fichiers locaux du suivi git (8fbff60), mise a jour de cette passation (-passation-h3). Detail : section 3, paragraphe "Banniere hero et petits titres".
@@ -334,9 +343,12 @@ Commande home:create-page (lot 3, 10/12) : App\Console\Commands\CreateHomePage +
 Editeur classique : SUPPRIME le 11/12 (etapes D1 a D3). Il n'existe plus de PageBlockController, de trait
   ManagesBlocks, de vues admin/pages/blocks/* ni de routes admin.pages.blocks.* ; la vue admin _sliders de
   l'editeur classique a disparu avec lui (un nouveau type de bloc n'a donc plus besoin de vue admin).
-Accueil (lot feat/accueil-page) : site_settings.home_page_id (FK pages, nullOnDelete, cast integer) choisi par le
-  Super Admin dans Administration > Accueil (ecran admin.home.show : selecteur "Choisir cette page" / "Revenir a l'ancien accueil" ; la page d'accueil n'est plus listee dans Pages ; route PUT
-  admin.home-page.update, Admin\HomePageController, UpdateHomePageRequest). App\Support\HomePage : id(), is(Page),
+Accueil (lot feat/accueil-page, revu en H5a) : site_settings.home_page_id (FK pages, nullOnDelete, cast integer).
+  Ecran Administration > Accueil (admin.home.show) : sans accueil, un seul bouton (route admin.home.store), "Utiliser
+  la page Accueil" si une page de slug "accueil" existe (reprise sans doublon), sinon "Creer l'accueil". Plus de
+  selecteur ni de route admin.home-page.update. Ancien accueil : decocher "Publiee" sur la page d'accueil.
+  Admin\PageController::destroy refuse la page d'accueil. Pour elle seule, content et published_at sont facultatifs
+  (ValidatesPageFields). La page d'accueil n'est pas listee dans Pages. App\Support\HomePage : id(), is(Page),
   page() (page choisie ET publique, sinon null). HomeController : page() non nul -> vue public/pages/home (blocs
   via PublicPageCache, h1 sr-only si aucun bloc banniere_hero, SEO de la page) ; sinon vue welcome inchangee avec
   $homeSliders (Sliders actifs, tries par order, 5 max) = REPLI. Page::publicUrl() renvoie route('home') pour la
@@ -356,7 +368,7 @@ Banniere hero et petits titres (lots H3a, H3a bis, H3b, 14/12) :
     classes font-mono text-xs text-cidst-muted mb-4, ne rend rien si vide (sliders : rien non plus sans diapositive active).
     Tests : PageBuilderEtiquetteTest (pbet). PageBuilderCatalogTest impose les memes cles pour champs, regles et defauts.
   H3f (reprise) : home:create-page remplit ces champs (fond uni, surtitre = hero_eyebrow, petits titres ; voir plus haut).
-    Il reste a faire : le selecteur d'image du Builder garde son asterisque meme pour un fond uni (cosmetique).
+    L'asterisque du selecteur d'image est masque pour un fond uni (H3g).
     Une banniere a fond uni est sombre (bg-cidst-secondary, texte blanc) : l'ancien accueil etait clair, a verifier a l'oeil.
 
 
@@ -519,6 +531,21 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
 
 8. PROCHAINES ETAPES (dans l'ordre recommande, au 14/12/2026)
 -------------------------------------------------------------
+MISE A JOUR 14/12 (fin de journee), ordre retenu :
+  A. Controle visuel de l'accueil et de /contact par le client.
+  B. Petit lot : fiabiliser EnvironmentProbeTest ("detecte un client mysql disponible") : il lance un vrai processus
+     avec un delai de 5 s et a echoue une fois sous charge. Test rouge d'abord, ne pas masquer le test.
+  C. APRES le 26/12 et le controle visuel : modeles d'accueil, 3 au maximum, une recette de blocs par modele (classe
+     PHP, pas de table), confirmation avant "Appliquer un modele" : H5b Institutionnel, H5c Landing page, H5d
+     One-page (champ ancre). Sidebar gardee (NewsSidebarTest) sauf decision contraire du client.
+  D. LOT A PART "BANDEAU D'ACTUALITES" (demande du client le 14/12, pour plus tard ; mise en ligne apres le 26/12) :
+     reglages a cote de "Direction du bandeau d'actualites" : taille (Compact/Normal/Grand), police (choix parmi les
+     polices du projet), fond (choix parmi les couleurs du theme, contraste verifie), vitesse (Lente/Normale/Rapide,
+     independante de la longueur du texte : aujourd'hui 20 s fixes), pause (survol, clavier, bouton), affichage
+     active/desactive. Plus tard si besoin : libelle "A la une", dates de debut et de fin par message, aide sur le
+     champ "Ordre". Pas de hauteur en pixels ni de couleurs libres (recommandation, a confirmer par le client).
+     Ordre actuel : les articles recents passent d'abord, puis les messages manuels tries par "Ordre" croissant.
+
 MISE A JOUR 14/12 : H3a, H3a bis, H3b, H3f FAITS. Reste du lot H3 : H3c champ de recherche dans la banniere, H3d blocs "Documents recents"
 et "Dernieres actualites", H3e actualites remontees sur mobile (maquette simple a valider par le client AVANT H3c-H3e) ;
 H4 (suppression de welcome + repli). Controle visuel avant
