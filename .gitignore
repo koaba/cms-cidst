@@ -41,3 +41,8 @@ test_output*.txt
 scripts/deployer.config.json
 
 /storage/backups
+# Fichiers locaux du poste (ne jamais commiter)
+.env.bak-dossier
+.env.bak-mysqldump
+.env.bak-pdf
+pest-sortie.txt
