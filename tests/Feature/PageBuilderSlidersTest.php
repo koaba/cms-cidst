@@ -69,7 +69,7 @@ it('refuse une duree hors de 2 a 30 secondes', function (int $seconds) {
 it('decrit le bloc sliders dans le catalogue, avec 5 diapositives par defaut', function () {
     $definition = BlockFieldCatalog::for('sliders');
 
-    expect(array_column($definition['fields'], 'key'))->toBe(['max_slides', 'autoplay', 'autoplay_interval'])
+    expect(array_column($definition['fields'], 'key'))->toBe(['etiquette', 'max_slides', 'autoplay', 'autoplay_interval'])
         ->and($definition['defaults']['max_slides'])->toBe(5)
         ->and($definition['defaults']['autoplay'])->toBeTrue()
         ->and(array_column($definition['design']['fields'], 'key'))->toBe(['width', 'padding', 'background']);
