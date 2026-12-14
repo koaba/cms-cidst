@@ -42,7 +42,7 @@ class CreateHomePage extends Command
             $this->warn($note);
         }
 
-        $this->line('Étapes suivantes : ouvrez-la dans le Builder (la bannière est à fond uni : pour une image, choisissez « Image de fond » dans « Fond de la bannière », puis une image), publiez-la, puis choisissez-la dans Administration > Accueil (« Changer de page d\'accueil »).');
+        $this->line('Étapes suivantes : ouvrez-la dans le Builder (la bannière est à fond uni : pour une image, choisissez « Image de fond » dans « Fond de la bannière », puis une image), publiez-la, puis dans Administration > Accueil, cliquez sur « Utiliser la page Accueil » si aucun accueil n\'est choisi.');
 
         return self::SUCCESS;
     }

@@ -119,54 +119,79 @@ function ahsPayloadPage(): array
     return ['title' => 'Titre', 'content' => 'Contenu', 'published_at' => '2026-10-22T14:30', 'is_published' => '1'];
 }
 
-it('propose au Super Admin de choisir une autre page comme accueil, sans lister la page actuelle', function () {
-    ahsAccueil();
-    $autre = Page::factory()->create(['title' => 'Page candidate']);
-
-    $this->actingAs(adminUser())
-        ->get(route('admin.home.show'))
-        ->assertOk()
-        ->assertSee(route('admin.home-page.update'), false)
-        ->assertSee('value="'.$autre->id.'"', false)
-        ->assertSee('Page candidate')
-        ->assertSee('Choisir cette page');
-});
-
-it('propose le choix d\'une page meme quand aucun accueil n\'est choisi', function () {
-    $autre = Page::factory()->create(['title' => 'Page candidate']);
-
-    $this->actingAs(adminUser())
-        ->get(route('admin.home.show'))
-        ->assertOk()
-        ->assertSee('value="'.$autre->id.'"', false);
-});
-
-it('ne montre pas le choix de page au role Publication', function () {
+it('ne propose plus de changer de page d\'accueil', function () {
     ahsAccueil();
     Page::factory()->create(['title' => 'Page candidate']);
 
-    $this->actingAs(publicationUser())
+    $this->actingAs(adminUser())
         ->get(route('admin.home.show'))
         ->assertOk()
-        ->assertDontSee(route('admin.home-page.update'), false)
-        ->assertDontSee('Choisir cette page');
+        ->assertDontSee('name="page_id"', false)
+        ->assertDontSee('Page candidate')
+        ->assertDontSee('Choisir cette page')
+        ->assertDontSee("Revenir à l'ancien accueil", false);
 });
 
-it('permet de revenir a l\'ancien accueil depuis l\'ecran Accueil', function () {
-    ahsAccueil();
+it('propose d\'utiliser la page Accueil existante au lieu d\'en creer une seconde', function () {
+    Page::factory()->create(['title' => 'Accueil', 'slug' => 'accueil']);
 
     $this->actingAs(adminUser())
         ->get(route('admin.home.show'))
         ->assertOk()
-        ->assertSee("Revenir à l'ancien accueil", false);
+        ->assertSee('Utiliser la page Accueil')
+        ->assertDontSee("Créer l'accueil", false);
 });
 
-it('affiche l\'erreur d\'un choix invalide sur l\'ecran Accueil', function () {
+it('reprend la page Accueil existante sans doublon', function () {
+    $page = Page::factory()->create(['title' => 'Accueil', 'slug' => 'accueil']);
+
+    $this->actingAs(adminUser())->post(route('admin.home.store'))->assertRedirect(route('admin.home.show'));
+
+    expect(Page::count())->toBe(1)
+        ->and(SiteSetting::current()->home_page_id)->toBe($page->id);
+});
+
+it('explique au Super Admin comment revenir a l\'ancien accueil', function () {
+    ahsAccueil(['is_published' => true, 'published_at' => now()->subDay()]);
+
     $this->actingAs(adminUser())
-        ->from(route('admin.home.show'))
-        ->put(route('admin.home-page.update'), ['page_id' => 999])
+        ->get(route('admin.home.show'))
+        ->assertOk()
+        ->assertSee("Pour réafficher l'ancien accueil", false);
+});
+
+it('refuse de supprimer la page d\'accueil', function () {
+    $page = ahsAccueil();
+
+    $this->actingAs(adminUser())
+        ->delete(route('admin.pages.destroy', $page))
         ->assertRedirect(route('admin.home.show'))
-        ->assertSessionHasErrors('page_id');
+        ->assertSessionHas('error');
+
+    expect($page->fresh())->not->toBeNull()
+        ->and(SiteSetting::current()->home_page_id)->toBe($page->id);
+});
+
+it('refuse aussi au role Publication de supprimer la page d\'accueil, meme avec le code', function () {
+    $page = ahsAccueil();
+    setDeleteCode('4242');
+
+    $this->actingAs(publicationUser())
+        ->delete(route('admin.pages.destroy', $page), ['delete_code' => '4242'])
+        ->assertSessionHas('error');
+
+    expect($page->fresh())->not->toBeNull();
+});
+
+it('supprime toujours une page ordinaire', function () {
+    ahsAccueil();
+    $autre = Page::factory()->create();
+
+    $this->actingAs(adminUser())
+        ->delete(route('admin.pages.destroy', $autre))
+        ->assertRedirect(route('admin.pages.index'));
+
+    expect($autre->fresh())->toBeNull();
 });
 
 it('detaille la barre laterale : actualites recentes automatiques et Facebook non renseigne', function () {
