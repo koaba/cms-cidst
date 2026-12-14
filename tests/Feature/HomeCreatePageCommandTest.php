@@ -111,7 +111,7 @@ it('cree les trois colonnes Notre mission avec un texte par colonne', function (
     $colonnes = hcpPage()->blocks()->where('type', 'colonnes')->firstOrFail();
     $enfants = $colonnes->children()->orderBy('slot_index')->get();
 
-    expect($colonnes->data)->toMatchArray(['title' => 'Notre mission', 'column_count' => 3])
+    expect($colonnes->data)->toMatchArray(['title' => '', 'etiquette' => 'Notre mission', 'column_count' => 3])
         ->and($enfants->pluck('slot_index')->all())->toBe([0, 1, 2])
         ->and($enfants->pluck('type')->unique()->all())->toBe(['texte'])
         ->and($enfants->pluck('data.title')->all())->toBe(['Fiable', 'Structurée', 'Accessible']);
@@ -124,7 +124,52 @@ it('ajoute un bloc sliders avec les valeurs par defaut', function () {
     hcpLance();
 
     $sliders = hcpPage()->blocks()->where('type', 'sliders')->firstOrFail();
-    expect($sliders->data)->toBe(['max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5]);
+    expect($sliders->data)->toBe(['etiquette' => 'Actualités en images', 'max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5]);
+});
+
+it('cree la banniere a fond uni, sans image', function () {
+    adminUser();
+    hcpReglages();
+
+    hcpLance();
+
+    $hero = hcpPage()->blocks()->where('type', 'banniere_hero')->firstOrFail();
+    expect($hero->data['fond'])->toBe('uni')
+        ->and($hero->media()->count())->toBe(0);
+});
+
+it('reprend le texte d accroche hero_eyebrow comme surtitre de la banniere', function () {
+    adminUser();
+    hcpReglages(['hero_eyebrow' => 'Bienvenue']);
+
+    $this->artisan('home:create-page')
+        ->doesntExpectOutputToContain('non repris')
+        ->assertExitCode(0);
+
+    $hero = hcpPage()->blocks()->where('type', 'banniere_hero')->firstOrFail();
+    expect($hero->data['surtitre'])->toBe('Bienvenue');
+});
+
+it('laisse le surtitre vide sans texte d accroche', function () {
+    adminUser();
+    hcpReglages(['hero_eyebrow' => null]);
+
+    hcpLance();
+
+    $hero = hcpPage()->blocks()->where('type', 'banniere_hero')->firstOrFail();
+    expect($hero->data['surtitre'])->toBe('');
+});
+
+it('tronque a 100 caracteres un texte d accroche trop long et le signale', function () {
+    adminUser();
+    hcpReglages(['hero_eyebrow' => str_repeat('a', 150)]);
+
+    $this->artisan('home:create-page')
+        ->expectsOutputToContain('tronqué')
+        ->assertExitCode(0);
+
+    $hero = hcpPage()->blocks()->where('type', 'banniere_hero')->firstOrFail();
+    expect(mb_strlen($hero->data['surtitre']))->toBe(100);
 });
 
 it('produit des donnees que les regles du builder acceptent pour chaque bloc', function () {
