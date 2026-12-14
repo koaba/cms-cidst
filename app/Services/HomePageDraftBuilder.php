@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * Cree, en brouillon, la page a blocs equivalente a l'accueil actuel (vue welcome) :
- * banniere (hero_title, hero_subtitle), boutons (cta_*), colonnes « Notre mission », bloc sliders.
+ * banniere a fond uni (hero_title, hero_subtitle, surtitre = hero_eyebrow), boutons (cta_*), colonnes « Notre mission »
+ * (petit titre), bloc sliders (petit titre « Actualités en images »).
  * Ne choisit PAS la page comme accueil : le Super Admin la controle puis la choisit dans Administration > Accueil.
  */
 class HomePageDraftBuilder
@@ -24,6 +25,9 @@ class HomePageDraftBuilder
         ['Structurée', 'Une documentation organisée, facile à explorer et à retrouver.'],
         ['Accessible', 'Écrite pour être comprise, au-delà du seul cercle des spécialistes.'],
     ];
+
+    /** Longueur maximale du surtitre de la banniere_hero (BanniereHeroRules). */
+    private const SURTITRE_MAX = 100;
 
     /** Elements de l'accueil actuel qui n'ont pas de bloc equivalent ou qui ont ete ecartes. @var list<string> */
     private array $notes = [];
@@ -38,11 +42,14 @@ class HomePageDraftBuilder
     {
         $this->notes = [];
 
-        if (filled($settings->hero_eyebrow)) {
-            $this->notes[] = "Le texte d'accroche « {$settings->hero_eyebrow} » (hero_eyebrow) n'a pas de bloc équivalent : non repris.";
+        $surtitre = trim((string) $settings->hero_eyebrow);
+
+        if (mb_strlen($surtitre) > self::SURTITRE_MAX) {
+            $this->notes[] = 'Le texte d\'accroche (hero_eyebrow) dépasse '.self::SURTITRE_MAX.' caractères : tronqué.';
+            $surtitre = mb_substr($surtitre, 0, self::SURTITRE_MAX);
         }
 
-        return DB::transaction(function () use ($settings, $author, $title) {
+        return DB::transaction(function () use ($settings, $author, $title, $surtitre) {
             $page = Page::create(['title' => $title, 'content' => '', 'user_id' => $author->id, 'is_published' => false]);
 
             $order = 0;
@@ -54,6 +61,8 @@ class HomePageDraftBuilder
                 'bouton_url' => '',
                 'overlay_opacity' => 40,
                 'alt' => '',
+                'fond' => 'uni',
+                'surtitre' => $surtitre,
             ], $order++);
 
             foreach ([['primaire', 'cta_primary'], ['secondaire', 'cta_secondary']] as [$style, $prefix]) {
@@ -67,13 +76,13 @@ class HomePageDraftBuilder
                 $this->block($page, 'bouton', ['label' => mb_substr($label, 0, 100), 'url' => $url, 'style' => $style, 'new_tab' => false], $order++);
             }
 
-            $mission = $this->block($page, 'colonnes', ['title' => 'Notre mission', 'column_count' => count(self::MISSION)], $order++);
+            $mission = $this->block($page, 'colonnes', ['title' => '', 'etiquette' => 'Notre mission', 'column_count' => count(self::MISSION)], $order++);
 
             foreach (self::MISSION as $slot => [$heading, $text]) {
                 $this->block($page, 'texte', ['title' => $heading, 'content' => $text], 0, $mission, $slot);
             }
 
-            $this->block($page, 'sliders', ['max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5], $order);
+            $this->block($page, 'sliders', ['etiquette' => 'Actualités en images', 'max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5], $order);
 
             return $page;
         });
