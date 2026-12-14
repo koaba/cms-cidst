@@ -1,6 +1,6 @@
 @php
     $opacite = ($data['overlay_opacity'] ?? 40) / 100;
-    $aUneImage = $media->isNotEmpty();
+    $aUneImage = $media->isNotEmpty() && ($data['fond'] ?? 'image') !== 'uni';
 @endphp
 <section class="relative w-full min-h-[480px] flex items-center justify-center text-center overflow-hidden {{ $aUneImage ? '' : 'bg-cidst-secondary' }}">
     @if($aUneImage)

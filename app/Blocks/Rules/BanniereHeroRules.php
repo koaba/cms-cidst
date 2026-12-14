@@ -12,6 +12,7 @@ class BanniereHeroRules implements BlockRules, DeclaresMediaFields
     public function rules(bool $isCreate, ?PageBlock $block = null): array
     {
         return [
+            'fond' => 'nullable|in:image,uni',
             'titre' => 'required|string|max:255',
             'sous_titre' => 'nullable|string|max:500',
             'bouton_texte' => 'nullable|string|max:100',
