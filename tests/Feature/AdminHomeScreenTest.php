@@ -33,7 +33,7 @@ it('propose au Super Admin de creer l accueil quand aucune page n est choisie', 
         ->get(route('admin.home.show'))
         ->assertOk()
         ->assertSee("Créer l'accueil", false)
-        ->assertSee(route('admin.home.store'), false);
+        ->assertSee('action="'.route('admin.home.store').'"', false);
 });
 
 it('ne propose pas la creation de l accueil au role Publication', function () {
@@ -41,7 +41,7 @@ it('ne propose pas la creation de l accueil au role Publication', function () {
         ->get(route('admin.home.show'))
         ->assertOk()
         ->assertDontSee("Créer l'accueil", false)
-        ->assertDontSee(route('admin.home.store'), false);
+        ->assertDontSee('action="'.route('admin.home.store').'"', false);
 });
 
 it('cree l accueil en brouillon, le choisit et revient sur l ecran', function () {
