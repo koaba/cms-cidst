@@ -3,19 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\SitemapController;
 use App\Http\Requests\Admin\UpdateHomePageRequest;
-use App\Models\SiteSetting;
-use Illuminate\Support\Facades\Cache;
+use App\Support\HomePage;
 
 class HomePageController extends Controller
 {
     public function __invoke(UpdateHomePageRequest $request)
     {
         $pageId = $request->validated('page_id');
+        $pageId = $pageId === null ? null : (int) $pageId;
 
-        SiteSetting::current()->update(['home_page_id' => $pageId]);
-        Cache::forget(SitemapController::CACHE_KEY);
+        HomePage::choose($pageId);
 
         return redirect()
             ->route('admin.pages.index')

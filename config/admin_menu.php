@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 
 return [
     ['label' => 'Tableau de bord', 'route' => 'admin.dashboard', 'description' => "Statistiques, activit\u{e9} r\u{e9}cente et \u{e9}l\u{e9}ments \u{e0} traiter.", 'active' => 'admin.dashboard'],
+    ['label' => 'Accueil', 'route' => 'admin.home.show', 'description' => "Modifier la page d'accueil : bannière, blocs, barre latérale et pied de page.", 'active' => 'admin.home.*'],
     ['label' => 'Articles', 'route' => 'admin.articles.index', 'description' => "R\u{e9}diger, publier et programmer les articles du blog.", 'active' => 'admin.articles.*'],
     ['label' => 'Pages', 'route' => 'admin.pages.index', 'description' => "Cr\u{e9}er et organiser les pages du site par blocs.", 'active' => 'admin.pages.*'],
     ['label' => 'Catégories', 'route' => 'admin.categories.index', 'description' => "Classer les articles par th\u{e8}me.", 'active' => 'admin.categories.*', 'roles' => [UserRole::SuperAdmin->value]],
