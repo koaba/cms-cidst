@@ -69,6 +69,11 @@ class PageController extends Controller
         $pageData = collect($validated)->except(['image', 'seo'])->toArray();
         $pageData['is_published'] = $request->boolean('is_published');
 
+        // La colonne content n'accepte pas null (champ vide de la page d'accueil).
+        if (array_key_exists('content', $pageData)) {
+            $pageData['content'] ??= '';
+        }
+
         if (blank($pageData['slug'] ?? null)) {
             unset($pageData['slug']);
         }

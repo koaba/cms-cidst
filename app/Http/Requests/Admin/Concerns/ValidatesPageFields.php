@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Concerns;
 
 use App\Models\Page;
+use App\Support\HomePage;
 use Illuminate\Validation\Rule;
 
 /**
@@ -20,10 +21,13 @@ trait ValidatesPageFields
      */
     protected function pageRules(?Page $page): array
     {
+        // La page d'accueil est composee de ses blocs : ni contenu ni date ne sont exiges.
+        $presence = $page !== null && HomePage::is($page) ? 'nullable' : 'required';
+
         return [
             'title' => 'required|string|max:255',
-            'content' => 'required|string',
-            'published_at' => 'required|date',
+            'content' => [$presence, 'string'],
+            'published_at' => [$presence, 'date'],
             'slug' => [
                 'nullable', 'string', 'max:255',
                 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
