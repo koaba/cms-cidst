@@ -45,13 +45,14 @@ final class BlockFieldCatalog
             'mediaOptionalWhen' => ['fond' => 'uni'],
             'defaults' => [
                 'titre' => '', 'sous_titre' => '', 'bouton_texte' => '', 'bouton_url' => '',
-                'overlay_opacity' => 40, 'alt' => '', 'fond' => 'image',
+                'overlay_opacity' => 40, 'alt' => '', 'fond' => 'image', 'surtitre' => '',
             ],
             'fields' => [
                 ['key' => 'fond', 'type' => 'select', 'label' => 'Fond de la bannière', 'options' => [
                     ['value' => 'image', 'label' => 'Image de fond'],
                     ['value' => 'uni', 'label' => 'Fond uni (sans image)'],
                 ]],
+                ['key' => 'surtitre', 'type' => 'text', 'label' => 'Surtitre', 'max' => 100, 'help' => 'Petit texte en capitales au-dessus du titre, par exemple « Bienvenue ». Facultatif.'],
                 ['key' => 'titre', 'type' => 'text', 'label' => 'Titre', 'required' => true, 'max' => 255],
                 ['key' => 'sous_titre', 'type' => 'text', 'label' => 'Sous-titre', 'max' => 500],
                 ['key' => 'bouton_texte', 'type' => 'text', 'label' => 'Texte du bouton', 'max' => 100],

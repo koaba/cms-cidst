@@ -9,6 +9,10 @@
     @endif
 
     <div class="relative z-10 max-w-2xl px-4 py-16 text-white">
+        @if(!empty($data['surtitre']))
+            <p class="font-mono text-sm font-semibold uppercase tracking-widest text-white/80 mb-3">{{ $data['surtitre'] }}</p>
+        @endif
+
         <h1 class="text-3xl md:text-5xl font-bold mb-4">{{ $data['titre'] }}</h1>
 
         @if(!empty($data['sous_titre']))
