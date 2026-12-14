@@ -253,7 +253,7 @@
 
                             <template x-if="showsMedia">
                                 <div class="space-y-2">
-                                    <span class="block text-sm font-medium text-cidst-text"><span x-text="mediaKind === 'video' ? 'Vidéo' : 'Image'"></span> <span class="text-cidst-primary">*</span></span>
+                                    <span class="block text-sm font-medium text-cidst-text"><span x-text="mediaKind === 'video' ? 'Vidéo' : 'Image'"></span> <span x-show="mediaRequired" class="text-cidst-primary">*</span></span>
                                     <template x-if="current.media && current.media.url">
                                         <img x-bind:src="current.media.url" x-bind:alt="current.media.name"
                                              class="h-32 w-full rounded-lg border border-cidst-border object-cover">

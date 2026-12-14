@@ -512,6 +512,14 @@ export function pageBuilder() {
             return Object.entries(definition.mediaWhen ?? {}).every(([key, value]) => this.current.data[key] === value);
         },
 
+        /** Le media est-il obligatoire a la creation ? Non quand `mediaOptionalWhen` correspond (ex. banniere a fond uni). */
+        get mediaRequired() {
+            const when = this.types[this.current?.type]?.mediaOptionalWhen ?? {};
+            const keys = Object.keys(when);
+
+            return !(keys.length > 0 && keys.every((key) => this.current.data[key] === when[key]));
+        },
+
         /** Le bloc courant est-il une galerie (liste d'images) ? */
         get showsGallery() {
             return !!this.current && !this.current.locked && Array.isArray(this.current.mediaItems);
