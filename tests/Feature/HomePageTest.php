@@ -101,12 +101,12 @@ it("permet au Super Admin de choisir puis de retirer la page d'accueil", functio
 
     $this->actingAs($admin)
         ->put(route('admin.home-page.update'), ['page_id' => $page->id])
-        ->assertRedirect(route('admin.pages.index'));
+        ->assertRedirect(route('admin.home.show'));
     expect(SiteSetting::current()->home_page_id)->toBe($page->id);
 
     $this->actingAs($admin)
         ->put(route('admin.home-page.update'), ['page_id' => ''])
-        ->assertRedirect(route('admin.pages.index'));
+        ->assertRedirect(route('admin.home.show'));
     expect(SiteSetting::current()->home_page_id)->toBeNull();
 });
 
@@ -135,7 +135,7 @@ it("refuse au role Publication de choisir la page d'accueil", function () {
         ->assertForbidden();
 });
 
-it("montre la page d'accueil et le bouton de choix au Super Admin dans la liste des pages", function () {
+it("ne liste pas la page d'accueil dans Administration > Pages", function () {
     $page = homePageCree();
     Page::factory()->create(['title' => 'Autre page']);
     homePageChoisie($page);
@@ -143,16 +143,18 @@ it("montre la page d'accueil et le bouton de choix au Super Admin dans la liste 
     $this->actingAs(adminUser())
         ->get(route('admin.pages.index'))
         ->assertOk()
-        ->assertSee('data-home-page="'.$page->id.'"', false)
-        ->assertSee('D&eacute;finir comme accueil', false)
-        ->assertSee("Retirer de l'accueil", false);
+        ->assertSee('Autre page')
+        ->assertDontSee('Accueil CIDST')
+        ->assertDontSee('data-home-page', false);
 });
 
-it('cache le bouton de choix au role Publication', function () {
-    homePageCree();
+it("ne propose plus de choisir l'accueil depuis la liste des pages", function () {
+    Page::factory()->create(['title' => 'Autre page']);
 
-    $this->actingAs(publicationUser())
+    $this->actingAs(adminUser())
         ->get(route('admin.pages.index'))
         ->assertOk()
-        ->assertDontSee('D&eacute;finir comme accueil', false);
+        ->assertSee('Autre page')
+        ->assertDontSee('D&eacute;finir comme accueil', false)
+        ->assertDontSee("Retirer de l'accueil", false);
 });
