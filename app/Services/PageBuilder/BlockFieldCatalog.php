@@ -160,8 +160,9 @@ final class BlockFieldCatalog
         'colonnes' => [
             'creatable' => true,
             'container' => 'columns',
-            'defaults' => ['title' => '', 'column_count' => 2],
+            'defaults' => ['title' => '', 'column_count' => 2, 'etiquette' => ''],
             'fields' => [
+                ['key' => 'etiquette', 'type' => 'text', 'label' => 'Petit titre', 'max' => 100, 'help' => 'Court libellé au-dessus du titre, par exemple « Notre mission ». Le préfixe « // » est ajouté automatiquement. Facultatif.'],
                 ['key' => 'title', 'type' => 'text', 'label' => 'Titre', 'max' => 255],
                 ['key' => 'column_count', 'type' => 'number', 'label' => 'Nombre de colonnes', 'required' => true, 'min' => 2, 'max' => 6, 'help' => 'Réduire le nombre de colonnes exige de vider d\'abord les colonnes retirées.'],
             ],
@@ -180,8 +181,9 @@ final class BlockFieldCatalog
         ],
         'sliders' => [
             'creatable' => true,
-            'defaults' => ['max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5],
+            'defaults' => ['etiquette' => '', 'max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5],
             'fields' => [
+                ['key' => 'etiquette', 'type' => 'text', 'label' => 'Petit titre', 'max' => 100, 'help' => 'Court libellé au-dessus du titre, par exemple « Notre mission ». Le préfixe « // » est ajouté automatiquement. Facultatif.'],
                 ['key' => 'max_slides', 'type' => 'number', 'label' => 'Nombre maximum de diapositives', 'min' => 1, 'max' => 10, 'help' => 'Les sliders actifs sont repris dans l\'ordre défini dans Administration > Sliders.'],
                 ['key' => 'autoplay', 'type' => 'checkbox', 'label' => 'Défilement automatique'],
                 ['key' => 'autoplay_interval', 'type' => 'number', 'label' => 'Durée d\'affichage (secondes)', 'min' => 2, 'max' => 30, 'showWhen' => ['autoplay' => true]],

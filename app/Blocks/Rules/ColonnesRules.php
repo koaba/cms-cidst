@@ -11,6 +11,7 @@ class ColonnesRules implements BlockRules
     public function rules(bool $isCreate, ?PageBlock $block = null): array
     {
         return [
+            'etiquette' => 'nullable|string|max:100',
             'title' => 'nullable|string|max:255',
             'column_count' => 'required|integer|min:2|max:6',
         ];

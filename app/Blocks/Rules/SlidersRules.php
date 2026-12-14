@@ -19,6 +19,7 @@ class SlidersRules implements BlockRules
     public function rules(bool $isCreate, ?PageBlock $block = null): array
     {
         return [
+            'etiquette' => 'nullable|string|max:100',
             'max_slides' => 'nullable|integer|min:1|max:10',
             'autoplay' => 'nullable|boolean',
             'autoplay_interval' => 'nullable|integer|min:2|max:30',

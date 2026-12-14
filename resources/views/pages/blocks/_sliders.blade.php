@@ -17,6 +17,7 @@
 
 @if($count > 0)
     <x-block-design class="sliders-block" :design="$data['design'] ?? []">
+        <x-section-label :text="$data['etiquette'] ?? ''" />
         <section id="{{ $uid }}" class="relative rounded-lg overflow-hidden border border-cidst-border" aria-roledescription="carousel" aria-label="Diapositives" data-autoplay="{{ $autoplay ? 'true' : 'false' }}" data-interval="{{ $interval }}">
             <div class="relative h-64 sm:h-80">
                 @foreach($slides as $index => $slider)

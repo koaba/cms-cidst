@@ -1,6 +1,8 @@
 @php($childrenBySlot = $block->childrenGroupedBySlot())
 
 <div>
+    <x-section-label :text="$data['etiquette'] ?? ''" />
+
     @if(!empty($data['title']))
         <h2 class="text-xl font-semibold mb-4">{{ $data['title'] }}</h2>
     @endif
