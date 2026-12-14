@@ -24,6 +24,7 @@ class SiteSettingService
         'contact_images_enabled',
         'show_footer',
         'show_search',
+        'news_ticker_enabled',
         'footer_show_contacts',
     ];
 
@@ -54,7 +55,7 @@ class SiteSettingService
         }
 
         // Une valeur vide ne change rien (ces colonnes sont NOT NULL).
-        foreach (['contact_images_max_mb', 'logo_height'] as $field) {
+        foreach (['contact_images_max_mb', 'logo_height', 'news_ticker_speed'] as $field) {
             if (blank($data[$field] ?? null)) {
                 unset($data[$field]);
             }

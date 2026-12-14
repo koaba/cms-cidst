@@ -21,19 +21,42 @@
     --color-warning-soft-rgb: 254 243 199;
     --color-warning-content-rgb: 120 53 15;
 }
+/* Bandeau d'actualites. La marge de depart fait entrer le texte par le bord, sans barre vide.
+   Les durees viennent du composant NewsTicker (style inline) ; 20s n'est qu'un repli. */
 @keyframes marquee {
-    0% { transform: translateX(100%); }
-    100% { transform: translateX(-100%); }
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
 }
 .animate-marquee {
+    min-width: max-content;
+    padding-left: 100%;
     animation: marquee 20s linear infinite;
 }
 @keyframes marquee-vertical {
-    0% { transform: translateY(100%); }
-    100% { transform: translateY(-100%); }
+    from { transform: translateY(0); }
+    to { transform: translateY(-100%); }
 }
 .animate-marquee-vertical {
+    padding-top: 2.5rem;
     animation: marquee-vertical 20s linear infinite;
+}
+.news-ticker-window:hover .news-ticker-track,
+.news-ticker-toggle:checked ~ .news-ticker-window .news-ticker-track {
+    animation-play-state: paused;
+}
+.news-ticker-toggle:focus-visible + .news-ticker-button { outline: 2px solid currentColor; outline-offset: -4px; }
+.news-ticker-icon-play,
+.news-ticker-toggle:checked + .news-ticker-button .news-ticker-icon-pause { display: none; }
+.news-ticker-toggle:checked + .news-ticker-button .news-ticker-icon-play { display: inline; }
+
+/* Au clavier, un lien defilant serait hors champ : les actualites s'affichent a plat. */
+.news-ticker-box:has(:focus-visible) { height: auto; }
+.news-ticker-window:has(:focus-visible) { white-space: normal; }
+.news-ticker-window:has(:focus-visible) .news-ticker-track {
+    position: static;
+    min-width: 0;
+    padding: 0;
+    animation: none;
 }
 
 /* Decor de fete (lot 3e-bis-3) : leger balancement, coupe si le visiteur reduit les animations. */
@@ -52,7 +75,9 @@
 /* Bandeau d'actualites (lot a11y-base) : si le visiteur reduit les animations, plus de defilement ;
    les actualites s'affichent a plat, a la suite, sans rien couper. */
 @media (prefers-reduced-motion: reduce) {
-    .animate-marquee { animation: none; white-space: normal; }
-    .animate-marquee-vertical { animation: none; position: static !important; }
-    .news-ticker-box { height: auto !important; white-space: normal !important; }
+    .animate-marquee { animation: none; min-width: 0; padding: 0; white-space: normal; }
+    .animate-marquee-vertical { animation: none; position: static !important; padding: 0; }
+    .news-ticker-box { height: auto !important; }
+    .news-ticker-window { white-space: normal !important; }
+    .news-ticker-button { display: none; }
 }

@@ -53,8 +53,8 @@ it('coupe le defilement du bandeau d actualites si le visiteur reduit les animat
         ->and($reduced)->toContain('animation: none');
 });
 
-it('marque les deux variantes du bandeau pour la regle de mouvement reduit', function () {
+it('marque le bandeau pour la regle de mouvement reduit', function () {
     $view = file_get_contents(resource_path('views/components/news-ticker.blade.php'));
 
-    expect(substr_count($view, 'news-ticker-box'))->toBe(2);
+    expect($view)->toContain('news-ticker-box')->toContain('news-ticker-window');
 });
