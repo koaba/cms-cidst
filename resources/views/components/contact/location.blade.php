@@ -1,7 +1,7 @@
 @props(['contact'])
 
 {{-- Encart « Coordonnees » de la page Contact : adresse, telephones, WhatsApp, horaires (jamais l'e-mail,
-     deja donne par la phrase de la page) et, avec un point GPS valide, la carte OpenStreetMap chargee au clic. --}}
+     deja donne par la phrase de la page) et, avec un point GPS valide, deux liens ouverts dans un nouvel onglet (carte OpenStreetMap, itineraire Google Maps). --}}
 @if($contact->hasDetails() || $contact->coordinates() !== null)
     <section id="coordonnees" aria-labelledby="coordonnees-title" class="mt-12 border-t border-cidst-border pt-8">
         <h2 id="coordonnees-title" class="text-xl font-display font-semibold text-cidst-text">Coordonnées</h2>
@@ -37,24 +37,11 @@
             <div id="nous-trouver" class="mt-6 scroll-mt-24">
                 <h3 class="text-base font-semibold text-cidst-text">Nous trouver</h3>
                 <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <button type="button" data-map-src="{{ $contact->osmEmbedUrl() }}" class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-cidst-primary px-6 text-sm font-semibold text-cidst-primary-content transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cidst-primary">Afficher la carte</button>
+                    <a href="{{ $contact->mapUrl() }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-cidst-primary px-6 text-sm font-semibold text-cidst-primary-content transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cidst-primary">Voir sur la carte<span class="sr-only"> (nouvel onglet)</span></a>
                     <a href="{{ $contact->directionsUrl() }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-cidst-border px-6 text-sm font-semibold text-cidst-text transition hover:bg-cidst-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cidst-primary">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a>
                 </div>
-                <p class="mt-3 text-xs text-cidst-muted">Carte OpenStreetMap, chargée uniquement après votre clic.</p>
+                <p class="mt-3 text-xs text-cidst-muted">S'ouvre dans un nouvel onglet : OpenStreetMap pour la carte, Google Maps pour l'itinéraire.</p>
             </div>
-            <script>
-                document.querySelectorAll('[data-map-src]').forEach(function (button) {
-                    button.addEventListener('click', function () {
-                        var frame = document.createElement('iframe');
-                        frame.src = button.getAttribute('data-map-src');
-                        frame.title = 'Carte OpenStreetMap';
-                        frame.className = 'mt-4 h-72 w-full rounded-lg border border-cidst-border';
-                        button.insertAdjacentElement('afterend', frame);
-                        button.remove();
-                        frame.focus();
-                    });
-                });
-            </script>
         @endif
     </section>
 @endif
