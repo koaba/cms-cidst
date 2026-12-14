@@ -10,7 +10,6 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FestivalController;
 use App\Http\Controllers\Admin\GuideController;
 use App\Http\Controllers\Admin\HomeEditorController;
-use App\Http\Controllers\Admin\HomePageController as AdminHomePageController;
 use App\Http\Controllers\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Admin\MediaOrderController;
 use App\Http\Controllers\Admin\MenuController as AdminMenuController;
@@ -89,7 +88,6 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(f
     Route::get('admin/settings', [SiteSettingController::class, 'edit'])->name('admin.settings.edit');
     Route::put('admin/settings', [SiteSettingController::class, 'update'])->name('admin.settings.update');
     Route::delete('admin/settings/colors', [SiteSettingController::class, 'resetColors'])->name('admin.settings.colors.reset');
-    Route::put('admin/home-page', AdminHomePageController::class)->name('admin.home-page.update');
     Route::post('admin/accueil', [HomeEditorController::class, 'store'])->name('admin.home.store');
     Route::get('admin/festivals', [FestivalController::class, 'edit'])->name('admin.festivals.edit');
     Route::put('admin/festivals', [FestivalController::class, 'update'])->name('admin.festivals.update');

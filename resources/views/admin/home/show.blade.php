@@ -7,7 +7,9 @@
     @if(session('success'))
         <div class="alert alert-success mb-4">{{ session('success') }}</div>
     @endif
-    @error('page_id')<div class="alert alert-error mb-4">{{ $message }}</div>@enderror
+    @if(session('error'))
+        <div class="alert alert-error mb-4" role="alert">{{ session('error') }}</div>
+    @endif
 
     @if($page === null)
         <div class="rounded-xl border border-cidst-border bg-cidst-surface p-6 max-w-2xl" role="status">
@@ -15,9 +17,10 @@
             @role(\App\Enums\UserRole::SuperAdmin)
                 <form method="POST" action="{{ route('admin.home.store') }}" class="mt-4">
                     @csrf
-                    <x-admin.button type="submit">Créer l'accueil</x-admin.button>
+                    <x-admin.button type="submit">
+                        @if($reusable) Utiliser la page Accueil @else Créer l'accueil @endif
+                    </x-admin.button>
                 </form>
-                <p class="mt-3 text-sm text-cidst-muted">Si une page Accueil existe déjà, choisissez-la plus bas dans « Changer de page d'accueil ».</p>
             @else
                 <p class="mt-3 text-sm text-cidst-muted">Demandez au Super Admin de créer l'accueil.</p>
             @endrole
@@ -36,6 +39,10 @@
         </p>
         @if($page->status !== 'published')
             <div class="alert alert-warning mb-4 max-w-3xl" role="status">Les visiteurs voient encore l'ancien accueil tant que cette page n'est pas publiée.</div>
+        @else
+            @role(\App\Enums\UserRole::SuperAdmin)
+                <p class="mb-4 text-sm text-cidst-muted">Pour réafficher l'ancien accueil, ouvrez « Titre, référencement et publication », décochez « Publiée », puis « Mettre à jour ».</p>
+            @endrole
         @endif
 
         <div class="max-w-4xl space-y-3">
@@ -91,36 +98,4 @@
             </section>
         </div>
     @endif
-
-    @role(\App\Enums\UserRole::SuperAdmin)
-        <section aria-labelledby="zone-choix" class="mt-6 max-w-4xl rounded-xl border border-cidst-border bg-cidst-surface p-4">
-            <h2 id="zone-choix" class="font-display text-lg font-semibold text-cidst-text">Changer de page d'accueil</h2>
-            <p class="text-sm text-cidst-muted">Choisissez une autre page existante. L'accueil actuel redevient une page ordinaire dans Pages.</p>
-            @if($candidates->isNotEmpty())
-                <form method="POST" action="{{ route('admin.home-page.update') }}" class="mt-3 flex flex-wrap items-end gap-3">
-                    @csrf
-                    @method('PUT')
-                    <label class="form-control">
-                        <span class="label-text text-sm">Page</span>
-                        <select name="page_id" class="select select-bordered select-sm">
-                            @foreach($candidates as $candidate)
-                                <option value="{{ $candidate->id }}">{{ $candidate->title }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <x-admin.button type="submit">Choisir cette page</x-admin.button>
-                </form>
-            @else
-                <p class="mt-3 text-sm text-cidst-muted">Aucune autre page n'existe pour le moment.</p>
-            @endif
-            @if($page)
-                <form method="POST" action="{{ route('admin.home-page.update') }}" class="mt-4">
-                    @csrf
-                    @method('PUT')
-                    <input type="hidden" name="page_id" value="">
-                    <button type="submit" class="text-sm text-cidst-muted hover:underline">Revenir à l'ancien accueil</button>
-                </form>
-            @endif
-        </section>
-    @endrole
 </x-admin.layout>

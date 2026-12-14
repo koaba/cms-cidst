@@ -90,6 +90,12 @@ class PageController extends Controller
 
     public function destroy(Page $page)
     {
+        if (HomePage::is($page)) {
+            return redirect()
+                ->route('admin.home.show')
+                ->with('error', 'La page d\'accueil ne peut pas être supprimée.');
+        }
+
         $this->detachAndPruneOrphanMedia($page);
 
         $page->delete();
