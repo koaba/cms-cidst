@@ -2,6 +2,7 @@
 
 use App\Models\Media;
 use App\Models\Page;
+use App\Services\PageBuilder\BlockFieldCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
@@ -52,10 +53,10 @@ it('refuse un fond inconnu', function () {
 });
 
 it('propose le champ fond dans le catalogue du Builder', function () {
-    $keys = collect(\App\Services\PageBuilder\BlockFieldCatalog::for('banniere_hero')['fields'])->pluck('key');
+    $keys = collect(BlockFieldCatalog::for('banniere_hero')['fields'])->pluck('key');
 
     expect($keys)->toContain('fond')
-        ->and(\App\Services\PageBuilder\BlockFieldCatalog::for('banniere_hero')['defaults']['fond'])->toBe('image');
+        ->and(BlockFieldCatalog::for('banniere_hero')['defaults']['fond'])->toBe('image');
 });
 
 it('n affiche pas l image d une banniere hero a fond uni', function () {
