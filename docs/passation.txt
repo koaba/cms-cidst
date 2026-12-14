@@ -32,9 +32,9 @@ CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESS
 
 2. ETAT AU 11/12/2026
 ---------------------
-MISE A JOUR 14/12 : master == origin/master == 786e3db (tag stable-2026-12-14-accueil-h3b), 2373 tests verts, 1 ignore.
-Lots du 14/12 : H3a (tag -accueil-h3a), H3a bis (-accueil-h3a-surtitre), H3b (-accueil-h3b), retrait des fichiers locaux
-du suivi git (8fbff60). Detail : section 3, paragraphe "Banniere hero et petits titres".
+MISE A JOUR 14/12 : master == origin/master == fbab345 (tag stable-2026-12-14-accueil-h3f), 2377 tests verts, 1 ignore.
+Lots du 14/12 : H3a (tag -accueil-h3a), H3a bis (-accueil-h3a-surtitre), H3b (-accueil-h3b), H3f (-accueil-h3f), retrait des
+fichiers locaux du suivi git (8fbff60), mise a jour de cette passation (-passation-h3). Detail : section 3, paragraphe "Banniere hero et petits titres".
 MISE A JOUR 11/12 : master == origin/master == b6389cd (tag stable-2026-12-11-builder-d3b). L'EDITEUR CLASSIQUE DE
 BLOCS EST SUPPRIME (D1 liens, D2 enfants de colonne et items d'accordeon, D3 PageBlockController + ManagesBlocks +
 vues admin/pages/blocks + routes admin.pages.blocks.*). Tests de non-regression : ClassicEditorRemovedTest. Tags :
@@ -325,11 +325,12 @@ Bloc "sliders" (lot 2a, 10/12) : type 'sliders' (catalogue, App\Blocks\Rules\Sli
   Identifiant unique par bloc (sliders-<id>), script par bloc, prefers-reduced-motion respecte, bouton pause,
   diapositives masquees en aria-hidden + inert. Tests : tests/Feature/PageBuilderSlidersTest.php (prefixe pbsl).
 Commande home:create-page (lot 3, 10/12) : App\Console\Commands\CreateHomePage + App\Services\HomePageDraftBuilder. Cree une
-  page "Accueil" EN BROUILLON (auteur = premier Super Admin) : banniere_hero (hero_title, hero_subtitle ; SANS image,
-  a ajouter dans le Builder), un bloc bouton par CTA (cta_primary/secondary ; nom de route -> chemin du site ; lien
-  dangereux ignore et signale), colonnes "Notre mission" (3 textes Fiable/Structuree/Accessible), bloc sliders.
+  page "Accueil" EN BROUILLON (auteur = premier Super Admin) : banniere_hero (hero_title, hero_subtitle, surtitre = hero_eyebrow ;
+  fond UNI, sans image : pour une image, choisir "Image de fond" dans le Builder), un bloc bouton par CTA (cta_primary/secondary ; nom de route -> chemin du site ; lien
+  dangereux ignore et signale), colonnes (petit titre "Notre mission", titre vide ; 3 textes Fiable/Structuree/Accessible), bloc sliders (petit titre
+  "Actualites en images").
   Ne choisit PAS la page (home_page_id reste intact). Refuse une seconde page de meme slug sans --force.
-  hero_eyebrow n'a pas de bloc equivalent : signale, non repris. Tests : tests/Feature/HomeCreatePageCommandTest.php (hcp).
+  hero_eyebrow de plus de 100 caracteres : tronque et signale (lot H3f, 14/12). Tests : tests/Feature/HomeCreatePageCommandTest.php (hcp).
 Editeur classique : SUPPRIME le 11/12 (etapes D1 a D3). Il n'existe plus de PageBlockController, de trait
   ManagesBlocks, de vues admin/pages/blocks/* ni de routes admin.pages.blocks.* ; la vue admin _sliders de
   l'editeur classique a disparu avec lui (un nouveau type de bloc n'a donc plus besoin de vue admin).
@@ -354,9 +355,9 @@ Banniere hero et petits titres (lots H3a, H3a bis, H3b, 14/12) :
     anonyme resources/views/components/section-label.blade.php (<x-section-label :text=...>) : ajoute le prefixe "// ",
     classes font-mono text-xs text-cidst-muted mb-4, ne rend rien si vide (sliders : rien non plus sans diapositive active).
     Tests : PageBuilderEtiquetteTest (pbet). PageBuilderCatalogTest impose les memes cles pour champs, regles et defauts.
-  NON FAIT : home:create-page ne remplit pas ces champs (le brouillon garde hero_eyebrow non repris, fond image par defaut,
-    pas de petits titres) ; a traiter dans un lot de reprise. Le selecteur d'image du Builder garde son asterisque
-    meme pour un fond uni (cosmetique).
+  H3f (reprise) : home:create-page remplit ces champs (fond uni, surtitre = hero_eyebrow, petits titres ; voir plus haut).
+    Il reste a faire : le selecteur d'image du Builder garde son asterisque meme pour un fond uni (cosmetique).
+    Une banniere a fond uni est sombre (bg-cidst-secondary, texte blanc) : l'ancien accueil etait clair, a verifier a l'oeil.
 
 
 4. ARCHITECTURE FONCTIONNELLE (resume)
@@ -518,9 +519,9 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
 
 8. PROCHAINES ETAPES (dans l'ordre recommande, au 14/12/2026)
 -------------------------------------------------------------
-MISE A JOUR 14/12 : H3a, H3a bis, H3b FAITS. Reste du lot H3 : H3c champ de recherche dans la banniere, H3d blocs "Documents recents"
+MISE A JOUR 14/12 : H3a, H3a bis, H3b, H3f FAITS. Reste du lot H3 : H3c champ de recherche dans la banniere, H3d blocs "Documents recents"
 et "Dernieres actualites", H3e actualites remontees sur mobile (maquette simple a valider par le client AVANT H3c-H3e) ;
-lot de reprise home:create-page (fond uni, surtitre, petits titres) ; H4 (suppression de welcome + repli). Controle visuel avant
+H4 (suppression de welcome + repli). Controle visuel avant
 le 15/12 (fenetre de Noel) : themes, mobile, accueil. Le texte ci-dessous date du 10/12.
 Decisions du client (08-10/12) : (1) transferer TOUTES les options de l'editeur classique vers le Builder
   (accordeon, colonnes, banniere...), SUPPRIMER l'editeur classique, puis rendre l'accueil EDITABLE par le
