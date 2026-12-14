@@ -1,4 +1,4 @@
-PASSATION TECHNIQUE - CMS CIDST - etat au 11 decembre 2026
+PASSATION TECHNIQUE - CMS CIDST - etat au 14 decembre 2026
 ==========================================================
 
 UNIQUE document de passation du depot : il remplace toutes les passations precedentes (#44 a #54), supprimees
@@ -32,6 +32,9 @@ CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESS
 
 2. ETAT AU 11/12/2026
 ---------------------
+MISE A JOUR 14/12 : master == origin/master == 786e3db (tag stable-2026-12-14-accueil-h3b), 2373 tests verts, 1 ignore.
+Lots du 14/12 : H3a (tag -accueil-h3a), H3a bis (-accueil-h3a-surtitre), H3b (-accueil-h3b), retrait des fichiers locaux
+du suivi git (8fbff60). Detail : section 3, paragraphe "Banniere hero et petits titres".
 MISE A JOUR 11/12 : master == origin/master == b6389cd (tag stable-2026-12-11-builder-d3b). L'EDITEUR CLASSIQUE DE
 BLOCS EST SUPPRIME (D1 liens, D2 enfants de colonne et items d'accordeon, D3 PageBlockController + ManagesBlocks +
 vues admin/pages/blocks + routes admin.pages.blocks.*). Tests de non-regression : ClassicEditorRemovedTest. Tags :
@@ -340,6 +343,21 @@ Accueil (lot feat/accueil-page) : site_settings.home_page_id (FK pages, nullOnDe
   (deja en tete sur /). Suppression de la page : la FK remet home_page_id a null, le hook deleted de Page vide le
   cache des reglages. Tests : tests/Feature/HomePageTest.php (prefixe homePage).
 
+Banniere hero et petits titres (lots H3a, H3a bis, H3b, 14/12) :
+  H3a : banniere_hero a un champ "fond" (image | uni, defaut image). Fond uni = pas d'image a la creation (cle
+    'mediaOptionalWhen' => ['fond' => 'uni'] dans BlockFieldCatalog, lue par BlockSyncService::mediaIsOptional) ; sans
+    le champ, l'image reste OBLIGATOIRE a la creation (comportement historique, tests inchanges). La vue
+    pages/blocks/_banniere_hero ignore l'image quand fond = uni (fond bg-cidst-secondary). Tests : PageBuilderHeroSansImageTest (phsi).
+  H3a bis : champ "surtitre" (100 car. max, facultatif) de la banniere_hero : petit texte en capitales (font-mono,
+    uppercase, tracking-widest) au-dessus du h1 ; rien si vide. Tests : PageBuilderHeroSurtitreTest (phsu).
+  H3b : champ "etiquette" (100 car. max, facultatif, libelle "Petit titre") sur colonnes et sliders, rendu par le composant
+    anonyme resources/views/components/section-label.blade.php (<x-section-label :text=...>) : ajoute le prefixe "// ",
+    classes font-mono text-xs text-cidst-muted mb-4, ne rend rien si vide (sliders : rien non plus sans diapositive active).
+    Tests : PageBuilderEtiquetteTest (pbet). PageBuilderCatalogTest impose les memes cles pour champs, regles et defauts.
+  NON FAIT : home:create-page ne remplit pas ces champs (le brouillon garde hero_eyebrow non repris, fond image par defaut,
+    pas de petits titres) ; a traiter dans un lot de reprise. Le selecteur d'image du Builder garde son asterisque
+    meme pour un fond uni (cosmetique).
+
 
 4. ARCHITECTURE FONCTIONNELLE (resume)
 --------------------------------------
@@ -471,6 +489,14 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
   - Dettes : CSP unsafe-inline/unsafe-eval ; duree de retention de l'Audience (decision client) ; SMTP ;
     scripts de deploiement jamais executes ; rendu Sombre/Clair non revu ecran par ecran.
 
+  - Scripts PowerShell 5 : avec $ErrorActionPreference='Stop', un `2>&1` sur une commande native transforme la sortie
+    d'erreur de git (ex. "Already on 'master'") en erreur FATALE. Utiliser la fonction Exec des scripts de lot
+    (ErrorActionPreference='Continue' localement, renvoi du code de sortie), jamais `git ... 2>&1` nu.
+  - JAMAIS `git add -A` dans un script : il commite les fichiers non suivis du poste. Le 14/12, .env.bak-dossier,
+    .env.bak-mysqldump, .env.bak-pdf et pest-sortie.txt ont ete publies par erreur dans le depot PUBLIC (commit 5d9c73c),
+    retires du suivi et ajoutes a .gitignore en 8fbff60 ; ils restent dans l'historique. Utiliser `git add -u`
+    (fichiers deja suivis) ou des chemins explicites. Tout secret reel present dans ces fichiers doit etre renouvele.
+
 
 7. DEPLOIEMENT (docs/installation-serveur.md, docs/deploiement.md)
 ------------------------------------------------------------------
@@ -490,8 +516,12 @@ SYSTEME DES FETES (lots 3e-bis-1 a 4) :
   ecrit dans storage/ ; cron schedule:run indispensable (sinon aucune sauvegarde ne tourne).
 
 
-8. PROCHAINES ETAPES (dans l'ordre recommande, au 10/12/2026)
+8. PROCHAINES ETAPES (dans l'ordre recommande, au 14/12/2026)
 -------------------------------------------------------------
+MISE A JOUR 14/12 : H3a, H3a bis, H3b FAITS. Reste du lot H3 : H3c champ de recherche dans la banniere, H3d blocs "Documents recents"
+et "Dernieres actualites", H3e actualites remontees sur mobile (maquette simple a valider par le client AVANT H3c-H3e) ;
+lot de reprise home:create-page (fond uni, surtitre, petits titres) ; H4 (suppression de welcome + repli). Controle visuel avant
+le 15/12 (fenetre de Noel) : themes, mobile, accueil. Le texte ci-dessous date du 10/12.
 Decisions du client (08-10/12) : (1) transferer TOUTES les options de l'editeur classique vers le Builder
   (accordeon, colonnes, banniere...), SUPPRIMER l'editeur classique, puis rendre l'accueil EDITABLE par le
   Builder ; (2) decision A laissee a l'assistant -> filigrane synchrone, compression differee (FAIT) ; (3) envoi
