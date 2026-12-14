@@ -19,7 +19,14 @@ class HomeEditorController extends Controller
     {
         $id = HomePage::id();
 
-        return view('admin.home.show', ['page' => $id === null ? null : Page::find($id)]);
+        return view('admin.home.show', [
+            'page' => $id === null ? null : Page::find($id),
+            'candidates' => Page::query()
+                ->when($id, fn ($query, int $homeId) => $query->whereKeyNot($homeId))
+                ->orderBy('title')
+                ->get(['id', 'title']),
+            'facebookSet' => filled(SiteSetting::current()->facebook_url),
+        ]);
     }
 
     public function store(Request $request, HomePageDraftBuilder $builder): RedirectResponse

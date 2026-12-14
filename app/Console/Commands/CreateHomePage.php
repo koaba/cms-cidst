@@ -42,7 +42,7 @@ class CreateHomePage extends Command
             $this->warn($note);
         }
 
-        $this->line('Étapes suivantes : ouvrez-la dans le Builder, ajoutez l\'image de la bannière, publiez-la, puis cliquez « Définir comme accueil » dans Administration > Pages.');
+        $this->line('Étapes suivantes : ouvrez-la dans le Builder, ajoutez l\'image de la bannière, publiez-la, puis choisissez-la dans Administration > Accueil (« Changer de page d\'accueil »).');
 
         return self::SUCCESS;
     }

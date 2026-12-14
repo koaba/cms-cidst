@@ -331,7 +331,7 @@ Editeur classique : SUPPRIME le 11/12 (etapes D1 a D3). Il n'existe plus de Page
   ManagesBlocks, de vues admin/pages/blocks/* ni de routes admin.pages.blocks.* ; la vue admin _sliders de
   l'editeur classique a disparu avec lui (un nouveau type de bloc n'a donc plus besoin de vue admin).
 Accueil (lot feat/accueil-page) : site_settings.home_page_id (FK pages, nullOnDelete, cast integer) choisi par le
-  Super Admin dans Administration > Pages (bouton "Definir comme accueil" / "Retirer de l'accueil", route PUT
+  Super Admin dans Administration > Accueil (ecran admin.home.show : selecteur "Choisir cette page" / "Revenir a l'ancien accueil" ; la page d'accueil n'est plus listee dans Pages ; route PUT
   admin.home-page.update, Admin\HomePageController, UpdateHomePageRequest). App\Support\HomePage : id(), is(Page),
   page() (page choisie ET publique, sinon null). HomeController : page() non nul -> vue public/pages/home (blocs
   via PublicPageCache, h1 sr-only si aucun bloc banniere_hero, SEO de la page) ; sinon vue welcome inchangee avec
