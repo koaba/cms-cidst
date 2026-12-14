@@ -13,6 +13,7 @@ class BanniereHeroRules implements BlockRules, DeclaresMediaFields
     {
         return [
             'fond' => 'nullable|in:image,uni',
+            'surtitre' => 'nullable|string|max:100',
             'titre' => 'required|string|max:255',
             'sous_titre' => 'nullable|string|max:500',
             'bouton_texte' => 'nullable|string|max:100',
