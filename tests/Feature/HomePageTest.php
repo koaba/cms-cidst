@@ -96,7 +96,7 @@ it("ne liste pas l'adresse /pages/<slug> de la page d'accueil dans le sitemap", 
         ->assertSee('<loc>'.url('/').'</loc>', false);
 });
 
-it("vide le cache du sitemap quand la page Accueil est reprise", function () {
+it('vide le cache du sitemap quand la page Accueil est reprise', function () {
     homePageCree();
     Cache::forever('sitemap.xml', collect());
 
