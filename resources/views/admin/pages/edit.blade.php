@@ -1,4 +1,7 @@
 <x-admin.layout title="Modifier la page">
+    @php
+        $isHome = \App\Support\HomePage::is($page);
+    @endphp
     <h1 class="text-2xl font-bold mb-4">Modifier la page</h1>
     <form action="{{ route('admin.pages.update', $page) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
         @csrf @method('PUT')
@@ -15,11 +18,15 @@
         </div>
         <div>
             <label class="block font-semibold">Contenu</label>
-            <textarea name="content" rows="10" class="border w-full p-2 rounded" required>{{ old('content', $page->content) }}</textarea>            @error('content') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
+            <textarea name="content" rows="10" class="border w-full p-2 rounded" @required(! $isHome)>{{ old('content', $page->content) }}</textarea>
+            @if($isHome)
+                <p class="text-base-content/60 text-sm">Facultatif : la page d&rsquo;accueil est compos&eacute;e de ses blocs.</p>
+            @endif
+            @error('content') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
         </div>
         <div>
             <label class="block font-semibold">Date de publication</label>
-            <input type="datetime-local" name="published_at" value="{{ old('published_at', $page->published_at?->format('Y-m-d\TH:i')) }}" class="border w-full p-2 rounded" required>
+            <input type="datetime-local" name="published_at" value="{{ old('published_at', $page->published_at?->format('Y-m-d\TH:i')) }}" class="border w-full p-2 rounded" @required(! $isHome)>
             @error('published_at') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
         </div>
         @if($page->media->isNotEmpty())

@@ -248,3 +248,46 @@ it('revient sur la liste des pages apres la modification d\'une autre page', fun
         ->put(route('admin.pages.update', $autre), ahsPayloadPage())
         ->assertRedirect(route('admin.pages.index'));
 });
+
+function ahsChamps(string $html): array
+{
+    preg_match('/<textarea name="content"[^>]*>/', $html, $contenu);
+    preg_match('/<input type="datetime-local" name="published_at"[^>]*>/', $html, $date);
+
+    return [$contenu[0] ?? '', $date[0] ?? ''];
+}
+
+it('publie la page d\'accueil sans contenu ni date de publication', function () {
+    $accueil = ahsAccueil(['content' => '', 'is_published' => false, 'published_at' => null]);
+
+    $this->actingAs(adminUser())
+        ->put(route('admin.pages.update', $accueil), ['title' => 'Accueil', 'content' => '', 'published_at' => '', 'is_published' => '1'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('admin.home.show'));
+
+    expect($accueil->fresh()->content)->toBe('')
+        ->and($accueil->fresh()->isPubliclyVisible())->toBeTrue();
+});
+
+it('exige toujours le contenu et la date pour une autre page', function () {
+    ahsAccueil();
+    $autre = Page::factory()->create();
+
+    $this->actingAs(adminUser())
+        ->put(route('admin.pages.update', $autre), ['title' => 'Autre', 'content' => '', 'published_at' => ''])
+        ->assertSessionHasErrors(['content', 'published_at']);
+});
+
+it('ne rend les champs contenu et date obligatoires que hors accueil', function () {
+    $accueil = ahsAccueil();
+    $autre = Page::factory()->create();
+    $admin = adminUser();
+
+    foreach (ahsChamps($this->actingAs($admin)->get(route('admin.pages.edit', $accueil))->getContent()) as $champ) {
+        expect($champ)->not->toBe('')->not->toContain('required');
+    }
+
+    foreach (ahsChamps($this->actingAs($admin)->get(route('admin.pages.edit', $autre))->getContent()) as $champ) {
+        expect($champ)->toContain('required');
+    }
+});
