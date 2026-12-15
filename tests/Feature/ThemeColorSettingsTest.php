@@ -5,6 +5,10 @@ use App\Services\Theme\ColorConverter;
 use App\Services\Theme\ThemeRoles;
 use App\Services\Theme\ThemeStyleBuilder;
 
+// Les themes de fete (Noel du 15 au 26/12...) remplacent le theme du site selon la date du jour :
+// ces tests de couleurs travaillent a une date hors de toute fenetre de fete.
+beforeEach(fn () => $this->travelTo('2026-03-10 12:00:00'));
+
 // Lot 3d-4b : interface des couleurs dans les Reglages (Super Admin). Le formulaire envoie
 // les sept roles dans theme_colors[role] ; le garde-fou de contraste (politique A) BLOQUE
 // l'enregistrement si le texte principal passe sous 4,5 sur le fond ou sur la surface, et

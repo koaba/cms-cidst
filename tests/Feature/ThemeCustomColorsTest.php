@@ -7,6 +7,10 @@ use App\Services\Theme\ThemeRoles;
 use App\Services\Theme\ThemeStyleBuilder;
 use Illuminate\Support\Facades\Schema;
 
+// Les themes de fete (Noel du 15 au 26/12...) remplacent le theme du site selon la date du jour :
+// ces tests de couleurs travaillent a une date hors de toute fenetre de fete.
+beforeEach(fn () => $this->travelTo('2026-03-10 12:00:00'));
+
 // Lot 3d-4a : couche de donnees des couleurs. Un bloc JSON (site_settings.theme_colors)
 // porte les sept roles ; il passe apres les reglages historiques et apres la palette du
 // theme. Itadori est retire et le texte secondaire par defaut passe a #4B5057.

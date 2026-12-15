@@ -2,6 +2,10 @@
 
 use App\Models\SiteSetting;
 
+// Les themes de fete (Noel du 15 au 26/12...) remplacent le theme du site selon la date du jour :
+// ces tests de couleurs travaillent a une date hors de toute fenetre de fete.
+beforeEach(fn () => $this->travelTo('2026-03-10 12:00:00'));
+
 // Lot 3d-1 : les variables des roles arrivent dans les deux layouts (public et admin).
 
 it('injecte les variables des roles sur la page publique', function () {
