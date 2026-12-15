@@ -16,7 +16,7 @@ it('affiche la barre latérale avec toutes les sections admin pour un Super Admi
     $response->assertSee('Pages');
     $response->assertSee('Catégories');
     $response->assertSee('Sliders');
-    $response->assertSee('News Ticker');
+    $response->assertSee("Bandeau d'actualités");
     $response->assertSee('Menus');
     $response->assertSee('Réglages');
 });

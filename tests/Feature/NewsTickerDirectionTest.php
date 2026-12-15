@@ -22,12 +22,11 @@ it('permet a un Super Admin de changer la direction du bandeau', function () {
     $admin = User::factory()->create();
     $admin->assignRole('Super Admin');
 
-    $response = $this->actingAs($admin)->put(route('admin.settings.update'), [
-        'hero_title' => 'Titre existant',
+    $response = $this->actingAs($admin)->put(route('admin.news-tickers.settings'), [
         'news_ticker_direction' => 'vertical',
     ]);
 
-    $response->assertRedirect(route('admin.settings.edit'));
+    $response->assertRedirect(route('admin.news-tickers.index'));
     expect(SiteSetting::current()->news_ticker_direction)->toBe('vertical');
 });
 
@@ -36,8 +35,7 @@ it('rejette une direction invalide', function () {
     $admin = User::factory()->create();
     $admin->assignRole('Super Admin');
 
-    $response = $this->actingAs($admin)->put(route('admin.settings.update'), [
-        'hero_title' => 'Titre existant',
+    $response = $this->actingAs($admin)->put(route('admin.news-tickers.settings'), [
         'news_ticker_direction' => 'diagonal',
     ]);
 

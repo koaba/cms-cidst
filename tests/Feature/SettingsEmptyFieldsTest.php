@@ -26,7 +26,6 @@ it('garde la valeur actuelle quand le champ obligatoire en base est envoye vide 
     expect((string) SiteSetting::current()->fresh()->getRawOriginal($field))->toBe($kept);
 })->with([
     'taille du surtitre' => ['hero_eyebrow_size', 'lg'],
-    'direction du bandeau' => ['news_ticker_direction', 'vertical'],
     'colonnes de la grille' => ['pages_grid_columns', '4'],
     'taille des images' => ['pages_image_size', 'large'],
     'couleur primaire' => ['primary_color', '#123ABC'],

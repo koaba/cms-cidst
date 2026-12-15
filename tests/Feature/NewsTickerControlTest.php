@@ -14,7 +14,7 @@ function bndMessage(string $content = 'Message du bandeau'): void
 
 function bndSave($test, array $data)
 {
-    return $test->actingAs(adminUser())->put(route('admin.settings.update'), ['hero_title' => 'Titre', ...$data]);
+    return $test->actingAs(adminUser())->put(route('admin.news-tickers.settings'), $data);
 }
 
 it('affiche le bandeau par defaut a vitesse normale', function () {
@@ -83,7 +83,7 @@ it('applique la duree calculee dans la page', function () {
 });
 
 it('enregistre l affichage et la vitesse depuis les reglages', function () {
-    bndSave($this, ['news_ticker_speed' => 'slow'])->assertRedirect(route('admin.settings.edit'));
+    bndSave($this, ['news_ticker_speed' => 'slow'])->assertRedirect(route('admin.news-tickers.index'));
 
     expect(SiteSetting::current()->news_ticker_enabled)->toBeFalse()
         ->and(SiteSetting::current()->news_ticker_speed)->toBe('slow');
@@ -98,15 +98,10 @@ it('rejette une vitesse inconnue', function () {
     bndSave($this, ['news_ticker_speed' => 'turbo'])->assertSessionHasErrors('news_ticker_speed');
 });
 
-it('regroupe les reglages du bandeau dans un bloc dedie', function () {
-    $html = $this->actingAs(adminUser())->get(route('admin.settings.edit'))->assertOk()->getContent();
-    $start = strpos($html, '<legend class="font-medium px-1">Bandeau d\'actualités</legend>');
+it('regroupe l affichage, la direction et la vitesse sur l ecran du bandeau', function () {
+    $html = $this->actingAs(adminUser())->get(route('admin.news-tickers.index'))->assertOk()->getContent();
 
-    expect($start)->not->toBeFalse();
-
-    $block = substr($html, $start, strpos($html, '</fieldset>', $start) - $start);
-
-    expect($block)->toContain('name="news_ticker_enabled"')
+    expect($html)->toContain('name="news_ticker_enabled"')
         ->toContain('name="news_ticker_direction"')
         ->toContain('name="news_ticker_speed"')
         ->toMatch('/name="news_ticker_enabled" value="1"[^>]*checked/');
