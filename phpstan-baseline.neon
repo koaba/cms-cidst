@@ -370,37 +370,37 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$children\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
+			path: app/Services/PageBuilder/BlockApplier.php
 
 		-
-			message: '#^Parameter \#1 \$block of method App\\Services\\PageBuilder\\BlockSyncService\:\:deleteWithChildren\(\) expects App\\Models\\PageBlock, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			message: '#^Parameter \#1 \$block of method App\\Services\\PageBuilder\\BlockApplier\:\:deleteWithChildren\(\) expects App\\Models\\PageBlock, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
+			path: app/Services/PageBuilder/BlockApplier.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$media\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Services/PageBuilder/BlockSyncService.php
+			path: app/Services/PageBuilder/BlockApplier.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
+			path: app/Services/PageBuilder/BlockApplier.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
+			path: app/Services/PageBuilder/BlockApplier.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: bool\)\|null, Closure\(App\\Models\\PageBlock\)\: bool given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/PageBuilder/BlockSyncService.php
+			path: app/Services/PageBuilder/BlockPlanner.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Article\:\:\$coverMedia\.$#'
