@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\SiteSetting;
+use App\Services\NewsTicker\TickerOptions;
 use App\Services\Theme\ThemeRoles;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class SiteSettingService
 {
-    public function __construct(private ImageOptimizer $optimizer) {}
+    public function __construct(private ImageOptimizer $optimizer, private TickerOptions $ticker) {}
 
     private const BOOLEAN_FIELDS = [
         'video_watermark_default_enabled',
@@ -32,7 +33,15 @@ class SiteSettingService
     {
         $logo = $data['logo'] ?? null;
         $deleteCode = $data['delete_code'] ?? null;
-        unset($data['logo'], $data['delete_code']);
+        $tickerImage = $data['news_ticker_image'] ?? null;
+        unset($data['logo'], $data['delete_code'], $data['news_ticker_image']);
+
+        // Bloc du bandeau absent de la requete : ses options ne changent pas.
+        if (is_array($data['news_ticker'] ?? null)) {
+            $data['news_ticker_options'] = $this->ticker->fromForm($settings, $data['news_ticker'], $tickerImage);
+        }
+
+        unset($data['news_ticker']);
 
         if ($logo instanceof UploadedFile) {
             $data['logo_path'] = $this->replaceLogo($settings, $logo);

@@ -142,6 +142,7 @@
                 </div>
             </div>
             <p class="text-sm opacity-70">Le visiteur peut mettre le défilement en pause (survol ou bouton). Les messages se gèrent dans le menu « News Ticker ».</p>
+            @include('admin.settings.partials.news-ticker-design', ['ticker' => \App\Services\NewsTicker\TickerOptions::resolve($settings)])
         </fieldset>
 <div>
     <label class="flex items-center gap-2 font-medium mb-1">
