@@ -5,14 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\NewsTickerRequest;
 use App\Models\NewsTicker;
+use App\Models\SiteSetting;
 
 class NewsTickerController extends Controller
 {
     public function index()
     {
         $newsTickers = NewsTicker::orderBy('order')->get();
+        $settings = SiteSetting::current();
 
-        return view('admin.news-tickers.index', compact('newsTickers'));
+        return view('admin.news-tickers.index', compact('newsTickers', 'settings'));
     }
 
     public function create()
