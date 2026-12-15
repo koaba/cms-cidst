@@ -349,23 +349,7 @@
                 @error('pages_image_size') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
             </div>
               </div>
-<fieldset class="border rounded p-4 space-y-4">
-    <legend class="font-medium px-1">Page Documents PDF</legend>
-<div>
-    <label class="block font-medium mb-1">Titre de la page Documents PDF</label>
-    <input type="text" name="pdf_documents_title" value="{{ old('pdf_documents_title', $settings->pdf_documents_title) }}"
-           placeholder="Documents et ressources"
-           class="w-full border rounded p-2">
-    @error('pdf_documents_title') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
-</div>
-<div>
-    <label class="block font-medium mb-1">Contenu introductif de la page Documents PDF</label>
-    <textarea name="pdf_documents_content" rows="4"
-              placeholder="Texte affiché en haut de la page listant les documents..."
-              class="w-full border rounded p-2">{{ old('pdf_documents_content', $settings->pdf_documents_content) }}</textarea>
-    @error('pdf_documents_content') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
-</div>
-</fieldset>
+<p class="border rounded p-4 text-sm">Le titre et l'introduction de la page Documents PDF se règlent dans le menu <a href="{{ route('admin.pdf-documents.index') }}" class="text-cidst-primary hover:underline">Documents PDF</a>.</p>
         </x-admin.settings-panel>
         <x-admin.settings-panel tab="securite" :active="$tab">
         <div><label class="block font-medium mb-1">Code de suppression</label><input type="password" name="delete_code" autocomplete="new-password" minlength="8" maxlength="50" class="w-full border rounded p-2"><p class="text-sm opacity-70">Laisser vide pour ne pas changer. Demand&eacute; aux utilisateurs Publication pour supprimer.</p>@error('delete_code') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror</div>

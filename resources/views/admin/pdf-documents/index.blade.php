@@ -13,6 +13,24 @@
             {{ session('error') }}
         </div>
     @endif
+    <form method="POST" action="{{ route('admin.pdf-documents.settings') }}" class="bg-cidst-surface shadow rounded p-4 mb-6 max-w-2xl space-y-3">
+        @csrf
+        @method('PUT')
+        <h2 class="font-semibold">Page publique des documents</h2>
+        <div>
+            <label for="pdf_documents_title" class="block font-medium mb-1">Titre de la page Documents PDF</label>
+            <input type="text" id="pdf_documents_title" name="pdf_documents_title" maxlength="255" value="{{ old('pdf_documents_title', $settings->pdf_documents_title) }}"
+                   placeholder="Documents et ressources" class="w-full border rounded p-2">
+            @error('pdf_documents_title') <p class="text-cidst-danger text-sm" role="alert">{{ $message }}</p> @enderror
+        </div>
+        <div>
+            <label for="pdf_documents_content" class="block font-medium mb-1">Contenu introductif de la page Documents PDF</label>
+            <textarea id="pdf_documents_content" name="pdf_documents_content" rows="4" maxlength="2000"
+                      placeholder="Texte affiché en haut de la page listant les documents..." class="w-full border rounded p-2">{{ old('pdf_documents_content', $settings->pdf_documents_content) }}</textarea>
+            @error('pdf_documents_content') <p class="text-cidst-danger text-sm" role="alert">{{ $message }}</p> @enderror
+        </div>
+        <x-admin.button type="submit">Enregistrer la page</x-admin.button>
+    </form>
     <table class="w-full bg-cidst-surface shadow rounded">
         <thead>
             <tr class="text-left border-b">

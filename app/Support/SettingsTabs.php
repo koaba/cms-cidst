@@ -39,8 +39,8 @@ final class SettingsTabs
             ],
         ],
         'pages' => [
-            'label' => 'Pages et documents',
-            'fields' => ['pages_grid_columns', 'pages_image_size', 'pdf_documents_title', 'pdf_documents_content'],
+            'label' => 'Pages',
+            'fields' => ['pages_grid_columns', 'pages_image_size'],
         ],
         'securite' => [
             'label' => 'Sécurité',
