@@ -37,9 +37,48 @@
     to { transform: translateY(-100%); }
 }
 .animate-marquee-vertical {
-    padding-top: 2.5rem;
+    padding-top: var(--ticker-h);
     animation: marquee-vertical 20s linear infinite;
 }
+/* Habillage : hauteur et taille du texte selon le reglage, reduites sur mobile. */
+.news-ticker-box {
+    --ticker-h: 2.5rem;
+    --ticker-bg: rgb(var(--color-primary-rgb));
+    --ticker-fg: rgb(var(--color-primary-content-rgb));
+    font-size: 0.875rem;
+}
+.news-ticker-size-compact { --ticker-h: 2rem; font-size: 0.75rem; }
+.news-ticker-size-large { --ticker-h: 3rem; font-size: 1rem; }
+@media (min-width: 640px) {
+    .news-ticker-box { font-size: 1rem; }
+    .news-ticker-size-compact { font-size: 0.875rem; }
+    .news-ticker-size-large { font-size: 1.125rem; }
+}
+.news-ticker-window, .news-ticker-row, .news-ticker-button { line-height: var(--ticker-h); }
+.news-ticker-window, .news-ticker-button { height: var(--ticker-h); }
+/* Petite image : carree sur mobile, 3/2 au-dela ; le cadrage remplit la vignette. */
+.news-ticker-image {
+    width: calc(var(--ticker-h) - 0.5rem);
+    height: calc(var(--ticker-h) - 0.5rem);
+    object-fit: cover;
+    border-radius: 0.25rem;
+}
+@media (min-width: 640px) {
+    .news-ticker-image { width: calc((var(--ticker-h) - 0.5rem) * 1.5); }
+}
+.news-ticker-cta {
+    display: inline-block;
+    border: 2px solid var(--ticker-fg);
+    border-radius: 0.375rem;
+    padding: 0.125rem 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.news-ticker-cta-solid { background: var(--ticker-fg); color: var(--ticker-bg); }
+.news-ticker-cta:hover { text-decoration: underline; }
+.news-ticker-cta:focus-visible { outline: 2px solid var(--ticker-fg); outline-offset: 2px; }
+
 .news-ticker-window:hover .news-ticker-track,
 .news-ticker-toggle:checked ~ .news-ticker-window .news-ticker-track {
     animation-play-state: paused;
@@ -50,8 +89,8 @@
 .news-ticker-toggle:checked + .news-ticker-button .news-ticker-icon-play { display: inline; }
 
 /* Au clavier, un lien defilant serait hors champ : les actualites s'affichent a plat. */
-.news-ticker-box:has(:focus-visible) { height: auto; }
-.news-ticker-window:has(:focus-visible) { white-space: normal; }
+.news-ticker-window:has(:focus-visible) { height: auto; white-space: normal; }
+.news-ticker-window:has(:focus-visible) .news-ticker-row { white-space: normal; }
 .news-ticker-window:has(:focus-visible) .news-ticker-track {
     position: static;
     min-width: 0;
@@ -78,6 +117,7 @@
     .animate-marquee { animation: none; min-width: 0; padding: 0; white-space: normal; }
     .animate-marquee-vertical { animation: none; position: static !important; padding: 0; }
     .news-ticker-box { height: auto !important; }
-    .news-ticker-window { white-space: normal !important; }
+    .news-ticker-window { height: auto !important; white-space: normal !important; }
+    .news-ticker-row { white-space: normal !important; }
     .news-ticker-button { display: none; }
 }

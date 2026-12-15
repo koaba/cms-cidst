@@ -5,6 +5,7 @@ namespace App\View\Components;
 use App\Models\Article;
 use App\Models\NewsTicker as NewsTickerModel;
 use App\Models\SiteSetting;
+use App\Services\NewsTicker\TickerOptions;
 use App\Support\PublicLayout;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
@@ -21,6 +22,9 @@ class NewsTicker extends Component
     public Collection $items;
 
     public string $direction;
+
+    /** @var array<string, mixed> */
+    public array $options;
 
     /** Duree d'un passage complet, en secondes. */
     public int $duration;
@@ -49,12 +53,15 @@ class NewsTicker extends Component
         // ?? : un modele en cache anterieur a la migration n'a pas encore ces colonnes.
         $this->enabled = $settings->news_ticker_enabled ?? true;
         $this->direction = $settings->news_ticker_direction ?? 'horizontal';
+        $this->options = TickerOptions::resolve($settings);
         $this->duration = $this->durationFor(self::SPEEDS[$settings->news_ticker_speed] ?? self::SPEEDS['normal']);
     }
 
     public function shouldRender(): bool
     {
-        return $this->enabled && $this->items->isNotEmpty();
+        $hasButton = $this->options['button_show'] && $this->options['button_url'] && $this->options['button_text'];
+
+        return $this->enabled && ($this->items->isNotEmpty() || $hasButton);
     }
 
     /**
