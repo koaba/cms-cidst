@@ -1,4 +1,4 @@
-{{-- Habillage du bandeau. Ne pas ajouter de <fieldset> : ce partiel est inclus dans celui du bandeau. --}}
+{{-- Habillage du bandeau, inclus dans le formulaire d'apparence de l'ecran « Bandeau d'actualites ». --}}
 @php
     $value = fn (string $key) => old('news_ticker.'.$key, $ticker[$key]);
     $checked = fn (string $key): bool => (bool) (session()->hasOldInput() ? old('news_ticker.'.$key) : $ticker[$key]);

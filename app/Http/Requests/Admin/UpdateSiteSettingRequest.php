@@ -2,14 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Rules\SafeLinkUrl;
 use App\Services\Festival\FestivalTheme;
-use App\Services\NewsTicker\TickerOptions;
-use App\Services\Theme\ContrastChecker;
 use App\Services\Theme\ContrastGuard;
 use App\Services\Theme\ThemePalette;
 use App\Services\Theme\ThemeRoles;
-use App\View\Components\NewsTicker;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -66,23 +62,6 @@ class UpdateSiteSettingRequest extends FormRequest
             'primary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'secondary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'theme' => ['nullable', Rule::in(array_keys(FestivalTheme::selectable()))],
-            'news_ticker_direction' => 'nullable|in:horizontal,vertical',
-            'news_ticker_enabled' => 'nullable|boolean',
-            'news_ticker_speed' => ['nullable', Rule::in(array_keys(NewsTicker::SPEEDS))],
-            'news_ticker' => ['nullable', 'array'],
-            'news_ticker.label_show' => 'nullable|boolean',
-            'news_ticker.label_text' => 'nullable|string|max:30',
-            'news_ticker.image_show' => 'nullable|boolean',
-            'news_ticker_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:1024',
-            'news_ticker.button_show' => 'nullable|boolean',
-            'news_ticker.button_text' => ['nullable', 'string', 'max:30', 'required_if_accepted:news_ticker.button_show'],
-            'news_ticker.button_url' => ['nullable', 'string', 'max:255', 'required_if_accepted:news_ticker.button_show', new SafeLinkUrl],
-            'news_ticker.button_style' => ['nullable', Rule::in(array_keys(TickerOptions::BUTTON_STYLES))],
-            'news_ticker.colors' => ['nullable', Rule::in(array_keys(TickerOptions::COLOR_MODES))],
-            'news_ticker.background' => ['nullable', 'required_if:news_ticker.colors,custom', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'news_ticker.text' => ['nullable', 'required_if:news_ticker.colors,custom', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'news_ticker.size' => ['nullable', Rule::in(array_keys(TickerOptions::SIZES))],
-            'news_ticker.font' => ['nullable', Rule::in(array_keys(TickerOptions::FONTS))],
             'pages_grid_columns' => 'nullable|in:2,3,4',
             'pages_image_size' => 'nullable|in:small,medium,large',
             'facebook_url' => 'nullable|url:http,https|max:255',
@@ -123,7 +102,7 @@ class UpdateSiteSettingRequest extends FormRequest
      */
     public function after(): array
     {
-        return [fn (Validator $validator) => $this->checkTickerContrast($validator), function (Validator $validator): void {
+        return [function (Validator $validator): void {
             $colors = $this->input('theme_colors');
 
             if (! is_array($colors) || collect($validator->errors()->keys())->contains(fn (string $key): bool => str_starts_with($key, 'theme_colors'))) {
@@ -134,25 +113,5 @@ class UpdateSiteSettingRequest extends FormRequest
                 $validator->errors()->add('theme_colors.text', $message);
             }
         }];
-    }
-
-    /** Couleurs libres du bandeau : refusees si le texte serait illisible sur le fond. */
-    private function checkTickerContrast(Validator $validator): void
-    {
-        if ($this->input('news_ticker.colors') !== 'custom' || $validator->errors()->hasAny(['news_ticker.background', 'news_ticker.text'])) {
-            return;
-        }
-
-        $checker = new ContrastChecker;
-        $text = $this->input('news_ticker.text');
-        $background = $this->input('news_ticker.background');
-
-        if (! $checker->passes($text, $background, ContrastChecker::MINIMUM)) {
-            $validator->errors()->add('news_ticker.text', sprintf(
-                'Texte illisible sur ce fond : contraste %s:1, minimum %s:1.',
-                ContrastGuard::format($checker->ratio($text, $background)),
-                ContrastGuard::format(ContrastChecker::MINIMUM),
-            ));
-        }
     }
 }

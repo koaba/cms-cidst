@@ -12,7 +12,7 @@ return [
     ['label' => 'Sliders', 'route' => 'admin.sliders.index', 'description' => "Diaporamas affich\u{e9}s sur les pages publiques.", 'active' => 'admin.sliders.*'],
     ['label' => 'Documents PDF', 'route' => 'admin.pdf-documents.index', 'description' => "Documents PDF t\u{e9}l\u{e9}chargeables par les visiteurs.", 'active' => 'admin.pdf-documents.*', 'roles' => [UserRole::SuperAdmin->value]],
     ['label' => 'Catégories PDF', 'route' => 'admin.pdf-categories.index', 'description' => 'Classement des documents PDF par rubrique.', 'active' => 'admin.pdf-categories.*', 'roles' => [UserRole::SuperAdmin->value]],
-    ['label' => 'News Ticker', 'route' => 'admin.news-tickers.index', 'description' => "Bandeau d\u{e9}filant des actualit\u{e9}s en haut du site.", 'active' => 'admin.news-tickers.*'],
+    ['label' => "Bandeau d'actualités", 'route' => 'admin.news-tickers.index', 'description' => "Messages et apparence du bandeau d\u{e9}filant en haut du site.", 'active' => 'admin.news-tickers.*'],
     ['label' => 'Menus', 'route' => 'admin.menus.index', 'description' => 'Navigation principale du site public.', 'active' => 'admin.menus.*', 'roles' => [UserRole::SuperAdmin->value]],
     ['label' => 'Réglages', 'route' => 'admin.settings.edit', 'description' => "Identit\u{e9}, couleurs et code de suppression.", 'active' => 'admin.settings.*', 'roles' => [UserRole::SuperAdmin->value]],
     ['label' => 'Fêtes', 'route' => 'admin.festivals.edit', 'description' => "Th\u{e8}mes et d\u{e9}cors automatiques des f\u{ea}tes : activation, ic\u{f4}nes et aper\u{e7}u.", 'active' => 'admin.festivals.*', 'roles' => [UserRole::SuperAdmin->value]],

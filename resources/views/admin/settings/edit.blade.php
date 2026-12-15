@@ -116,34 +116,7 @@
             <button type="submit" form="reset-colors-form" class="btn btn-outline btn-sm">Réinitialiser les couleurs</button>
         </fieldset>
 
-        <fieldset class="border rounded p-4 space-y-4">
-            <legend class="font-medium px-1">Bandeau d'actualités</legend>
-            <label class="flex items-center gap-2 font-medium">
-                <input type="checkbox" name="news_ticker_enabled" value="1" class="h-4 w-4" @checked(session()->hasOldInput() ? old('news_ticker_enabled') : ($settings->news_ticker_enabled ?? true))>
-                Afficher le bandeau d'actualités
-            </label>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="news_ticker_direction" class="block font-medium mb-1">Direction</label>
-                    <select id="news_ticker_direction" name="news_ticker_direction" class="w-full border rounded p-2">
-                        <option value="horizontal" {{ old('news_ticker_direction', $settings->news_ticker_direction) === 'horizontal' ? 'selected' : '' }}>Horizontal (défilement latéral)</option>
-                        <option value="vertical" {{ old('news_ticker_direction', $settings->news_ticker_direction) === 'vertical' ? 'selected' : '' }}>Vertical (défilement du bas vers le haut)</option>
-                    </select>
-                    @error('news_ticker_direction') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="news_ticker_speed" class="block font-medium mb-1">Vitesse</label>
-                    <select id="news_ticker_speed" name="news_ticker_speed" class="w-full border rounded p-2">
-                        @foreach (\App\View\Components\NewsTicker::SPEEDS as $key => $speed)
-                            <option value="{{ $key }}" @selected(old('news_ticker_speed', $settings->news_ticker_speed ?? 'normal') === $key)>{{ $speed['label'] }}</option>
-                        @endforeach
-                    </select>
-                    @error('news_ticker_speed') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
-                </div>
-            </div>
-            <p class="text-sm opacity-70">Le visiteur peut mettre le défilement en pause (survol ou bouton). Les messages se gèrent dans le menu « News Ticker ».</p>
-            @include('admin.settings.partials.news-ticker-design', ['ticker' => \App\Services\NewsTicker\TickerOptions::resolve($settings)])
-        </fieldset>
+        <p class="border rounded p-4 text-sm">Le bandeau d'actualités (messages et apparence) se règle dans le menu <a href="{{ route('admin.news-tickers.index') }}" class="text-cidst-primary hover:underline">Bandeau d'actualités</a>.</p>
 <div>
     <label class="flex items-center gap-2 font-medium mb-1">
         <input

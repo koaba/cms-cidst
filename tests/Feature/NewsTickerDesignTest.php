@@ -19,8 +19,7 @@ function bndsOptions(array $options): void
 
 function bndsSave($test, array $ticker = [], array $extra = [])
 {
-    return $test->actingAs(adminUser())->put(route('admin.settings.update'), [
-        'hero_title' => 'Titre',
+    return $test->actingAs(adminUser())->put(route('admin.news-tickers.settings'), [
         'news_ticker' => $ticker,
         ...$extra,
     ]);
@@ -112,7 +111,7 @@ it('enregistre les options et remet a zero les cases decochees', function () {
 
 it('ne touche pas aux options quand le bloc n est pas envoye', function () {
     bndsOptions(['label_show' => true, 'label_text' => 'À la une']);
-    $this->actingAs(adminUser())->put(route('admin.settings.update'), ['hero_title' => 'Titre']);
+    $this->actingAs(adminUser())->put(route('admin.news-tickers.settings'), ['news_ticker_speed' => 'slow']);
 
     expect(SiteSetting::current()->news_ticker_options)->toMatchArray(['label_show' => true]);
 });
@@ -144,14 +143,12 @@ it('refuse :dataset', function (array $ticker, string $field) {
     'une taille inconnue' => [['size' => 'huge'], 'news_ticker.size'],
 ]);
 
-it('presente les options dans le bloc du bandeau', function () {
-    $html = $this->actingAs(adminUser())->get(route('admin.settings.edit'))->assertOk()->getContent();
-    $start = strpos($html, '<legend class="font-medium px-1">Bandeau d\'actualités</legend>');
-    $block = substr($html, $start, strpos($html, '</fieldset>', $start) - $start);
+it('presente les options sur l ecran du bandeau', function () {
+    $html = $this->actingAs(adminUser())->get(route('admin.news-tickers.index'))->assertOk()->getContent();
 
     foreach (['label_show', 'label_text', 'image_show', 'button_show', 'button_text', 'button_url', 'button_style', 'colors', 'background', 'text', 'size', 'font'] as $field) {
-        expect($block)->toContain('name="news_ticker['.$field.']"');
+        expect($html)->toContain('name="news_ticker['.$field.']"');
     }
 
-    expect($block)->toContain('name="news_ticker_image"');
+    expect($html)->toContain('name="news_ticker_image"')->toContain('enctype="multipart/form-data"');
 });

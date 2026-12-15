@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Admin\MediaOrderController;
 use App\Http\Controllers\Admin\MenuController as AdminMenuController;
 use App\Http\Controllers\Admin\NewsTickerController as AdminNewsTickerController;
+use App\Http\Controllers\Admin\NewsTickerSettingsController;
 use App\Http\Controllers\Admin\PageBuilderController as AdminPageBuilderController;
 use App\Http\Controllers\Admin\PageBuilderPdfController as AdminPageBuilderPdfController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
@@ -60,6 +61,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// Apparence du bandeau (Super Admin) : declaree AVANT la ressource admin/news-tickers, sinon « settings » serait lu comme un identifiant d'actualite.
+Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])
+    ->put('admin/news-tickers/settings', NewsTickerSettingsController::class)
+    ->name('admin.news-tickers.settings');
 
 // Accès partagé : Super Admin ET Publication (contenu éditorial)
 Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin, UserRole::Publication)])->group(function () {

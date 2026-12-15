@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\SiteSetting;
-use App\Services\NewsTicker\TickerOptions;
 use App\Services\Theme\ThemeRoles;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class SiteSettingService
 {
-    public function __construct(private ImageOptimizer $optimizer, private TickerOptions $ticker) {}
+    public function __construct(private ImageOptimizer $optimizer) {}
 
     private const BOOLEAN_FIELDS = [
         'video_watermark_default_enabled',
@@ -25,7 +24,6 @@ class SiteSettingService
         'contact_images_enabled',
         'show_footer',
         'show_search',
-        'news_ticker_enabled',
         'footer_show_contacts',
     ];
 
@@ -33,8 +31,6 @@ class SiteSettingService
     private const KEEP_WHEN_BLANK = [
         'contact_images_max_mb',
         'logo_height',
-        'news_ticker_speed',
-        'news_ticker_direction',
         'hero_eyebrow_size',
         'pages_grid_columns',
         'pages_image_size',
@@ -51,15 +47,7 @@ class SiteSettingService
 
         $logo = $data['logo'] ?? null;
         $deleteCode = $data['delete_code'] ?? null;
-        $tickerImage = $data['news_ticker_image'] ?? null;
-        unset($data['logo'], $data['delete_code'], $data['news_ticker_image']);
-
-        // Bloc du bandeau absent de la requete : ses options ne changent pas.
-        if (is_array($data['news_ticker'] ?? null)) {
-            $data['news_ticker_options'] = $this->ticker->fromForm($settings, $data['news_ticker'], $tickerImage);
-        }
-
-        unset($data['news_ticker']);
+        unset($data['logo'], $data['delete_code']);
 
         if ($logo instanceof UploadedFile) {
             $data['logo_path'] = $this->replaceLogo($settings, $logo);
