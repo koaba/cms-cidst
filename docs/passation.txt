@@ -32,8 +32,9 @@ CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESS
 
 2. ETAT AU 15/12/2026
 ---------------------
-MISE A JOUR 15/12 (fin de journee) : master == origin/master == 01304a9 (tag stable-2026-12-15-articles-formulaire). Suite complete
-(hook pre-push, dernier push) : Pest 2470 passes + 1 ignore (8487 assertions), 327 s, 4 processus ; Larastan vert. Aucune branche de lot ouverte.
+MISE A JOUR 15/12 (fin de journee) : master == origin/master == f96d104 (lot S1, tag stable-2026-12-15-blocksync-decoupe), avant cette mise a jour de la passation.
+Suite complete (hook pre-push, dernier push) : Pest 2480 passes + 1 ignore (8511 assertions), 542 s, 4 processus ; Larastan vert. Aucune branche
+de lot ouverte.
 Chaine du 15/12, du plus ancien au plus recent (commit de fusion ; tag stable-AAAA-MM-JJ-nom) :
   B1  0bc5ae1 (stable-2026-12-14-bandeau-controle)  bandeau : affichage, vitesse, pause.
       Colonnes site_settings.news_ticker_enabled (bool, defaut true) et news_ticker_speed (slow|normal|fast). App\View\Components\NewsTicker
@@ -80,7 +81,28 @@ Chaine du 15/12, du plus ancien au plus recent (commit de fusion ; tag stable-AA
       data-dropzone et les 4 memes scripts (article-form, pdf-thumbnail, media-reorder, file-dropzone). Ni controleur, ni route, ni JS modifies.
       Tests : tests/Feature/ArticleFormPartialTest.php (helper afp*, 22 tests). Le bouton de la mediatheque transmet existing_media[] comme argument
       JavaScript (onclick), jamais comme attribut name=.
-Mise a jour du decompte : 2381 tests (14/12) -> 2439 (R1) -> 2448 (R2) -> 2470 (F1).
+  A5  bca87e8 (stable-2026-12-15-passation-f1)  documentation seule : mise a jour de cette passation (B1 a F1).
+  S1  f96d104 (stable-2026-12-15-blocksync-decoupe)  DECOUPE DE BlockSyncService (820 -> 136 lignes), SANS changement de comportement.
+      Fichiers de app/Services/PageBuilder/ :
+        BlockPlanner (457 lignes) : validation et plan, rien n'est ecrit. Public : assertIdsAreRootBlocksOfPage(array $items, Collection $roots),
+          plan(array $items, Collection $roots): array, countDeletions(array $plan, Collection $roots): int. Prive : planLeaf, planChildren,
+          planItems, planContents, validatedData, validatedMediaId, isMediaRuleKey, validatedMediaItems, usesMedia, mediaIsOptional,
+          countRemoved. Constructeur : BlockMediaService (stripMediaFields).
+        BlockApplier (279 lignes) : ecriture et relecture. Public : apply(Page $page, array $plan, Collection $roots): void, savedTree(Page): array,
+          version(Page): string. Prive : applyContainer, applyItems, applyChildren, deleteWithChildren, attachChosenMedia, syncGalleryItems,
+          savedChildren, canonical. Constructeur : BlockMediaService (clearMedia, attachExisting, syncGallery).
+        BlockSyncService (136 lignes) : constructeur (BlockPlanner $planner, BlockApplier $applier) ; sync() = transaction, lockForUpdate,
+          StaleBuilderException, callback beforeDeleting, PublicPageCache::forgetAll() APRES le commit ; version() delegue a BlockApplier ;
+          ITEM_TYPE, MAX_GALLERY_ITEMS ; listes statiques editableTypes, mediaTypes, galleryTypes, containerTypes, nestableTypes, mediaKind.
+          isContainer(), containerKind() et isEditable() sont devenues PUBLIQUES et STATIQUES : BlockPlanner et BlockApplier les appellent par
+          BlockSyncService:: (les methodes ont ete deplacees telles quelles, seuls self:: et $this->isEditable ont change).
+      phpstan-baseline.neon : les 6 entrees de BlockSyncService.php ont suivi le code : 5 entrees vers BlockApplier.php (PageBlock::$children,
+        PageBlock::$media x2, Model::$id, Model::$type, argument de deleteWithChildren() dont le message cite maintenant BlockApplier) et 1 entree
+        vers BlockPlanner.php (Collection::filter() avec Closure(PageBlock)). Larastan est reste vert au premier push.
+      Tests : tests/Feature/BlockSyncSplitTest.php (helper bsp*, 10 tests : classes presentes, constructeur, BlockSyncService sous 250 lignes,
+        API publique, plan sans ecriture, type d'un bloc existant immuable, id hors racine refuse, countDeletions, apply + savedTree, empreinte
+        identique par BlockSyncService et BlockApplier).
+Mise a jour du decompte : 2381 tests (14/12) -> 2439 (R1) -> 2448 (R2) -> 2470 (F1) -> 2480 (S1) ; 1 test ignore.
 NON VERIFIE (le client a decide le 15/12 de tout controler visuellement en un seul lot, plus tard) :
   - /admin/settings : 8 onglets, fleches clavier, erreur de validation qui ouvre le bon onglet (latitude "abc" -> Pied de page), bouton Enregistrer
     visible, onglets sur plusieurs lignes sur mobile, cases cochees conservees apres enregistrement.
@@ -363,7 +385,7 @@ Detail complet : docs/sauvegardes.md (utilisateur) et le resume technique #9 (co
 3quater. PAGE BUILDER ET PDF (lots du 08 au 10/12/2026)
 ---------------------------------------------------
 Fichiers : app/Services/PageBuilder/BlockFieldCatalog.php (catalogue : types, champs, defauts, DESIGN),
-  BlockSyncService (enregistrement de l'arbre), Admin\PageBuilderController, Admin\PageBuilderPdfController
+  BlockSyncService (orchestration ; plan dans BlockPlanner, ecriture dans BlockApplier), Admin\PageBuilderController, Admin\PageBuilderPdfController
   (route POST admin.pages.builder.pdf.store, throttle 30/min), resources/js/admin/page-builder*.js (+ *.test.js,
   tests Node lances par le hook), vue admin/pages/builder.blade.php, blocs publics
   resources/views/pages/blocks/_<type>.blade.php.
@@ -421,7 +443,7 @@ Accueil (lot feat/accueil-page, revu en H5a) : site_settings.home_page_id (FK pa
 
 Banniere hero et petits titres (lots H3a, H3a bis, H3b, 14/12) :
   H3a : banniere_hero a un champ "fond" (image | uni, defaut image). Fond uni = pas d'image a la creation (cle
-    'mediaOptionalWhen' => ['fond' => 'uni'] dans BlockFieldCatalog, lue par BlockSyncService::mediaIsOptional) ; sans
+    'mediaOptionalWhen' => ['fond' => 'uni'] dans BlockFieldCatalog, lue par BlockPlanner::mediaIsOptional) ; sans
     le champ, l'image reste OBLIGATOIRE a la creation (comportement historique, tests inchanges). La vue
     pages/blocks/_banniere_hero ignore l'image quand fond = uni (fond bg-cidst-secondary). Tests : PageBuilderHeroSansImageTest (phsi).
   H3a bis : champ "surtitre" (100 car. max, facultatif) de la banniere_hero : petit texte en capitales (font-mono,
@@ -444,6 +466,8 @@ MISE A JOUR 15/12 (details en section 2) :
     site_settings (news_ticker_enabled, _direction, _speed, _options) via NewsTickerSettingsController + NewsTickerSettingsService + TickerOptions.
   Page Documents PDF : publique /documents (PdfDocumentController) ; admin /admin/pdf-documents + PdfDocumentsPageController (titre, introduction).
   Articles : admin/articles/_form.blade.php partage par create et edit (F1) ; le JS article-form.js lit les data-* du formulaire.
+  Page Builder (enregistrement, S1) : BlockSyncService orchestre (transaction, version attendue, cache public) ; BlockPlanner valide et
+    prepare le plan sans ecrire ; BlockApplier ecrit le plan, relit l'arbre et calcule l'empreinte de version.
   Contact et GPS : SiteContact (coordinates(), directionsUrl(), mapUrl() = OpenStreetMap) ; /contact : boutons "Voir sur la carte" et "Itineraire" en
     nouvel onglet, plus d'iframe ; la carte n'apparait que si latitude ET longitude sont valides ET "Afficher les coordonnees" est cochee.
   Routes admin : groupe "Super Admin ET Publication" (articles, pages+builder, sliders, news-tickers, media, accueil en lecture) et groupe "Super Admin"
@@ -573,8 +597,9 @@ PIEGES APPRIS LE 15/12 :
     AdminPageTitlesTest (toute vue qui contient <x-admin.layout doit porter title=), ThemeTokenUsageTest (au moins 22 occurrences de bg-cidst-surface
     dans l'admin : 29 au 15/12).
   - Larastan : phpstan-baseline.neon (86 exceptions) est indexe sur le CHEMIN du fichier et le NOM de la classe : une entree qui ne correspond plus
-    a rien FAIT ECHOUER l'analyse. Deplacer du code (lot S1) oblige a deplacer les entrees (6 entrees pour app/Services/PageBuilder/BlockSyncService.php,
-    dont une cite BlockSyncService::deleteWithChildren()). Le baseline ne reference ni SiteSettingService, ni UpdateSiteSettingRequest, ni
+    a rien FAIT ECHOUER l'analyse. Deplacer du code oblige a deplacer les entrees (fait pour S1 : 5 entrees vers
+    app/Services/PageBuilder/BlockApplier.php et 1 vers BlockPlanner.php ; celle de deleteWithChildren() cite BlockApplier). Methode : mapper
+    chaque erreur a l'expression qui la produit ; le total des occurrences doit rester identique. Le baseline ne reference ni SiteSettingService, ni UpdateSiteSettingRequest, ni
     NewsTickerController, ni TickerOptions.
   - Un test sans rapport peut echouer sous charge (EnvironmentProbeTest, 14/12) : le relancer seul, puis le push, sans autre programme lourd. Des
     echecs en masse ne sont PAS de l'instabilite : diagnostiquer. Le pre-push complet dure 4 a 8 min : NE PAS L'INTERROMPRE.
@@ -650,19 +675,12 @@ PIEGES PLUS ANCIENS :
 
 8. PROCHAINES ETAPES (dans l'ordre recommande, au 15/12/2026)
 -------------------------------------------------------------
-MISE A JOUR 15/12 (fin de journee), ordre retenu ; un lot = une branche = un tag. FAIT le 15/12 : A1 (R1), A2 (R2), A4 (F1), A5 (cette passation).
+MISE A JOUR 15/12 (fin de journee), ordre retenu ; un lot = une branche = un tag. FAIT le 15/12 : A1 (R1), A2 (R2), A3 (S1), A4 (F1), A5 (passation) et A5b (cette mise a jour).
   A0. Chez le client, sans code, EN UN SEUL LOT (decision du 15/12) : les controles visuels listes en section 2 ("NON VERIFIE") ; puis voir aussi le
       point 3 ci-dessous (CONTROLE VISUEL AVANT Noel : fetes, Sauvegardes, Clair/Sombre, mobile, Tab, reduction des animations, blocs du Builder).
-  A3. S1 - couper app/Services/PageBuilder/BlockSyncService.php (820 lignes) SANS changer le comportement :
-      BlockPlanner (validation et plan : assertIdsAreRootBlocksOfPage, plan, planLeaf, planChildren, planItems, planContents, validatedData,
-      validatedMediaId, isMediaRuleKey, validatedMediaItems, usesMedia, mediaIsOptional, countDeletions, countRemoved) ;
-      BlockApplier (ecriture et version : apply, applyContainer, applyItems, applyChildren, deleteWithChildren, savedTree, attachChosenMedia,
-      syncGalleryItems, savedChildren, version, canonical) ; BlockSyncService garde l'API publique sync(), version(), ITEM_TYPE, MAX_GALLERY_ITEMS
-      et les listes de types (editableTypes, mediaTypes, galleryTypes, containerTypes, nestableTypes, mediaKind). Utilise par PageBuilderController,
-      SaveBuilderRequest, PublicPageCache et 10 fichiers de tests. LIRE phpstan-baseline.neon d'abord (6 entrees a deplacer). Filets :
-      PageBuilderEndToEndTest, PageBuilderColonnesTest, PageBuilderGalerieTest, PageBuilderShowTest, PageBuilderSlidersTest, BlockTypeListsTest,
-      BlockDesignUiTest, PublicPageCacheTest, BlockSyncRollbackTest, PageBuilderCatalogTest. Deux commits : (1) test rouge de la nouvelle API,
-      (2) deplacement du code. Risque moyen : Larastan ne tourne pas chez l'assistant, le hook du client est le juge.
+  A3. S1 - FAIT le 15/12 (f96d104, tag stable-2026-12-15-blocksync-decoupe) : voir section 2.
+  PROCHAINE ETAPE RECOMMANDEE : A7 (P2), car A6 attend le 26/12 et le controle visuel. A7 est un lot de TESTS seulement : un fichier par
+      formulaire (dataset de champs), test ROUGE d'abord pour reveler les erreurs 500 sur champ vide, puis correctifs minces.
   A6. P1 (APRES le 26/12 et le controle visuel) - module resources/js/public/autoplay.js pilote par data-* (remplace les scripts de _sliders et
       _galerie), lightbox de public/articles/show et main-menu en fichiers caches ; @vite sur les seules vues concernees ; garder
       prefers-reduced-motion et les libelles aria ; mettre a jour PublicImgLoadingTest et PublicRawImgGuardTest ; ensuite retirer unsafe-inline de
@@ -761,6 +779,9 @@ Livraison actuelle (depuis le 15/12) : UN SEUL FICHIER <radical>-complet.txt par
     merge-base --is-ancestor HEAD origin/master ; 8) tag stable-AAAA-MM-JJ-nom, push du tag, branch -d ; 9) cache:clear, view:clear,
     npm run build, "<LOT> TERMINE". Le script ne relance NI Larastan NI la suite entiere : le hook le fait.
   Lot de documentation : un seul patch (docs/passation.txt), pas de test rouge ; le script verifie que SEUL ce fichier change.
+  Ameliorations du script depuis S1 : Pint est lance sur TOUS les fichiers PHP du lot (code et tests) avec commit "style: pint" si l'arbre
+    change ; le Pest du lot tourne UNE FOIS PAR FICHIER (boucle ; on ne suppose pas que Pest accepte plusieurs chemins) ; git status avec
+    --untracked-files=no ; tag annote ; un lot PHP seul ne lance pas npm run build.
   Avant Pest sous Windows : $env:TEMP = "$PWD\storage\framework\tmp" ; $env:TMP = $env:TEMP ; php artisan view:clear (le script le fait).
   Ne jamais coller de sortie de test dans PowerShell. Utiliser git add -u (jamais git add -A : fichiers locaux .env.bak-*, pest-sortie.txt).
 Assistant (plan gratuit, sans acces au poste du client) : il clone https://github.com/koaba/cms-cidst.git (github autorise ; packagist refuse),
@@ -772,6 +793,10 @@ Assistant (plan gratuit, sans acces au poste du client) : il clone https://githu
   [System.Management.Automation.Language.Parser]::ParseFile). Il ne doit JAMAIS annoncer un resultat de test non execute : dire ce qui a ete verifie
   et ce qui ne l'a pas ete. Pour repartir de master apres un lot : git fetch origin ; git reset --hard origin/master dans SON clone (les hash du
   depot different de ceux de son clone : git am reecrit le committer, c'est normal).
+Repetition generale du script (assistant, avant livraison) : git clone --bare du depot vers un faux origin, clone de travail, faux php en bash
+  (php -v, artisan et pint = succes ; pest = rouge au 1er appel puis vert), ligne $depot remplacee, execution dans PowerShell 7. Elle valide
+  decodage des patchs, empreintes, git am, fusion, push, tag. Cas testes : succes ; hook pre-receive qui refuse (master remis a la base,
+  branche conservee) ; patch corrompu (arret a l'empreinte). Ne valide NI Pest, NI Pint, NI Larastan.
 Client : ecrit en francais, parfois approximatif : repondre en francais simple, chemins exacts (menu ET adresse), libelles EXACTS des boutons (les
   LIRE dans les vues). Dit souvent "continuons" ou "ok" sans repondre aux questions : prendre la recommandation, l'ecrire, avancer. Sensible a la
   perte de temps : un seul fichier a lancer, pas d'aller-retour evitable. Accepte de reporter le controle visuel.
