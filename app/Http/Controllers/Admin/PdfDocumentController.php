@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\PdfCategory;
 use App\Models\PdfDocument;
+use App\Models\SiteSetting;
 use App\Services\MediaSyncService;
 use App\Traits\HasOrphanMediaCleanup;
 use Illuminate\Http\Request;
@@ -21,7 +22,9 @@ class PdfDocumentController extends Controller
     {
         $documents = PdfDocument::with('category')->latest()->paginate(10);
 
-        return view('admin.pdf-documents.index', compact('documents'));
+        $settings = SiteSetting::current();
+
+        return view('admin.pdf-documents.index', compact('documents', 'settings'));
     }
 
     public function create()

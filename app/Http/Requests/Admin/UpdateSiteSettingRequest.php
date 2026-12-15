@@ -67,8 +67,6 @@ class UpdateSiteSettingRequest extends FormRequest
             'facebook_url' => 'nullable|url:http,https|max:255',
             'youtube_url' => 'nullable|url:http,https|max:255',
             'linkedin_url' => 'nullable|url:http,https|max:255',
-            'pdf_documents_title' => 'nullable|string|max:255',
-            'pdf_documents_content' => 'nullable|string|max:2000',
             'video_watermark_default_enabled' => 'nullable|boolean',
             'image_watermark_default_enabled' => 'nullable|boolean',
             'pdf_watermark_default_enabled' => 'nullable|boolean',

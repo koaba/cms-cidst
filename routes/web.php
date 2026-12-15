@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\PageBuilderPdfController as AdminPageBuilderPdfCo
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PdfCategoryController as AdminPdfCategoryController;
 use App\Http\Controllers\Admin\PdfDocumentController as AdminPdfDocumentController;
+use App\Http\Controllers\Admin\PdfDocumentsPageController as AdminPdfDocumentsPageController;
 use App\Http\Controllers\Admin\SiteSettingController;
 use App\Http\Controllers\Admin\SliderController as AdminSliderController;
 use App\Http\Controllers\Admin\UserController;
@@ -90,6 +91,7 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(f
     Route::resource('admin/menus', AdminMenuController::class)->names('admin.menus');
     Route::resource('admin/categories', AdminCategoryController::class)->names('admin.categories');
     Route::resource('admin/pdf-categories', AdminPdfCategoryController::class)->names('admin.pdf-categories');
+    Route::put('admin/pdf-documents/settings', AdminPdfDocumentsPageController::class)->name('admin.pdf-documents.settings');
     Route::resource('admin/pdf-documents', AdminPdfDocumentController::class)->names('admin.pdf-documents');
     Route::get('admin/settings', [SiteSettingController::class, 'edit'])->name('admin.settings.edit');
     Route::put('admin/settings', [SiteSettingController::class, 'update'])->name('admin.settings.update');
