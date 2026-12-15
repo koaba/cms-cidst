@@ -29,8 +29,26 @@ class SiteSettingService
         'footer_show_contacts',
     ];
 
+    /** Colonnes NOT NULL sans texte libre : un champ envoye vide garde la valeur enregistree. */
+    private const KEEP_WHEN_BLANK = [
+        'contact_images_max_mb',
+        'logo_height',
+        'news_ticker_speed',
+        'news_ticker_direction',
+        'hero_eyebrow_size',
+        'pages_grid_columns',
+        'pages_image_size',
+        'primary_color',
+        'secondary_color',
+    ];
+
     public function update(SiteSetting $settings, array $data): SiteSetting
     {
+        // hero_eyebrow est NOT NULL : « vide » s'enregistre comme un texte vide.
+        if (array_key_exists('hero_eyebrow', $data)) {
+            $data['hero_eyebrow'] = (string) $data['hero_eyebrow'];
+        }
+
         $logo = $data['logo'] ?? null;
         $deleteCode = $data['delete_code'] ?? null;
         $tickerImage = $data['news_ticker_image'] ?? null;
@@ -64,7 +82,7 @@ class SiteSettingService
         }
 
         // Une valeur vide ne change rien (ces colonnes sont NOT NULL).
-        foreach (['contact_images_max_mb', 'logo_height', 'news_ticker_speed'] as $field) {
+        foreach (self::KEEP_WHEN_BLANK as $field) {
             if (blank($data[$field] ?? null)) {
                 unset($data[$field]);
             }
