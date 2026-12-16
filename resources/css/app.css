@@ -3,3 +3,17 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+
+/* @tailwindcss/forms peint les champs en blanc : ils suivent ici le theme (Sombre compris).
+   Couche base : les classes utilitaires (bg-*, border-*) gardent la priorite. */
+@layer base {
+    input:where(:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range'], [type='submit'], [type='button'])),
+    [type][multiple],
+    select,
+    textarea {
+        background-color: rgb(var(--color-surface-rgb));
+        border-color: rgb(var(--color-border-rgb));
+        color: rgb(var(--color-text-rgb));
+    }
+}
