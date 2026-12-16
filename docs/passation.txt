@@ -751,13 +751,16 @@ MISE A JOUR 16/12 : FAIT le 16/12 : A5b (4b9b9d6), A7 (10f2005, tag stable-2026-
   A5d. FAIT le 16/12 : decompte d'A7b vu (2585 + 1 ignore).
   PROCHAINE ETAPE RECOMMANDEE : A0 (controles visuels chez le client, sans code, en UN SEUL lot) ; A6 et D attendent le 26/12 et ce controle.
       Aucun lot de code urgent ne reste de la serie des champs vides : categories, categories PDF, documents PDF, page Documents PDF, fetes,
-      sauvegardes, utilisateurs et articles sont couverts. Si le client veut avancer avant le 26/12 : A7c (script qui rejoue la suite aux dates de
-      fete) ou le lot B (bandeau : dates de debut et de fin par message), a confirmer.
+      sauvegardes, utilisateurs et articles sont couverts. A7c est livre (voir plus bas) ; si le client veut avancer avant le 26/12 : le lot B (bandeau : dates de debut et de fin par message), a confirmer.
   A6. P1 (APRES le 26/12 et le controle visuel) - module resources/js/public/autoplay.js pilote par data-* (remplace les scripts de _sliders et
       _galerie), lightbox de public/articles/show et main-menu en fichiers caches ; @vite sur les seules vues concernees ; garder
       prefers-reduced-motion et les libelles aria ; mettre a jour PublicImgLoadingTest et PublicRawImgGuardTest ; ensuite retirer unsafe-inline de
       la CSP au lot serveur. Les pages PUBLIQUES ne chargent QUE du CSS : pas de JS global.
-  A7c. (reste de l'ancien A7) - un script qui rejoue la suite aux dates de fete (Noel, Nouvel An, Paques, Pentecote, Independance).
+  A7c. FAIT le 16/12 (outil) : scripts/rejouer-fetes.ps1 rejoue tests/Feature aux dates de fete (Noel 2026-12-20, Nouvel An 2026-12-31, Paques
+      2027-03-25, Pentecote 2027-05-14, Independance 2027-06-20). Option -Fete <cle> pour une seule fete. Principe : la variable d'environnement
+      CIDST_JOUR_FETE fait installer par tests/TestCase.php un Tests\Support\JourDeFeteCalendar, qui ne remplace QUE le jour courant vu par le
+      module des fetes (horloge, date explicite et Carbon::setTestNow inchanges). Aucun fichier de app/ modifie. Tests : FestivalReplayTest (frt).
+      Sans la variable, la suite est inchangee. Resultat du rejeu lui-meme : a lire chez le client, non vu a la livraison.
   B.  Bandeau, suite eventuelle : dates de debut et de fin par message, aide sur "Ordre" (a confirmer).
   C.  Lots H3c a H3e (maquette a valider AVANT) : recherche dans la banniere, blocs "Documents recents" et "Dernieres actualites", actualites mobile.
   D.  H5b a H5d (modeles d'accueil : Institutionnel, Landing page, One-page ; 3 maximum, options limitees aux jetons cidst-*) APRES le 26/12 et le
