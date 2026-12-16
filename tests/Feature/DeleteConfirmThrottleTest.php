@@ -65,9 +65,11 @@ it('limite chaque utilisateur separement', function () {
     expect(Article::find($article->id))->toBeNull();
 });
 
-it('ne limite jamais le Super Admin', function () {
+it('ne limite plus le Super Admin une fois le code confirme', function () {
     setDeleteCode('4242');
     $admin = adminUser();
+
+    ($this->tryCode)($admin, Article::factory()->create(), '4242')->assertSessionHasNoErrors();
 
     foreach (range(1, 8) as $i) {
         $article = Article::factory()->create();
