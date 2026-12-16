@@ -7,7 +7,6 @@
         <p class="text-cidst-success mt-2">{{ session('success') }}</p>
     @endif
 
-    @error('delete_code')<div class="alert alert-error mb-4">{{ $message }}</div>@enderror
     <table class="w-full mt-4 border-collapse">
         <thead>
             <tr class="border-b">

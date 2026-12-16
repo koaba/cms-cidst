@@ -48,11 +48,9 @@
                     <td class="p-3">{{ $document->pdfs->count() }}</td>
                     <td class="p-3 flex gap-2">
                         <a href="{{ route('admin.pdf-documents.edit', $document) }}" class="text-blue-600">Modifier</a>
-                        <form method="POST" action="{{ route('admin.pdf-documents.destroy', $document) }}" onsubmit="return confirm('Supprimer ce document ?')">
-                            @csrf
-                            @method('DELETE')
+                        <x-delete-form :action="route('admin.pdf-documents.destroy', $document)" message="Supprimer ce document ?">
                             <button type="submit" class="text-cidst-danger">Supprimer</button>
-                        </form>
+                        </x-delete-form>
                     </td>
                 </tr>
             @endforeach

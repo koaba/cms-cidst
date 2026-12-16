@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * Verifie le code de suppression exige des comptes autres que Super Admin.
+ * Verifie le code de suppression : a chaque fois pour les autres comptes, une fois par session
+ * pour le Super Admin (qui reste libre tant qu'aucun code n'est defini, pour ne pas se bloquer).
  * Partage par le middleware confirm.delete et par le Page Builder.
  */
 class DeleteCodeVerifier
@@ -19,9 +20,18 @@ class DeleteCodeVerifier
 
     private const DECAY_SECONDS = 900;
 
+    /** Empreinte du code confirme : changer le code redemande la saisie. */
+    private const SESSION_KEY = 'delete_code_confirmed';
+
     public function isRequiredFor(?User $user): bool
     {
-        return ! ($user?->hasRole(UserRole::SuperAdmin) ?? false);
+        if (! $this->isSuperAdmin($user)) {
+            return true;
+        }
+
+        $hash = SiteSetting::current()->delete_code_hash;
+
+        return $hash !== null && session(self::SESSION_KEY) !== $hash;
     }
 
     /** Retourne null si la suppression est autorisee, sinon le message d'erreur a afficher. */
@@ -50,6 +60,15 @@ class DeleteCodeVerifier
 
         RateLimiter::clear($key);
 
+        if ($this->isSuperAdmin($request->user())) {
+            session()->put(self::SESSION_KEY, $hash);
+        }
+
         return null;
+    }
+
+    private function isSuperAdmin(?User $user): bool
+    {
+        return $user?->hasRole(UserRole::SuperAdmin) ?? false;
     }
 }

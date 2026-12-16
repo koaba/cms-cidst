@@ -202,6 +202,7 @@ class PageBuilderController extends Controller
             'success' => true,
             'blocks' => $blocks,
             'version' => $sync->version($page),
+            'requiresDeleteCode' => $verifier->isRequiredFor($request->user()),
         ]);
     }
 }

@@ -34,11 +34,9 @@
                             <input type="password" name="new_password" placeholder="Nouveau mot de passe" class="input input-bordered input-sm w-40" required minlength="8">
                             <button type="submit" class="btn btn-warning btn-sm">Réinitialiser</button>
                         </form>
-                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Confirmer la suppression ?')">
-                            @csrf
-                            @method('DELETE')
+                        <x-delete-form :action="route('admin.users.destroy', $user)" message="Confirmer la suppression ?">
                             <button type="submit" class="btn btn-error btn-sm text-white">Supprimer</button>
-                        </form>
+                        </x-delete-form>
                     </td>
                 </tr>
             @endforeach

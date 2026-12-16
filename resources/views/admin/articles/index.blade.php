@@ -10,7 +10,6 @@
         </div>
     @endif
 
-    @error('delete_code')<div class="alert alert-error mb-4">{{ $message }}</div>@enderror
     <table class="w-full bg-cidst-surface shadow rounded">
         <thead>
             <tr class="text-left border-b">

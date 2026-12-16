@@ -4,7 +4,6 @@
     @if(session('success'))
         <div class="alert alert-success mb-4">{{ session('success') }}</div>
     @endif
-    @error('delete_code')<div class="alert alert-error mb-4">{{ $message }}</div>@enderror
 
     @if(auth()->user()->hasRole(\App\Enums\UserRole::SuperAdmin))
         <section aria-labelledby="ticker-apparence" class="mb-10">

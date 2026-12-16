@@ -28,11 +28,9 @@
                     <td class="p-3">{{ $category->documents_count }}</td>
                     <td class="p-3 flex gap-2">
                         <a href="{{ route('admin.pdf-categories.edit', $category) }}" class="text-blue-600">Modifier</a>
-                        <form method="POST" action="{{ route('admin.pdf-categories.destroy', $category) }}" onsubmit="return confirm('Supprimer cette catégorie ?')">
-                            @csrf
-                            @method('DELETE')
+                        <x-delete-form :action="route('admin.pdf-categories.destroy', $category)" message="Supprimer cette catégorie ?">
                             <button type="submit" class="text-cidst-danger">Supprimer</button>
-                        </form>
+                        </x-delete-form>
                     </td>
                 </tr>
             @endforeach

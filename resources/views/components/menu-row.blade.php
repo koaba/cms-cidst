@@ -11,12 +11,9 @@
     </td>
     <td class="p-2 flex gap-2">
         <a href="{{ route('admin.menus.edit', $menu) }}" class="text-cidst-primary">Modifier</a>
-        <form action="{{ route('admin.menus.destroy', $menu) }}" method="POST"
-              onsubmit="return confirm('Supprimer ce menu ?')">
-            @csrf
-            @method('DELETE')
+        <x-delete-form :action="route('admin.menus.destroy', $menu)" message="Supprimer ce menu ?">
             <button type="submit" class="text-cidst-danger">Supprimer</button>
-        </form>
+        </x-delete-form>
     </td>
 </tr>
 @foreach($menu->children as $child)

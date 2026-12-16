@@ -31,11 +31,9 @@
                 <td class="p-2">
                     <div class="flex items-center gap-3">
                         <a href="{{ route('admin.messages.show', $item) }}" class="text-blue-600">Lire</a>
-                        <form method="POST" action="{{ route('admin.messages.destroy', $item) }}" onsubmit="return confirm('Supprimer ce message et ses images ?')">
-                            @csrf
-                            @method('DELETE')
+                        <x-delete-form :action="route('admin.messages.destroy', $item)" message="Supprimer ce message et ses images ?">
                             <button type="submit" class="text-cidst-danger">Supprimer</button>
-                        </form>
+                        </x-delete-form>
                     </div>
                 </td>
             </tr>

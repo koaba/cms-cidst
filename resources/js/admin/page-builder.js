@@ -872,6 +872,7 @@ export function pageBuilder() {
                     this.stale = false;
                     this.pendingDeletions = 0;
                     this.deleteCode = '';
+                    this.requiresDeleteCode = body.requiresDeleteCode ?? this.requiresDeleteCode;
                     this.applySaved(body.blocks ?? []);
                 }
             } catch {

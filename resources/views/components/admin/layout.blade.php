@@ -35,6 +35,7 @@
         <x-admin.sidebar />
 
         <main id="contenu" tabindex="-1" class="p-6 flex-1 min-w-0 focus:outline-none">
+            @error('delete_code')<div role="alert" class="alert alert-error mb-4">{{ $message }}</div>@enderror
             {{ $slot }}
         </main>
     </div>

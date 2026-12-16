@@ -88,11 +88,11 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin, UserRole::
 
 // Accès restreint : Super Admin uniquement (structure du site, réglages)
 Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(function () {
-    Route::resource('admin/menus', AdminMenuController::class)->names('admin.menus');
-    Route::resource('admin/categories', AdminCategoryController::class)->names('admin.categories');
-    Route::resource('admin/pdf-categories', AdminPdfCategoryController::class)->names('admin.pdf-categories');
+    Route::resource('admin/menus', AdminMenuController::class)->names('admin.menus')->middlewareFor('destroy', 'confirm.delete');
+    Route::resource('admin/categories', AdminCategoryController::class)->names('admin.categories')->middlewareFor('destroy', 'confirm.delete');
+    Route::resource('admin/pdf-categories', AdminPdfCategoryController::class)->names('admin.pdf-categories')->middlewareFor('destroy', 'confirm.delete');
     Route::put('admin/pdf-documents/settings', AdminPdfDocumentsPageController::class)->name('admin.pdf-documents.settings');
-    Route::resource('admin/pdf-documents', AdminPdfDocumentController::class)->names('admin.pdf-documents');
+    Route::resource('admin/pdf-documents', AdminPdfDocumentController::class)->names('admin.pdf-documents')->middlewareFor('destroy', 'confirm.delete');
     Route::get('admin/settings', [SiteSettingController::class, 'edit'])->name('admin.settings.edit');
     Route::put('admin/settings', [SiteSettingController::class, 'update'])->name('admin.settings.update');
     Route::delete('admin/settings/colors', [SiteSettingController::class, 'resetColors'])->name('admin.settings.colors.reset');
@@ -105,12 +105,12 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(f
     Route::post('admin/backups/mirror', [BackupController::class, 'mirror'])->name('admin.backups.mirror');
     Route::post('admin/backups/{backup}/restore', [BackupController::class, 'restore'])->name('admin.backups.restore');
     Route::get('admin/backups/{backup}/download/{file}', [BackupController::class, 'download'])->name('admin.backups.download');
-    Route::delete('admin/backups/{backup}', [BackupController::class, 'destroy'])->name('admin.backups.destroy');
+    Route::delete('admin/backups/{backup}', [BackupController::class, 'destroy'])->middleware('confirm.delete')->name('admin.backups.destroy');
     Route::get('admin/audience', AudienceController::class)->name('admin.audience');
-    Route::resource('admin/messages', AdminContactMessageController::class)->only(['index', 'show', 'destroy'])->names('admin.messages');
+    Route::resource('admin/messages', AdminContactMessageController::class)->only(['index', 'show', 'destroy'])->names('admin.messages')->middlewareFor('destroy', 'confirm.delete');
     Route::get('admin/messages/{message}/attachments/{attachment}', [AdminContactMessageController::class, 'attachment'])->name('admin.messages.attachments.show');
     Route::get('admin/messages/{message}/attachments/{attachment}/preview', [AdminContactMessageController::class, 'preview'])->name('admin.messages.attachments.preview');
-    Route::resource('admin/users', UserController::class)->names('admin.users');
+    Route::resource('admin/users', UserController::class)->names('admin.users')->middlewareFor('destroy', 'confirm.delete');
     Route::patch('admin/users/{user}/reset-password', [UserController::class, 'resetPassword'])
         ->name('admin.users.reset-password');
 });
