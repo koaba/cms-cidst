@@ -32,9 +32,8 @@ CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESS
 
 2. ETAT AU 16/12/2026
 ---------------------
-MISE A JOUR 16/12 : master == origin/master == 4d12a65 (lot A5c, tag stable-2026-12-16-passation-a7), avant le lot A7b et cette mise a jour.
-Suite complete du dernier push reussi (A5c, sortie vue) : Pest 2526 passes + 1 ignore (8686 assertions), 425 s, 4 processus ; Larastan vert.
-Le lot A7b (champs vides, suite) est decrit apres A7 ; son decompte est ATTENDU, pas encore vu (voir la ligne "Mise a jour du decompte").
+MISE A JOUR 16/12 : master == origin/master == f744ade (lot A7b, tag stable-2026-12-16-champs-vides-suite), avant cette mise a jour (lot A5d).
+Suite complete du dernier push reussi (A7b, sortie vue) : Pest 2585 passes + 1 ignore (8881 assertions), 450 s, 4 processus ; Larastan vert.
 Le texte ci-dessous (15/12) reste l'historique ; les lots A5b, A7, A5c et A7b sont decrits apres S1.
 MISE A JOUR 15/12 (fin de journee) : master == origin/master == f96d104 (lot S1, tag stable-2026-12-15-blocksync-decoupe), avant cette mise a jour de la passation.
 Suite complete (hook pre-push, dernier push) : Pest 2480 passes + 1 ignore (8511 assertions), 542 s, 4 processus ; Larastan vert. Aucune branche
@@ -131,7 +130,7 @@ Chaine du 15/12, du plus ancien au plus recent (commit de fusion ; tag stable-AA
         (hypothese : course sur les dossiers Storage::fake en parallele sous Windows). Le script a remis master a sa base et conserve la branche ;
         reprise a la main (section 9), push reussi ensuite.
   A5c 4d12a65 (stable-2026-12-16-passation-a7)  documentation seule : lot A7, pieges du 16/12, reprise manuelle apres echec du hook.
-  A7b (stable-2026-12-16-champs-vides-suite)  SUITE D'A7. Lecture du code des formulaires restants : categories, categories PDF, documents PDF,
+  A7b f744ade (stable-2026-12-16-champs-vides-suite)  SUITE D'A7. Lecture du code des formulaires restants : categories, categories PDF, documents PDF,
       page Documents PDF, fetes, options de sauvegarde, utilisateurs n'ecrivent JAMAIS null dans une colonne NOT NULL (champs obligatoires ou
       colonnes nullables, normalisation dans FestivalSettings et BackupSettings). DEFAUT trouve (confirme par le rouge reel du script) : un champ
       TABLEAU envoye vide devient null, puis count(null) ou foreach (null) donne une erreur 500. Concernait : CategoryController et
@@ -144,9 +143,11 @@ Chaine du 15/12, du plus ancien au plus recent (commit de fusion ; tag stable-AA
         champ vide a la fois ; description d'un document PDF effacee ; page Documents PDF (le champ vide devient null, l'autre est garde) ; date de
         simulation des fetes effacee ; champ obligatoire vide = erreur de validation (categories, categories PDF, documents PDF, utilisateurs,
         interrupteur des fetes, options de sauvegarde) ; copie miroir vide = pas de 500.
+      Au premier essai, le script a affiche 16 tests rouges (count(null)) et 2 echecs de dataset (erreur dans le test : un dataset Pest doit
+        fournir un argument par parametre, pas un tableau unique) : corrige en VERSION 2 par commit fixup ; le push a ensuite reussi.
       Non couvert : BlockMediaService (images_alt, images_caption : lus avec ?? donc sans risque), envoi reel de fichiers PDF, champs du Builder.
-Mise a jour du decompte : 2381 tests (14/12) -> 2439 (R1) -> 2448 (R2) -> 2470 (F1) -> 2480 (S1) -> 2526 (A7, +46 tests, VU) ; 1 test ignore ;
-A7b ajoute 59 tests d'apres le calcul des datasets : 2585 passes + 1 ignore ATTENDUS [non verifie : lire la sortie du push d'A7b].
+Mise a jour du decompte : 2381 tests (14/12) -> 2439 (R1) -> 2448 (R2) -> 2470 (F1) -> 2480 (S1) -> 2526 (A7, +46 tests, VU) ;
+-> 2585 (A7b, +59 tests, VU) ; 1 test ignore.
 NON VERIFIE (le client a decide le 15/12 de tout controler visuellement en un seul lot, plus tard) :
   - /admin/settings : 8 onglets, fleches clavier, erreur de validation qui ouvre le bon onglet (latitude "abc" -> Pied de page), bouton Enregistrer
     visible, onglets sur plusieurs lignes sur mobile, cases cochees conservees apres enregistrement.
@@ -741,15 +742,17 @@ PIEGES PLUS ANCIENS :
 8. PROCHAINES ETAPES (dans l'ordre recommande, au 16/12/2026)
 -------------------------------------------------------------
 MISE A JOUR 15/12 (fin de journee), ordre retenu ; un lot = une branche = un tag. FAIT le 15/12 : A1 (R1), A2 (R2), A3 (S1), A4 (F1), A5 (passation) et A5b (cette mise a jour).
-MISE A JOUR 16/12 : FAIT le 16/12 : A5b (4b9b9d6), A7 (10f2005, tag stable-2026-12-16-champs-vides), A5c (4d12a65, documentation de A7) et A7b (formulaires restants ; voir section 2).
+MISE A JOUR 16/12 : FAIT le 16/12 : A5b (4b9b9d6), A7 (10f2005, tag stable-2026-12-16-champs-vides), A5c (4d12a65, documentation de A7) et A7b (f744ade, formulaires restants ; voir section 2) et A5d (cette mise a jour).
   A0. Chez le client, sans code, EN UN SEUL LOT (decision du 15/12) : les controles visuels listes en section 2 ("NON VERIFIE") ; puis voir aussi le
       point 3 ci-dessous (CONTROLE VISUEL AVANT Noel : fetes, Sauvegardes, Clair/Sombre, mobile, Tab, reduction des animations, blocs du Builder).
   A3. S1 - FAIT le 15/12 (f96d104, tag stable-2026-12-15-blocksync-decoupe) : voir section 2.
   A7. FAIT le 16/12 (10f2005) : voir section 2.
   A7b. FAIT le 16/12 : voir section 2.
-  PROCHAINE ETAPE RECOMMANDEE : A5d, lot DOCUMENTATION unique et court : remplacer le decompte ATTENDU d'A7b par le chiffre VU sur la sortie du push,
-      puis A0 (controles visuels chez le client) ; A6 et D attendent le 26/12 et le controle visuel. Aucun lot de code urgent ne reste de la
-      serie des champs vides : categories, categories PDF, documents PDF, page Documents PDF, fetes, sauvegardes, utilisateurs et articles sont couverts.
+  A5d. FAIT le 16/12 : decompte d'A7b vu (2585 + 1 ignore).
+  PROCHAINE ETAPE RECOMMANDEE : A0 (controles visuels chez le client, sans code, en UN SEUL lot) ; A6 et D attendent le 26/12 et ce controle.
+      Aucun lot de code urgent ne reste de la serie des champs vides : categories, categories PDF, documents PDF, page Documents PDF, fetes,
+      sauvegardes, utilisateurs et articles sont couverts. Si le client veut avancer avant le 26/12 : A7c (script qui rejoue la suite aux dates de
+      fete) ou le lot B (bandeau : dates de debut et de fin par message), a confirmer.
   A6. P1 (APRES le 26/12 et le controle visuel) - module resources/js/public/autoplay.js pilote par data-* (remplace les scripts de _sliders et
       _galerie), lightbox de public/articles/show et main-menu en fichiers caches ; @vite sur les seules vues concernees ; garder
       prefers-reduced-motion et les libelles aria ; mettre a jour PublicImgLoadingTest et PublicRawImgGuardTest ; ensuite retirer unsafe-inline de
