@@ -1,4 +1,4 @@
-PASSATION TECHNIQUE - CMS CIDST - etat au 15 decembre 2026
+PASSATION TECHNIQUE - CMS CIDST - etat au 16 decembre 2026
 ==========================================================
 
 UNIQUE document de passation du depot : il remplace toutes les passations precedentes (#44 a #54), supprimees
@@ -30,8 +30,12 @@ Production prevue : VPS Ubuntu 24.04, Nginx, PHP-FPM 8.3, MySQL, Let's Encrypt.
 CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESSION_DRIVER=database.
 
 
-2. ETAT AU 15/12/2026
+2. ETAT AU 16/12/2026
 ---------------------
+MISE A JOUR 16/12 : master == origin/master == 10f2005 (lot A7, tag stable-2026-12-16-champs-vides), avant cette mise a jour de la passation.
+Suite complete du dernier push reussi : decompte attendu 2526 passes + 1 ignore = 2527 tests ; la sortie du hook n'a PAS ete vue [non verifie :
+relire la sortie du push d'A7 et corriger ce chiffre au besoin]. Aucune branche de lot ouverte sur origin.
+Le texte ci-dessous (15/12) reste l'historique ; les lots A5b et A7 sont decrits apres S1.
 MISE A JOUR 15/12 (fin de journee) : master == origin/master == f96d104 (lot S1, tag stable-2026-12-15-blocksync-decoupe), avant cette mise a jour de la passation.
 Suite complete (hook pre-push, dernier push) : Pest 2480 passes + 1 ignore (8511 assertions), 542 s, 4 processus ; Larastan vert. Aucune branche
 de lot ouverte.
@@ -102,7 +106,32 @@ Chaine du 15/12, du plus ancien au plus recent (commit de fusion ; tag stable-AA
       Tests : tests/Feature/BlockSyncSplitTest.php (helper bsp*, 10 tests : classes presentes, constructeur, BlockSyncService sous 250 lignes,
         API publique, plan sans ecriture, type d'un bloc existant immuable, id hors racine refuse, countDeletions, apply + savedTree, empreinte
         identique par BlockSyncService et BlockApplier).
-Mise a jour du decompte : 2381 tests (14/12) -> 2439 (R1) -> 2448 (R2) -> 2470 (F1) -> 2480 (S1) ; 1 test ignore.
+  A5b 4b9b9d6 (stable-2026-12-16-passation-s1)  documentation seule : S1, decompte 2480, methode de repetition generale du script.
+  A7  10f2005 (stable-2026-12-16-champs-vides)  CHAMPS FACULTATIFS VIDES DES FORMULAIRES. Principe : ConvertEmptyStringsToNull transforme '' en
+      null AVANT la validation ; le risque est un null ecrit dans une colonne NOT NULL (casts et defauts de colonne ne s'appliquent PAS a un null
+      explicite) = erreur 500. Defauts trouves par lecture du code, confirmes par le rouge reel (500) :
+        1) ArticleController store/update : is_published et gallery_display envoyes vides -> null ecrit (gallery_display = enum NOT NULL).
+        2) Concerns\SavesSeoMeta::saveSeo (trait partage articles et pages) : seo[no_index] vide -> null dans seo_metas.no_index (NOT NULL).
+        3) admin/articles/_form.blade.php : la case "Publier immediatement" n'avait PAS de champ cache ; une case decochee n'envoie rien, donc
+           l'article RESTAIT PUBLIE a la modification (impossible de depublier). Les pages utilisent $request->boolean('is_published') : pas concernees.
+      Correctifs minces : ArticleController::withoutNullColumns(array $validated), appelee en tete de store() et update() (is_published -> (bool) si
+        la cle existe ; gallery_display null -> cle retiree, valeur actuelle ou defaut de colonne conserves) ; SavesSeoMeta : no_index -> (bool) si la
+        cle existe ; _form : <input type="hidden" name="is_published" value="0"> juste avant la case.
+      Tests : tests/Feature/EmptyFieldsFormsTest.php (helpers effArticle, effPage ; datasets effArticleVides 8 cas, effPageVides 4, effMenuVides 4,
+        effTickerVides 2, effSliderVides 3 ; 46 tests au total avec les cas hors dataset) : creation et modification d'articles, pages, menus, messages du
+        bandeau, sliders (edition) avec un champ vide a la fois ; depublication par '' et par '0' ; galerie conservee ; no_index faux ; champ cache
+        present sur creation ET edition.
+      Piege : le modele Article n'a PAS de cast booleen : is_published revient en entier 0/1 ; asserter (bool) $article->fresh()->is_published.
+        SeoMeta caste no_index en boolean (toBeFalse() direct).
+      NON couverts : categories, documents PDF (+ page Documents PDF), fetes, sauvegardes, utilisateurs (envoi de fichiers ou champs tous obligatoires).
+        Les cases is_active du bandeau et des sliders (regle 'boolean' sans nullable) renvoient une erreur de validation si elles arrivent vides :
+        pas un 500 ; un navigateur ne les envoie jamais vides ; non modifie.
+      Incident du push : le hook a echoue une fois sur MediaUploaderTest > "relit la taille du fichier apres le hook" (UnableToCreateDirectory,
+        mkdir Permission denied dans storage\framework\testing\disks\public_test_N) alors que tous les tests du lot etaient verts. Cause NON PROUVEE
+        (hypothese : course sur les dossiers Storage::fake en parallele sous Windows). Le script a remis master a sa base et conserve la branche ;
+        reprise a la main (section 9), push reussi ensuite.
+Mise a jour du decompte : 2381 tests (14/12) -> 2439 (R1) -> 2448 (R2) -> 2470 (F1) -> 2480 (S1) -> 2526 (A7, +46 tests) ; 1 test ignore ; A7 : 2526 est
+ATTENDU (2480 + 1 ignore + 46 = 2527 tests au total), a verifier sur la sortie du hook.
 NON VERIFIE (le client a decide le 15/12 de tout controler visuellement en un seul lot, plus tard) :
   - /admin/settings : 8 onglets, fleches clavier, erreur de validation qui ouvre le bon onglet (latitude "abc" -> Pied de page), bouton Enregistrer
     visible, onglets sur plusieurs lignes sur mobile, cases cochees conservees apres enregistrement.
@@ -611,6 +640,21 @@ PIEGES APPRIS LE 15/12 :
     push / checkout / tag et "[PLUGIN_TIMINGS]" de vite ; seule compte la derniere ligne "<LOT> TERMINE".
   - Un echec du script de lot laisse le depot sur la branche du lot (master et origin/master intacts) : git checkout master ; git branch -D feat/<lot>
     (branche jetable, verifiee) avant de relancer.
+PIEGES APPRIS LE 16/12 (lot A7) :
+  - FORMULAIRES : '' devient null avant la validation. Une colonne NOT NULL ne doit jamais recevoir null (ni casts ni defauts de colonne n'agissent
+    sur un null explicite). Une case a cocher SANS champ cache <input type="hidden" name="x" value="0"> n'envoie RIEN quand elle est decochee : la cle
+    est absente de validated() et la valeur en base ne change pas (un article ne pouvait pas etre depublie). Nouveau formulaire : un champ cache
+    par case, ou $request->boolean(). Les modeles n'ont pas tous de cast booleen (Article : non, entier 0/1 ; SeoMeta : oui).
+  - Test d'un champ vide : un test par champ via dataset, sans boucle dans un seul test ; asserter (bool) sur une colonne sans cast.
+  - Echec du hook sur un test SANS RAPPORT avec le lot (MediaUploaderTest, mkdir Permission denied sur storage\framework\testing\disks\public_test_N,
+    comme EnvironmentProbeTest le 14/12) : si les tests du lot ont passe, NE PAS relancer le fichier de lot (il refuse une branche existante).
+    Reprise manuelle : voir section 9. Si le MEME test echoue une seconde fois, le traiter comme un vrai probleme (le relancer seul puis avec
+    --parallel ; idee : stabiliser Storage::fake dans ce test, ou lot dedie). Des echecs en masse ne sont PAS de l'instabilite.
+  - Apres un ARRET d'un script de lot : git checkout master ; git branch -D feat/<lot> (branche jetable) AVANT de relancer un nouveau fichier,
+    sinon "La branche ... existe deja" (arret sans dommage).
+  - Master avance quand le client lance un autre lot (A5b est passe pendant A7) : l'assistant fait git fetch origin ; git rebase origin/master
+    AVANT git format-patch origin/master..HEAD, pour que le patch vise la base ACTUELLE.
+
 PIEGES PLUS ANCIENS :
   - Pest : toHaveKey($cle, $valeur) : le 2e argument est la VALEUR attendue.
   - Fonctions/constantes d'un fichier de test sont GLOBALES : les prefixer (ft*, fc*, fd*, fs*, bk*, bs*, bm*).
@@ -673,20 +717,23 @@ PIEGES PLUS ANCIENS :
   ecrit dans storage/ ; cron schedule:run indispensable (sinon aucune sauvegarde ne tourne).
 
 
-8. PROCHAINES ETAPES (dans l'ordre recommande, au 15/12/2026)
+8. PROCHAINES ETAPES (dans l'ordre recommande, au 16/12/2026)
 -------------------------------------------------------------
 MISE A JOUR 15/12 (fin de journee), ordre retenu ; un lot = une branche = un tag. FAIT le 15/12 : A1 (R1), A2 (R2), A3 (S1), A4 (F1), A5 (passation) et A5b (cette mise a jour).
+MISE A JOUR 16/12 : FAIT le 16/12 : A5b (4b9b9d6) et A7 (10f2005, tag stable-2026-12-16-champs-vides) ; A5c = cette mise a jour (documentation de A7).
   A0. Chez le client, sans code, EN UN SEUL LOT (decision du 15/12) : les controles visuels listes en section 2 ("NON VERIFIE") ; puis voir aussi le
       point 3 ci-dessous (CONTROLE VISUEL AVANT Noel : fetes, Sauvegardes, Clair/Sombre, mobile, Tab, reduction des animations, blocs du Builder).
   A3. S1 - FAIT le 15/12 (f96d104, tag stable-2026-12-15-blocksync-decoupe) : voir section 2.
-  PROCHAINE ETAPE RECOMMANDEE : A7 (P2), car A6 attend le 26/12 et le controle visuel. A7 est un lot de TESTS seulement : un fichier par
-      formulaire (dataset de champs), test ROUGE d'abord pour reveler les erreurs 500 sur champ vide, puis correctifs minces.
+  A7. FAIT le 16/12 (10f2005) : voir section 2.
+  PROCHAINE ETAPE RECOMMANDEE : A7b (suite d'A7), car A6 et D attendent le 26/12 et le controle visuel : couvrir les formulaires NON couverts
+      (categories, documents PDF et page Documents PDF, fetes, sauvegardes, utilisateurs) avec le meme modele (EmptyFieldsFormsTest ou un fichier
+      voisin, un dataset par formulaire, test ROUGE d'abord, correctifs minces). Les chemins avec envoi de fichiers ou champs tous obligatoires
+      sont a trier d'abord par LECTURE du code : ne tester que les champs facultatifs.
   A6. P1 (APRES le 26/12 et le controle visuel) - module resources/js/public/autoplay.js pilote par data-* (remplace les scripts de _sliders et
       _galerie), lightbox de public/articles/show et main-menu en fichiers caches ; @vite sur les seules vues concernees ; garder
       prefers-reduced-motion et les libelles aria ; mettre a jour PublicImgLoadingTest et PublicRawImgGuardTest ; ensuite retirer unsafe-inline de
       la CSP au lot serveur. Les pages PUBLIQUES ne chargent QUE du CSS : pas de JS global.
-  A7. P2 - un test par champ (dataset) envoyant '' pour les autres formulaires (Articles, Pages, Menus, Sliders, Fetes, Categories, PDF, page
-      Documents PDF) ; puis un script qui rejoue la suite aux dates de fete.
+  A7b. (reste de l'ancien A7) - formulaires non couverts, voir ci-dessus ; puis un script qui rejoue la suite aux dates de fete.
   B.  Bandeau, suite eventuelle : dates de debut et de fin par message, aide sur "Ordre" (a confirmer).
   C.  Lots H3c a H3e (maquette a valider AVANT) : recherche dans la banniere, blocs "Documents recents" et "Dernieres actualites", actualites mobile.
   D.  H5b a H5d (modeles d'accueil : Institutionnel, Landing page, One-page ; 3 maximum, options limitees aux jetons cidst-*) APRES le 26/12 et le
@@ -782,6 +829,12 @@ Livraison actuelle (depuis le 15/12) : UN SEUL FICHIER <radical>-complet.txt par
   Ameliorations du script depuis S1 : Pint est lance sur TOUS les fichiers PHP du lot (code et tests) avec commit "style: pint" si l'arbre
     change ; le Pest du lot tourne UNE FOIS PAR FICHIER (boucle ; on ne suppose pas que Pest accepte plusieurs chemins) ; git status avec
     --untracked-files=no ; tag annote ; un lot PHP seul ne lance pas npm run build.
+  REPRISE MANUELLE apres un echec du hook SANS RAPPORT avec le lot (tests du lot verts ; le script a remis master a sa base et garde la branche) :
+    ne PAS relancer le fichier. cd C:\laragon\www\laravel-academy ; Remove-Item -Recurse -Force storage\framework\testing -ErrorAction SilentlyContinue ;
+    php vendor/bin/pest <test en echec> (doit passer seul) ; git checkout master ; git merge --no-ff feat/<lot> -m "Merge branch 'feat/<lot>'" ;
+    git push origin master (le hook rejoue tout, NE PAS INTERROMPRE) ; puis git tag -a stable-AAAA-MM-JJ-<nom> -m "<message>" ; git push origin
+    <tag> ; git branch -d feat/<lot> ; php artisan cache:clear ; php artisan view:clear. Si le push est refuse : git reset --hard origin/master et
+    coller la sortie a l'assistant. Cette procedure a ete appliquee pour A7 (16/12).
   Avant Pest sous Windows : $env:TEMP = "$PWD\storage\framework\tmp" ; $env:TMP = $env:TEMP ; php artisan view:clear (le script le fait).
   Ne jamais coller de sortie de test dans PowerShell. Utiliser git add -u (jamais git add -A : fichiers locaux .env.bak-*, pest-sortie.txt).
 Assistant (plan gratuit, sans acces au poste du client) : il clone https://github.com/koaba/cms-cidst.git (github autorise ; packagist refuse),
