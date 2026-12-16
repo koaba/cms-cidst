@@ -180,7 +180,7 @@ class MediaSyncService
             }
         }
 
-        foreach ($request->input('diaporamas', []) as $index => $data) {
+        foreach ((array) $request->input('diaporamas') as $index => $data) {
             $diaporama = ! empty($data['id'])
                 ? $article->diaporamas()->find($data['id'])
                 : null;
@@ -213,14 +213,14 @@ class MediaSyncService
 
     public function syncVideos(Request $request, Article $article, bool $isUpdate = false): void
     {
-        $deletedIds = $request->input('delete_videos', []);
+        $deletedIds = (array) $request->input('delete_videos');
         if ($isUpdate && $request->filled('delete_videos')) {
             $article->detachOwnedMedia($request->input('delete_videos'));
         }
 
         $order = $article->media()->count();
 
-        foreach ($request->input('videos', []) as $index => $data) {
+        foreach ((array) $request->input('videos') as $index => $data) {
             if (! empty($data['id']) && in_array($data['id'], $deletedIds)) {
                 continue;
             }
