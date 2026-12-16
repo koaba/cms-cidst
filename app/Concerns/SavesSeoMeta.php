@@ -10,6 +10,13 @@ trait SavesSeoMeta
             return;
         }
 
-        $model->seo()->updateOrCreate([], $validated['seo']);
+        $seo = $validated['seo'];
+
+        // La colonne no_index n'accepte pas null : une case envoyee vide vaut "non cochee".
+        if (array_key_exists('no_index', $seo)) {
+            $seo['no_index'] = (bool) $seo['no_index'];
+        }
+
+        $model->seo()->updateOrCreate([], $seo);
     }
 }

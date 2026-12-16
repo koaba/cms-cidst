@@ -37,7 +37,7 @@ class ArticleController extends Controller
 
     public function store(StoreArticleRequest $request)
     {
-        $validated = $request->validated();
+        $validated = $this->withoutNullColumns($request->validated());
 
         $article = DB::transaction(function () use ($request, $validated) {
             $validated['user_id'] = auth()->id();
@@ -80,7 +80,7 @@ class ArticleController extends Controller
 
     public function update(UpdateArticleRequest $request, Article $article)
     {
-        $validated = $request->validated();
+        $validated = $this->withoutNullColumns($request->validated());
 
         DB::transaction(function () use ($request, $validated, $article) {
             $validated['published_at'] = $validated['published_at'] ?? $article->published_at ?? now();
@@ -139,5 +139,22 @@ class ArticleController extends Controller
         });
 
         return redirect()->route('admin.articles.index')->with('success', 'Article supprimé avec succès.');
+    }
+
+    /**
+     * Les colonnes is_published et gallery_display n'acceptent pas null : une case envoyee vide
+     * vaut "non cochee", un choix envoye vide est ignore (valeur actuelle ou defaut conserves).
+     */
+    private function withoutNullColumns(array $validated): array
+    {
+        if (array_key_exists('is_published', $validated)) {
+            $validated['is_published'] = (bool) $validated['is_published'];
+        }
+
+        if (($validated['gallery_display'] ?? null) === null) {
+            unset($validated['gallery_display']);
+        }
+
+        return $validated;
     }
 }

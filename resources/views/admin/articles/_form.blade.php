@@ -46,6 +46,7 @@
 
     <div class="mb-4">
         <label class="flex items-center gap-2">
+            <input type="hidden" name="is_published" value="0">
             <input type="checkbox" name="is_published" value="1" {{ old('is_published', $article?->is_published) ? 'checked' : '' }}>
             Publier immédiatement
         </label>
