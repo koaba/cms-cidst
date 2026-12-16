@@ -75,7 +75,7 @@
         });
 
         root.addEventListener('mouseenter', function () { if (timer) clearInterval(timer); });
-        root.addEventListener('mouseleave', function () { if (toggleBtn.textContent === '⏸') timer = setInterval(scrollNext, interval); });
+        root.addEventListener('mouseleave', function () { if (toggleBtn.textContent === '⏸') { clearInterval(timer); timer = setInterval(scrollNext, interval); } });
 
         if (!reduceMotion) {
             start();
