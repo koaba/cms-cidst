@@ -41,8 +41,7 @@ it('supprime avec le bon code pour Publication', function (string $model, string
     expect($model::find($record->id))->toBeNull();
 })->with('resources protegees par le code');
 
-it('exempte le Super Admin du code', function (string $model, string $destroy) {
-    setDeleteCode('4242');
+it('laisse le Super Admin supprimer tant qu aucun code nest defini', function (string $model, string $destroy) {
     $record = $model::factory()->create();
 
     $this->actingAs(adminUser())->delete(route($destroy, $record))

@@ -36,8 +36,7 @@ it('refuse Publication tant qu aucun code nest defini', function () {
     expect(Article::find($article->id))->not->toBeNull();
 });
 
-it('exempte le Super Admin du code', function () {
-    setDeleteCode('4242');
+it('laisse le Super Admin supprimer tant qu aucun code nest defini', function () {
     $article = Article::factory()->create();
     $this->actingAs(adminUser())->delete(route('admin.articles.destroy', $article))
         ->assertRedirect();

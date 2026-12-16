@@ -51,8 +51,11 @@ it('ne demande aucun code a Publication quand rien n est supprime', function () 
     expect(PageBlock::find($this->doomed->id)->data['content'])->toBe('B2');
 });
 
-it('exempte le Super Admin du code dans le builder', function () {
-    ($this->saveWithoutDoomed)(adminUser())->assertOk();
+it('demande le code au Super Admin dans le builder, puis le retient', function () {
+    $admin = adminUser();
+
+    ($this->saveWithoutDoomed)($admin)->assertStatus(422)->assertJsonValidationErrors('delete_code');
+    ($this->saveWithoutDoomed)($admin, ['delete_code' => '4242'])->assertOk()->assertJsonPath('requiresDeleteCode', false);
 
     expect(PageBlock::find($this->doomed->id))->toBeNull();
 });
