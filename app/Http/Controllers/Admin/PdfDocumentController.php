@@ -113,8 +113,8 @@ class PdfDocumentController extends Controller
 
         $validator->after(function ($validator) use ($request, $document) {
             $currentCount = $document ? $document->pdfs()->count() : 0;
-            $toDelete = count($request->input('delete_pdfs', []));
-            $incoming = count($request->file('pdfs', [])) + count($request->input('existing_media', []));
+            $toDelete = count((array) $request->input('delete_pdfs'));
+            $incoming = count($request->file('pdfs', [])) + count((array) $request->input('existing_media'));
             if (($currentCount - $toDelete + $incoming) > config('media.max_pdfs')) {
                 $validator->errors()->add('pdfs', 'Un document ne peut pas avoir plus de '.config('media.max_pdfs').' fichiers PDF.');
             }

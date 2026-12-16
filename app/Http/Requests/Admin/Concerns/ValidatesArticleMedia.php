@@ -139,22 +139,22 @@ trait ValidatesArticleMedia
             // Galerie simple : total (existantes conservées + nouvelles + sélectionnées) <= 20
             // Ne compte que les images : depuis l'ajout des PDF joints, media() mélange les deux types.
             $currentGalleryCount = $article ? $article->media()->where('mime_type', 'like', 'image/%')->count() : 0;
-            $toDelete = count($this->input('delete_images', []));
-            $incoming = count($this->file('images', [])) + count($this->input('existing_media', []));
+            $toDelete = count((array) $this->input('delete_images'));
+            $incoming = count($this->file('images', [])) + count((array) $this->input('existing_media'));
             if (($currentGalleryCount - $toDelete + $incoming) > config('media.max_gallery_images')) {
                 $validator->errors()->add('images', 'La galerie ne peut pas dépasser '.config('media.max_gallery_images').' images au total.');
             }
 
             // Documents PDF : total (existants conservés + nouveaux) <= MAX_PDFS
             $currentPdfCount = $article ? $article->media()->where('mime_type', 'application/pdf')->count() : 0;
-            $toDeletePdf = count($this->input('delete_pdfs', []));
+            $toDeletePdf = count((array) $this->input('delete_pdfs'));
             $incomingPdf = count($this->file('pdfs', []));
             if (($currentPdfCount - $toDeletePdf + $incomingPdf) > config('media.max_pdfs')) {
                 $validator->errors()->add('pdfs', 'Un article ne peut pas dépasser '.config('media.max_pdfs').' documents PDF.');
             }
 
             // Chaque diaporama : chaque bloc doit fournir au moins un titre ou des images
-            foreach ($this->input('diaporamas', []) as $index => $diaporama) {
+            foreach ((array) $this->input('diaporamas') as $index => $diaporama) {
                 $existingCount = 0;
                 if (! empty($diaporama['id'])) {
                     $existingCount = Diaporama::find($diaporama['id'])?->media()->count() ?? 0;
@@ -172,7 +172,7 @@ trait ValidatesArticleMedia
             }
 
             // Vidéos : chaque entrée upload doit avoir un fichier, chaque entrée external doit avoir une url
-            foreach ($this->input('videos', []) as $index => $video) {
+            foreach ((array) $this->input('videos') as $index => $video) {
                 // Vidéo existante (a un id) : gérée par syncVideos, qui ne remplace le
                 // fichier que si un nouveau est effectivement fourni. Pas de validation
                 // stricte ici, sinon toute modification d'article avec vidéo existante
