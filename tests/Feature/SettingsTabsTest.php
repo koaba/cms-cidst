@@ -52,7 +52,7 @@ it('ouvre l onglet de la premiere erreur connue', function () {
         ->and(SettingsTabs::initial(['inconnu', 'hero_title']))->toBe('ancien')
         ->and(SettingsTabs::initial(['logo_height', 'hero_title']))->toBe('identite')
         ->and(SettingsTabs::initial([], true))->toBe('theme')
-        ->and(SettingsTabs::initial(['delete_code'], true))->toBe('securite');
+        ->and(SettingsTabs::initial(['new_delete_code'], true))->toBe('securite');
 });
 
 it('affiche une liste d onglets accessible avec un panneau par onglet', function () {

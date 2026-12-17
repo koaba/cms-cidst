@@ -18,7 +18,7 @@ it('ne demande pas le code au Super Admin', function () {
 });
 
 it('propose le champ code dans les reglages', function () {
-    $this->actingAs(adminUser())->get(route('admin.settings.edit'))->assertOk()->assertSee('name="delete_code"', false);
+    $this->actingAs(adminUser())->get(route('admin.settings.edit'))->assertOk()->assertSee('name="new_delete_code"', false);
 });
 
 it('rend les suppressions des listes par le composant delete-form', function (string $route, string $factory, string $message) {

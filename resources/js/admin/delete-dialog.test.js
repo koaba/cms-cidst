@@ -116,3 +116,21 @@ test('un champ surveille inchange laisse partir le formulaire', () => {
     assert.equal(t.prevented, false);
     assert.equal(t.dialog.open, false);
 });
+
+function onlyWhenFilled(value) {
+    const t = setup();
+    const form = {
+        dataset: {},
+        elements: { delete_code: { value: '' }, new_delete_code: { value } },
+        matches: () => false,
+        querySelector: () => ({ dataset: { message: 'Changer ?', when: 'new_delete_code' } }),
+    };
+    t.doc.listeners.submit({ target: form, preventDefault() {} });
+
+    return t.dialog.open;
+}
+
+test('data-when : la fenetre ne s ouvre que si le champ est rempli', () => {
+    assert.equal(onlyWhenFilled(''), false);
+    assert.equal(onlyWhenFilled('nouveau-code'), true);
+});
