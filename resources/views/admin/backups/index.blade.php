@@ -61,18 +61,19 @@
     <section class="card bg-base-100 shadow mb-6" aria-labelledby="backup-auto">
         <div class="card-body">
             <h2 id="backup-auto" class="card-title text-lg">Sauvegarde automatique</h2>
-            <form method="POST" action="{{ route('admin.backups.settings') }}" x-data="{ freq: @js($settings['frequency']) }" class="grid gap-4 sm:grid-cols-2">
+            <form method="POST" action="{{ route('admin.backups.settings') }}" x-data="{ freq: @js(old('frequency', $settings['frequency'])) }" class="grid gap-4 sm:grid-cols-2">
                 @csrf
                 @method('PUT')
+                <x-code-guard once title="Confirmer les options de sauvegarde" message="Enregistrer les options de sauvegarde automatique ?" label="Enregistrer" />
                 <input type="hidden" name="auto" value="0">
                 <label class="flex items-center gap-3 cursor-pointer sm:col-span-2">
-                    <input type="checkbox" name="auto" value="1" class="toggle toggle-primary" @checked($settings['auto'])>
+                    <input type="checkbox" name="auto" value="1" class="toggle toggle-primary" @checked(old('auto', $settings['auto']))>
                     <span>Activer la sauvegarde automatique</span>
                 </label>
 
                 <input type="hidden" name="mirror" value="0">
                 <label class="flex items-center gap-3 cursor-pointer sm:col-span-2">
-                    <input type="checkbox" name="mirror" value="1" class="toggle toggle-primary" @checked($settings['mirror'])>
+                    <input type="checkbox" name="mirror" value="1" class="toggle toggle-primary" @checked(old('mirror', $settings['mirror']))>
                     <span>Copie miroir des fichiers, mise &agrave; jour toutes les 5 minutes</span>
                 </label>
 
@@ -88,7 +89,7 @@
                     <span class="label-text mb-1">Jour</span>
                     <select name="weekday" class="select select-bordered w-full">
                         @foreach ($weekdays as $number => $name)
-                            <option value="{{ $number }}" @selected($settings['weekday'] === $number)>{{ $name }}</option>
+                            <option value="{{ $number }}" @selected((int) old('weekday', $settings['weekday']) === $number)>{{ $name }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -97,7 +98,7 @@
                     <span class="label-text mb-1">Heure (heure du site)</span>
                     <select name="hour" class="select select-bordered w-full">
                         @for ($h = 0; $h < 24; $h++)
-                            <option value="{{ $h }}" @selected($settings['hour'] === $h)>{{ sprintf('%02d', $h) }} h</option>
+                            <option value="{{ $h }}" @selected((int) old('hour', $settings['hour']) === $h)>{{ sprintf('%02d', $h) }} h</option>
                         @endfor
                     </select>
                 </label>
@@ -106,14 +107,14 @@
                     <span class="label-text mb-1">Contenu</span>
                     <select name="scope" class="select select-bordered w-full">
                         @foreach (App\Enums\BackupScope::cases() as $scope)
-                            <option value="{{ $scope->value }}" @selected($settings['scope'] === $scope->value)>{{ $scope->label() }}</option>
+                            <option value="{{ $scope->value }}" @selected(old('scope', $settings['scope']) === $scope->value)>{{ $scope->label() }}</option>
                         @endforeach
                     </select>
                 </label>
 
                 <label class="form-control">
                     <span class="label-text mb-1">Sauvegardes conserv&eacute;es (par contenu)</span>
-                    <input type="number" name="keep" min="1" max="30" value="{{ $settings['keep'] }}" class="input input-bordered w-full">
+                    <input type="number" name="keep" min="1" max="30" value="{{ old('keep', $settings['keep']) }}" class="input input-bordered w-full">
                 </label>
 
                 <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
@@ -209,6 +210,8 @@
                             <form method="POST" action="{{ route('admin.backups.restore', $backup) }}" x-data="{ word: '' }"
                                   class="mt-2 flex w-72 max-w-full flex-col gap-2 rounded-lg border border-base-300 bg-base-100 p-3 text-sm shadow md:absolute md:right-0 md:z-10">
                                 @csrf
+                                <x-code-guard title="Confirmer la restauration" label="Restaurer"
+                                              message="Restaurer cette sauvegarde ? La base actuelle sera remplacée." />
                                 <p>
                                     La base ET les fichiers actuels seront remplac&eacute;s par ceux de cette sauvegarde. Les modifications faites depuis seront perdues.
                                     Une sauvegarde de s&eacute;curit&eacute; de l&rsquo;&eacute;tat actuel est faite avant. Le site sera en maintenance pendant l&rsquo;op&eacute;ration

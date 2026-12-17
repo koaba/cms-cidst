@@ -46,8 +46,8 @@ class SiteSettingService
         }
 
         $logo = $data['logo'] ?? null;
-        $deleteCode = $data['delete_code'] ?? null;
-        unset($data['logo'], $data['delete_code']);
+        $deleteCode = $data['new_delete_code'] ?? null;
+        unset($data['logo'], $data['new_delete_code']);
 
         if ($logo instanceof UploadedFile) {
             $data['logo_path'] = $this->replaceLogo($settings, $logo);

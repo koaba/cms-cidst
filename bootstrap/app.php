@@ -40,6 +40,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // de production en dispose réellement (voir doc Laravel trustProxies()).
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Codes et mots de passe : jamais reecrits en session apres une erreur de validation.
+        $exceptions->dontFlash(['delete_code', 'new_delete_code', 'new_password']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

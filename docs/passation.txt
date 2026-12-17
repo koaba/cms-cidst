@@ -867,7 +867,7 @@ Decisions du client (08-10/12) : (1) transferer TOUTES les options de l'editeur 
 ---------------------------
 REGLE DU CLIENT (16/12) : ON NE CODE RIEN AVANT SON ACCORD ; on tranche d'abord ensemble. Le lot B5.2 avait ete livre avant decision et a du etre retire.
 Methode de la seance du 16/12 (en vigueur) : l'assistant clone le depot, ecrit un commit test rouge puis un commit code, genere des patchs
-(git format-patch, numerotes sans reutiliser un numero ; prochain : 0015) ; le client les applique (git checkout master ; git am --3way <patchs> ; Pest ;
+(git format-patch, numerotes sans reutiliser un numero ; prochain : 0017) ; le client les applique (git checkout master ; git am --3way <patchs> ; Pest ;
 npm run build si CSS ou JS). Pint avant tout commit. Les 8 commits du 16/12 sont directement sur master (pas de branche de lot, pas de tag a chaque
 lot) : la methode "un lot = une branche = un tag" ci-dessous reste la reference pour les lots plus gros.
 Methode (un lot = une branche) : feat/<nom> depuis master propre ; test ROUGE d'abord ; implementation
@@ -1010,3 +1010,9 @@ LOT B5.3b (patchs 0013-0014) : code A CHAQUE FOIS (confirm.delete:always) pour c
   <x-code-guard> ajoute la demande a un formulaire ; meme fenetre que la suppression.
   Code faux : saisie conservee, sauf les mots de passe. Reste : lot 0015-0016 (reglages, sauvegardes,
   restauration, changement du code).
+
+LOT B5.3c (patchs 0015-0016) : code sur Reglages, couleurs et options de sauvegarde (une fois par session),
+  restauration et changement du code (a chaque fois). Champ du nouveau code renomme new_delete_code
+  (delete_code = confirmation). confirm.delete:code-change. <x-code-guard once when=...>.
+  Hors regle, non proteges : sauvegarde manuelle, miroir (copie et restauration des fichiers), telechargement
+  d'une sauvegarde, fetes, accueil, apparence du bandeau, page Documents PDF.

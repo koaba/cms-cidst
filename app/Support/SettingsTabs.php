@@ -44,7 +44,7 @@ final class SettingsTabs
         ],
         'securite' => [
             'label' => 'Sécurité',
-            'fields' => ['delete_code'],
+            'fields' => ['new_delete_code'],
         ],
         'ancien' => [
             'label' => 'Ancien accueil',

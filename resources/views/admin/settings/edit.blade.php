@@ -32,6 +32,8 @@
                     reveal(e) { const p = e.target.closest('[role=tabpanel]'); if (p) { this.tab = p.id.replace('panel-', ''); this.$nextTick(() => e.target.reportValidity()) } } }"
           x-on:invalid.capture="reveal($event)">
         @csrf
+        <x-code-guard once when="new_delete_code" title="Confirmer l’enregistrement" label="Enregistrer"
+                      message="Enregistrer les réglages ? Saisissez le code actuel. Un fichier choisi devra être resélectionné si le code est faux." />
         @method('PUT')
 
         <div role="tablist" aria-label="Zones des réglages" class="flex flex-wrap gap-1 border-b border-base-300"
@@ -352,7 +354,7 @@
 <p class="border rounded p-4 text-sm">Le titre et l'introduction de la page Documents PDF se règlent dans le menu <a href="{{ route('admin.pdf-documents.index') }}" class="text-cidst-primary hover:underline">Documents PDF</a>.</p>
         </x-admin.settings-panel>
         <x-admin.settings-panel tab="securite" :active="$tab">
-        <div><label class="block font-medium mb-1">Code de suppression</label><input type="password" name="delete_code" autocomplete="new-password" minlength="8" maxlength="50" class="w-full border rounded p-2"><p class="text-sm opacity-70">Laisser vide pour ne pas changer. Demand&eacute; aux utilisateurs Publication pour supprimer.</p>@error('delete_code') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror</div>
+        <div><label class="block font-medium mb-1">Nouveau code de suppression</label><input type="password" name="new_delete_code" autocomplete="new-password" minlength="8" maxlength="50" class="w-full border rounded p-2"><p class="text-sm opacity-70">Laisser vide pour ne pas changer. Demand&eacute; pour supprimer et pour les actions sensibles.</p>@error('new_delete_code') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror</div>
         </x-admin.settings-panel>
         <x-admin.settings-panel tab="ancien" :active="$tab">
 <p class="text-sm opacity-70">Page d'accueil de repli (utilisée seulement si aucune page n'est choisie comme accueil). Elle disparaîtra avec la suppression de l'ancien accueil.</p>
@@ -420,7 +422,11 @@
     </form>
 
     <form id="reset-colors-form" action="{{ route('admin.settings.colors.reset') }}" method="POST"
-          onsubmit="return confirm('Remettre toutes les couleurs aux valeurs par défaut ?')">
+          data-delete-form data-title="Réinitialiser les couleurs" data-action-label="Réinitialiser"
+          data-message="Remettre toutes les couleurs aux valeurs par défaut ?" onsubmit="return false">
+        @if (app(\App\Services\DeleteCodeVerifier::class)->isRequiredFor(auth()->user()))
+            <input type="hidden" name="delete_code">
+        @endif
         @csrf
         @method('DELETE')
     </form>

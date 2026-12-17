@@ -24,6 +24,7 @@ export function initDeleteDialog(doc) {
         // Champ surveille inchange (ex. e-mail du profil) : rien a confirmer.
         const normalize = (value) => value.trim().toLowerCase();
         if (options.watch && normalize(event.target.elements[options.watch].value) === normalize(options.initial)) return;
+        if (options.when && event.target.elements[options.when].value === '') return;
         event.preventDefault();
 
         form = event.target;

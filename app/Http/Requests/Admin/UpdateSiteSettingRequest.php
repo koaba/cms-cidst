@@ -88,7 +88,7 @@ class UpdateSiteSettingRequest extends FormRequest
             // Point GPS : les deux ou aucun, dans les bornes, 7 decimales au plus (colonne decimal(10,7)).
             'map_latitude' => ['nullable', 'numeric', 'between:-90,90', 'decimal:0,7', 'required_with:map_longitude'],
             'map_longitude' => ['nullable', 'numeric', 'between:-180,180', 'decimal:0,7', 'required_with:map_latitude'],
-            'delete_code' => 'nullable|string|min:8|max:50',
+            'new_delete_code' => 'nullable|string|min:8|max:50',
         ];
     }
 

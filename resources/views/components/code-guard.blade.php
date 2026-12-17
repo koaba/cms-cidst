@@ -1,5 +1,12 @@
-@props(['title', 'message', 'label', 'watch' => null, 'initial' => null])
-@if (app(\App\Services\DeleteCodeVerifier::class)->isRequiredFor(auth()->user(), always: true))
+@props(['title', 'message', 'label', 'once' => false, 'when' => null, 'watch' => null, 'initial' => null])
+@php
+    $codes = app(\App\Services\DeleteCodeVerifier::class);
+    $required = $codes->isRequiredFor(auth()->user(), always: ! $once);
+    // Deja confirme dans la session : la fenetre ne sert plus que si le champ "when" est rempli.
+    $conditional = ! $required && $when && $codes->isRequiredFor(auth()->user(), always: true);
+@endphp
+@if ($required || $conditional)
     <input type="hidden" name="delete_code" data-code-guard data-title="{{ $title }}" data-message="{{ $message }}"
-           data-action-label="{{ $label }}" @if ($watch) data-watch="{{ $watch }}" data-initial="{{ $initial }}" @endif>
+           data-action-label="{{ $label }}" @if ($conditional) data-when="{{ $when }}" @endif
+           @if ($watch) data-watch="{{ $watch }}" data-initial="{{ $initial }}" @endif>
 @endif
