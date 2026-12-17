@@ -1,4 +1,4 @@
-@props(['title', 'message', 'label', 'once' => false, 'when' => null, 'watch' => null, 'initial' => null])
+@props(['title', 'message', 'label', 'once' => false, 'when' => null, 'watch' => null, 'initial' => null, 'download' => false])
 @php
     $codes = app(\App\Services\DeleteCodeVerifier::class);
     $required = $codes->isRequiredFor(auth()->user(), always: ! $once);
@@ -7,6 +7,6 @@
 @endphp
 @if ($required || $conditional)
     <input type="hidden" name="delete_code" data-code-guard data-title="{{ $title }}" data-message="{{ $message }}"
-           data-action-label="{{ $label }}" @if ($conditional) data-when="{{ $when }}" @endif
+           data-action-label="{{ $label }}" @if ($download) data-download="1" @endif @if ($conditional) data-when="{{ $when }}" @endif
            @if ($watch) data-watch="{{ $watch }}" data-initial="{{ $initial }}" @endif>
 @endif

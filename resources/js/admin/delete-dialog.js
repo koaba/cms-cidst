@@ -14,6 +14,7 @@ export function initDeleteDialog(doc) {
     const cancel = part('cancel');
     const confirm = part('confirm');
     let form = null;
+    let isDownload = false;
 
     doc.addEventListener('submit', (event) => {
         const isDelete = event.target.matches('[data-delete-form]');
@@ -28,6 +29,7 @@ export function initDeleteDialog(doc) {
         event.preventDefault();
 
         form = event.target;
+        isDownload = Boolean(options.download);
         const needsCode = Boolean(form.elements.delete_code);
 
         title.textContent = options.title ?? 'Confirmer la suppression';
@@ -54,6 +56,11 @@ export function initDeleteDialog(doc) {
         confirm.disabled = true;
         // submit() ne redeclenche ni l'evenement submit ni le onsubmit="return false".
         target.submit();
+        // Un fichier telecharge ne change pas de page : fermer ici et ne pas laisser le code dans le formulaire.
+        if (isDownload) {
+            if (field) field.value = '';
+            dialog.close();
+        }
     });
 
     cancel.addEventListener('click', () => dialog.close());

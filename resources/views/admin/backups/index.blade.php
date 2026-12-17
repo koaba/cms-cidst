@@ -170,8 +170,8 @@
                 <span class="font-semibold">Tout t&eacute;l&eacute;charger</span>
                 @if ($latestFull)
                     <span class="text-sm text-base-content/70">sauvegarde compl&egrave;te du {{ $latestFull->created_at->format('d/m/Y H:i') }} :</span>
-                    <a href="{{ route('admin.backups.download', [$latestFull, 'database']) }}" class="btn btn-sm btn-outline">Base</a>
-                    <a href="{{ route('admin.backups.download', [$latestFull, 'files']) }}" class="btn btn-sm btn-outline">Fichiers</a>
+                    <x-backup-download :backup="$latestFull" file="database" label="Base" />
+                    <x-backup-download :backup="$latestFull" file="files" label="Fichiers" />
                 @else
                     <span class="text-sm text-base-content/70">Aucune sauvegarde compl&egrave;te termin&eacute;e : lancez &laquo; Tout sauvegarder &raquo;.</span>
                 @endif
@@ -199,10 +199,10 @@
 
                 <div class="flex flex-wrap items-center gap-3">
                     @if ($backup->hasFile('database'))
-                        <a href="{{ route('admin.backups.download', [$backup, 'database']) }}" class="btn btn-sm btn-outline">Base</a>
+                        <x-backup-download :backup="$backup" file="database" label="Base" />
                     @endif
                     @if ($backup->hasFile('files'))
-                        <a href="{{ route('admin.backups.download', [$backup, 'files']) }}" class="btn btn-sm btn-outline">Fichiers</a>
+                        <x-backup-download :backup="$backup" file="files" label="Fichiers" />
                     @endif
                     @if ($backup->status === App\Enums\BackupStatus::Done && $backup->scope === App\Enums\BackupScope::All && $backup->directory && ! $restoreActive && ! $busy)
                         <details class="relative">
