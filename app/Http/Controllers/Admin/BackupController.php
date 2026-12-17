@@ -98,16 +98,24 @@ class BackupController extends Controller
         return back()->with('success', "Restauration demand\u{e9}e : elle d\u{e9}marre dans la minute. Le site sera indisponible pendant son d\u{e9}roulement ; le r\u{e9}sultat s'affichera ici ensuite.");
     }
 
-    /** Demande de copie ou de restauration des fichiers : traitee par backup:sync-files, jamais dans la requete. */
-    public function mirror(Request $request, FileMirror $mirror): RedirectResponse
+    /** Traitee par backup:sync-files, jamais dans la requete. L'action vient de la route, jamais du formulaire. */
+    public function copyMirror(FileMirror $mirror): RedirectResponse
     {
-        $data = $request->validate(['action' => ['required', Rule::in(FileMirror::ACTIONS)]]);
+        return $this->requestMirror($mirror, FileMirror::SYNC);
+    }
 
+    public function restoreMirror(FileMirror $mirror): RedirectResponse
+    {
+        return $this->requestMirror($mirror, FileMirror::RESTORE);
+    }
+
+    private function requestMirror(FileMirror $mirror, string $action): RedirectResponse
+    {
         if ($mirror->state()['request'] !== null) {
             return back()->with('error', "Une copie ou une restauration est d\u{e9}j\u{e0} en attente.");
         }
 
-        $mirror->request((string) $data['action']);
+        $mirror->request($action);
 
         return back()->with('success', "Demande enregistr\u{e9}e : elle d\u{e9}marre dans les 5 minutes.");
     }

@@ -1054,3 +1054,11 @@ LOT B6b (patchs 0025-0026) : les niveaux ne sont plus ecrits dans les routes ni 
   Tests : ProtectionPolicyTest verifie aussi que chaque <x-code-guard> des vues cite une route connue de la
   config et qu'aucune route n'a de parametre de middleware. Ajouter une protection : une ligne dans
   config/protection.php + middleware confirm.delete sur la route + <x-code-guard route="..."> dans le formulaire.
+
+LOT B6c (patchs 0027-0028) : miroir scinde en deux routes.
+  admin.backups.mirror.copy (POST admin/backups/mirror-copy) : sans code, dans 'libres'.
+  admin.backups.mirror.restore (POST admin/backups/mirror-restore) : niveau "toujours", confirm.delete.
+  L'action vient de la route, plus du champ "action". L'adresse mirror/restore est evitee (conflit avec
+  admin/backups/{backup}/restore). Le confirm() natif est remplace par <x-code-guard confirm> : l'option
+  confirm garde une fenetre sans champ de code quand aucun code n'est requis.
+  Tests : CodeMiroirTest.php, BackupMirrorTest.php adapte. Suivant : lot B7 (tests, contenu a definir).

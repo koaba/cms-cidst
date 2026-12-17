@@ -103,7 +103,9 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(f
     Route::get('admin/backups', [BackupController::class, 'index'])->name('admin.backups.index');
     Route::post('admin/backups', [BackupController::class, 'store'])->name('admin.backups.store');
     Route::put('admin/backups/settings', [BackupController::class, 'updateSettings'])->middleware('confirm.delete')->name('admin.backups.settings');
-    Route::post('admin/backups/mirror', [BackupController::class, 'mirror'])->name('admin.backups.mirror');
+    // Pas de "mirror/restore" dans l'adresse : elle serait aussi capturee par admin/backups/{backup}/restore.
+    Route::post('admin/backups/mirror-copy', [BackupController::class, 'copyMirror'])->name('admin.backups.mirror.copy');
+    Route::post('admin/backups/mirror-restore', [BackupController::class, 'restoreMirror'])->middleware('confirm.delete')->name('admin.backups.mirror.restore');
     Route::post('admin/backups/{backup}/restore', [BackupController::class, 'restore'])->middleware('confirm.delete')->name('admin.backups.restore');
     Route::post('admin/backups/{backup}/download/{file}', [BackupController::class, 'download'])->middleware('confirm.delete')->name('admin.backups.download');
     Route::delete('admin/backups/{backup}', [BackupController::class, 'destroy'])->middleware('confirm.delete')->name('admin.backups.destroy');

@@ -30,7 +30,8 @@ Le miroir et les archives sont sur le MEME serveur : une panne du serveur les em
 
 ## Restauration des fichiers depuis le miroir
 
-Bouton « Restaurer » (demarre dans les 5 minutes) ou, en ligne de commande :
+Bouton « Restaurer » (code de suppression demande a chaque fois ; « Copier maintenant » reste sans code ;
+demarre dans les 5 minutes) ou, en ligne de commande :
 
     sudo -u www-data php artisan backup:restore-files
 

@@ -154,15 +154,14 @@
                 </div>
             @endif
             <div class="flex flex-wrap items-center gap-3">
-                <form method="POST" action="{{ route('admin.backups.mirror') }}">
+                <form method="POST" action="{{ route('admin.backups.mirror.copy') }}">
                     @csrf
-                    <input type="hidden" name="action" value="sync">
                     <button type="submit" class="btn btn-outline" @disabled($mirror['request'])>Copier maintenant</button>
                 </form>
-                <form method="POST" action="{{ route('admin.backups.mirror') }}" x-data
-                      @submit="if (! confirm('Restaurer les fichiers du miroir qui manquent sur le site ? Les fichiers existants ne sont pas modifi&eacute;s. Les fichiers supprim&eacute;s volontairement r&eacute;appara&icirc;tront comme fichiers orphelins, invisibles sur le site.')) $event.preventDefault()">
+                <form method="POST" action="{{ route('admin.backups.mirror.restore') }}">
                     @csrf
-                    <input type="hidden" name="action" value="restore">
+                    <x-code-guard route="admin.backups.mirror.restore" confirm title="Confirmer la restauration des fichiers" label="Restaurer"
+                                  message="Restaurer les fichiers du miroir qui manquent sur le site ? Les fichiers existants ne sont pas modifiés. Les fichiers supprimés volontairement réapparaîtront comme fichiers orphelins, invisibles sur le site." />
                     <button type="submit" class="btn btn-outline" @disabled($mirror['request'] || ! $mirror['synced_at'])>Restaurer</button>
                 </form>
             </div>

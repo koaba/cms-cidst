@@ -35,6 +35,7 @@ return [
         'admin.users.reset-password' => 'toujours',
         'admin.backups.restore' => 'toujours',
         'admin.backups.download' => 'toujours',
+        'admin.backups.mirror.restore' => 'toujours',
     ],
 
     // Routes volontairement sans code, avec la raison.
@@ -64,7 +65,7 @@ return [
         'admin.home.store' => 'Accueil : reglage reversible.',
         'admin.festivals.update' => 'Fetes : reglage reversible.',
         'admin.backups.store' => 'Sauvegarde manuelle : ne supprime ni ne remplace rien.',
-        'admin.backups.mirror' => 'Copie ET restauration des fichiers par la meme route : a scinder au lot B6c (code a chaque fois pour la restauration seulement).',
+        'admin.backups.mirror.copy' => 'Copie miroir : ne supprime rien et ne touche pas aux fichiers du site.',
     ],
 
     // Routes dont la verification est faite dans le controleur (pas de middleware) ; niveau null = pas de code.
