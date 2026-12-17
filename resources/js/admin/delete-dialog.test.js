@@ -11,8 +11,8 @@ const element = (extra = {}) => ({
 
 function setup({ needsCode = true } = {}) {
     const parts = {
-        message: element(), codeRow: element(), code: element({ value: '' }),
-        cancel: element(), confirm: element(),
+        title: element(), message: element(), codeRow: element(), code: element({ value: '' }),
+        cancel: element(), confirm: element({ classList: { toggle() {} } }),
     };
     const dialog = element({
         open: false,
@@ -86,5 +86,33 @@ test('annuler ferme, efface le code et n envoie rien', () => {
 test('les autres formulaires ne sont pas interceptes', () => {
     const t = setup();
     t.doc.listeners.submit({ target: { matches: () => false }, preventDefault: () => assert.fail() });
+    assert.equal(t.dialog.open, false);
+});
+
+function guarded(email) {
+    const t = setup();
+    const guard = { dataset: { title: 'Confirmer', message: 'Changer ?', actionLabel: 'Enregistrer', watch: 'email', initial: 'a@b.test' } };
+    let prevented = false;
+    const form = {
+        dataset: {},
+        elements: { delete_code: { value: '' }, email: { value: email } },
+        matches: () => false,
+        querySelector: () => guard,
+    };
+    t.doc.listeners.submit({ target: form, preventDefault: () => { prevented = true; } });
+
+    return { ...t, prevented };
+}
+
+test('un formulaire protege ouvre la fenetre avec ses propres libelles', () => {
+    const t = guarded('nouveau@b.test');
+    assert.equal(t.prevented, true);
+    assert.equal(t.title.textContent, 'Confirmer');
+    assert.equal(t.confirm.textContent, 'Enregistrer');
+});
+
+test('un champ surveille inchange laisse partir le formulaire', () => {
+    const t = guarded(' A@B.test ');
+    assert.equal(t.prevented, false);
     assert.equal(t.dialog.open, false);
 });
