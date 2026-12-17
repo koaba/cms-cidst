@@ -1062,3 +1062,9 @@ LOT B6c (patchs 0027-0028) : miroir scinde en deux routes.
   admin/backups/{backup}/restore). Le confirm() natif est remplace par <x-code-guard confirm> : l'option
   confirm garde une fenetre sans champ de code quand aucun code n'est requis.
   Tests : CodeMiroirTest.php, BackupMirrorTest.php adapte. Suivant : lot B7 (tests, contenu a definir).
+
+LOT B7a (patch 0029) : socle des tests navigateur (Playwright 1.63.0).
+  playwright.config.js, tests/e2e/ (support.js + *.spec.js), database/seeders/E2eSeeder.php (refuse hors APP_ENV=e2e),
+  .github/workflows/e2e.yml (workflow "Tests navigateur", base SQLite jetable). Hors hook pre-push, lance par GitHub.
+  Premiers tests : connexion reussie, connexion refusee.
+  Suivant : B7b fenetre de code, B7c suppression en groupe, puis B5.5 ; B7d (themes) apres la revue des themes.

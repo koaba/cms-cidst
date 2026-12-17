@@ -45,3 +45,7 @@ scripts/deployer.config.json
 /storage/backups
 # Fichiers locaux du poste (ne jamais commiter)
 pest-sortie.txt
+
+# Tests navigateur (Playwright)
+/test-results/
+/playwright-report/
