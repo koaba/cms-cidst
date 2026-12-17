@@ -135,8 +135,8 @@ it('telecharge uniquement les fichiers de la liste blanche', function () {
 
     $this->actingAs($admin)->post(route('admin.backups.download', [$backup, 'database']))->assertOk()->assertDownload('cidst-20260101-000001-base.sql.gz');
     $this->actingAs($admin)->post(route('admin.backups.download', [$backup, 'files']))->assertOk();
-    $this->actingAs($admin)->get('/admin/backups/1/download/..%2F..%2F.env')->assertNotFound();
-    $this->actingAs($admin)->get('/admin/backups/1/download/secret')->assertNotFound();
+    $this->actingAs($admin)->post('/admin/backups/1/download/..%2F..%2F.env')->assertNotFound();
+    $this->actingAs($admin)->post('/admin/backups/1/download/secret')->assertNotFound();
 
     $backup->update(['status' => BackupStatus::Failed]);
     $this->actingAs($admin)->post(route('admin.backups.download', [$backup, 'database']))->assertNotFound();
