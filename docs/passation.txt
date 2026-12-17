@@ -1034,3 +1034,13 @@ LOT B5.4b (patchs 0021-0022) : interface de la suppression en groupe des article
   suppression simple ; resources/js/admin/bulk-select.js (test : bulk-select.test.js, 7 tests JS) met le nombre
   d'articles dans data-message. La selection ne suit pas d'une page a l'autre (10 articles par page).
   Tests JS : 158 -> 165. npm run build obligatoire.
+
+LOT B6a (patchs 0023-0024) : politique de protection centralisee, premiere etape (comportement inchange).
+  config/protection.php = source unique : 'routes' (nom de route -> suppression | toujours | changement-code),
+  'libres' (routes admin sans code, avec la raison), 'manuelles' (code verifie dans le controleur).
+  Le middleware confirm.delete lit la config d'apres le nom de la route ; confirm.delete:always et
+  :code-change restent acceptes et l'emportent (retrait prevu au lot B6b).
+  tests/Feature/ProtectionPolicyTest.php : chaque route admin qui modifie des donnees doit etre protegee ou
+  libre ; le niveau de la config doit egaler celui du middleware de la route ; aucune route DELETE admin libre.
+  A venir : B6b (<x-code-guard route=...>), B6c (scinder le miroir : code a chaque fois pour la restauration),
+  puis lot B7 (tests : demande du client).

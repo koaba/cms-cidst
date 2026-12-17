@@ -12,13 +12,18 @@ class ConfirmDeleteCode
     public function __construct(private readonly DeleteCodeVerifier $verifier) {}
 
     /**
-     * confirm.delete:always : code ressaisi a chaque fois.
-     * confirm.delete:code-change : a chaque fois seulement si un nouveau code est saisi.
+     * Le niveau vient de config/protection.php (d'apres le nom de la route) : suppression, toujours ou changement-code.
+     * Les formes confirm.delete:always et confirm.delete:code-change restent acceptees et l'emportent sur la config.
      */
     public function handle(Request $request, Closure $next, ?string $frequency = null): Response
     {
-        $always = $frequency === 'always'
-            || ($frequency === 'code-change' && $request->filled('new_delete_code'));
+        $level = match ($frequency) {
+            'always' => 'toujours',
+            'code-change' => 'changement-code',
+            default => config('protection.routes')[(string) $request->route()?->getName()] ?? 'suppression',
+        };
+        $always = $level === 'toujours'
+            || ($level === 'changement-code' && $request->filled('new_delete_code'));
         $error = $this->verifier->check($request, $always);
 
         if ($error !== null) {
