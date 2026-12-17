@@ -71,6 +71,8 @@
         });
     </script>
 
+    <x-admin.delete-dialog />
+
     @stack('scripts')
 </body>
 </html>

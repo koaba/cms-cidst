@@ -867,7 +867,7 @@ Decisions du client (08-10/12) : (1) transferer TOUTES les options de l'editeur 
 ---------------------------
 REGLE DU CLIENT (16/12) : ON NE CODE RIEN AVANT SON ACCORD ; on tranche d'abord ensemble. Le lot B5.2 avait ete livre avant decision et a du etre retire.
 Methode de la seance du 16/12 (en vigueur) : l'assistant clone le depot, ecrit un commit test rouge puis un commit code, genere des patchs
-(git format-patch, numerotes sans reutiliser un numero ; prochain : 0009) ; le client les applique (git checkout master ; git am --3way <patchs> ; Pest ;
+(git format-patch, numerotes sans reutiliser un numero ; prochain : 0013) ; le client les applique (git checkout master ; git am --3way <patchs> ; Pest ;
 npm run build si CSS ou JS). Pint avant tout commit. Les 8 commits du 16/12 sont directement sur master (pas de branche de lot, pas de tag a chaque
 lot) : la methode "un lot = une branche = un tag" ci-dessous reste la reference pour les lots plus gros.
 Methode (un lot = une branche) : feat/<nom> depuis master propre ; test ROUGE d'abord ; implementation
@@ -990,3 +990,17 @@ PIEGE DE DEPLOIEMENT : SiteSetting::current() est mis en cache "pour toujours" (
   d'installation lance artisan cache:clear apres migrate. A la main : php artisan migrate puis cache:clear.
 Hors lot : choix du TYPE d'icones (SVG ou GIF) : seule la bibliotheque SVG existe. Les GIF exigent un envoi de
   fichiers (stockage, validation, securite) : lot 3e-bis-5 PROPOSE, en attente de la decision du client.
+
+LOT 0009 (patchs 0009-0010, applique et pousse, 70fe51c) : .gitignore ignore .env.* sauf les modeles.
+
+LOT B5.3 (patchs 0011-0012) : fenetre unique de suppression, code masque.
+  <x-delete-form> (data-delete-form) + <x-admin.delete-dialog> (une fois, dans le layout admin) +
+  resources/js/admin/delete-dialog.js (test : delete-dialog.test.js). <dialog> natif : Echap, fond inerte,
+  retour du focus. onsubmit="return false" : sans JavaScript rien n'est supprime ; npm run build obligatoire.
+  A REPRENDRE au lot A6 (retrait de 'unsafe-inline') : ce onsubmit en ligne ne s'executerait plus.
+
+DECIDE le 17/12, a coder : code demande au Super Admin une fois par session pour Reglages, couleurs et options
+  de sauvegarde ; A CHAQUE FOIS pour creer/modifier un utilisateur, reinitialiser son mot de passe, changer le
+  code, restaurer une sauvegarde, changer son propre e-mail. Rien tant qu'aucun code n'est defini.
+  Saisie a conserver si le code est faux. Lots : 0013-0014 (utilisateurs, e-mail), 0015-0016 (reglages,
+  sauvegardes, restauration).
