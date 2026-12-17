@@ -134,3 +134,23 @@ test('data-when : la fenetre ne s ouvre que si le champ est rempli', () => {
     assert.equal(onlyWhenFilled(''), false);
     assert.equal(onlyWhenFilled('nouveau-code'), true);
 });
+
+test('telechargement : envoie le code puis ferme la fenetre sans le garder', () => {
+    const t = setup();
+    const hidden = { value: '' };
+    let posted;
+    const form = {
+        dataset: {},
+        elements: { delete_code: hidden },
+        matches: () => false,
+        querySelector: () => ({ dataset: { message: 'Telecharger ?', download: '1' } }),
+        submit: () => { posted = hidden.value; },
+    };
+    t.doc.listeners.submit({ target: form, preventDefault() {} });
+    t.code.value = 'secret-123';
+    t.validate();
+
+    assert.equal(posted, 'secret-123');
+    assert.equal(t.dialog.open, false);
+    assert.equal(hidden.value, '');
+});

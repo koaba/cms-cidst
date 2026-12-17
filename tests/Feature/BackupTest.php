@@ -133,13 +133,13 @@ it('telecharge uniquement les fichiers de la liste blanche', function () {
     $backup = bkDone('20260101-000001', 1);
     $admin = adminUser();
 
-    $this->actingAs($admin)->get(route('admin.backups.download', [$backup, 'database']))->assertOk()->assertDownload('cidst-20260101-000001-base.sql.gz');
-    $this->actingAs($admin)->get(route('admin.backups.download', [$backup, 'files']))->assertOk();
+    $this->actingAs($admin)->post(route('admin.backups.download', [$backup, 'database']))->assertOk()->assertDownload('cidst-20260101-000001-base.sql.gz');
+    $this->actingAs($admin)->post(route('admin.backups.download', [$backup, 'files']))->assertOk();
     $this->actingAs($admin)->get('/admin/backups/1/download/..%2F..%2F.env')->assertNotFound();
     $this->actingAs($admin)->get('/admin/backups/1/download/secret')->assertNotFound();
 
     $backup->update(['status' => BackupStatus::Failed]);
-    $this->actingAs($admin)->get(route('admin.backups.download', [$backup, 'database']))->assertNotFound();
+    $this->actingAs($admin)->post(route('admin.backups.download', [$backup, 'database']))->assertNotFound();
 });
 
 it('supprime une sauvegarde et son dossier, sauf si elle est active', function () {
@@ -195,8 +195,8 @@ it('refuse de telecharger un fichier que la sauvegarde ne contient pas', functio
     $backup = bkDone('20260101-000001', 1);
     $backup->update(['scope' => BackupScope::Database]);
 
-    $this->actingAs(adminUser())->get(route('admin.backups.download', [$backup, 'database']))->assertOk();
-    $this->actingAs(adminUser())->get(route('admin.backups.download', [$backup, 'files']))->assertNotFound();
+    $this->actingAs(adminUser())->post(route('admin.backups.download', [$backup, 'database']))->assertOk();
+    $this->actingAs(adminUser())->post(route('admin.backups.download', [$backup, 'files']))->assertNotFound();
 });
 
 it('applique la retention separement pour chaque type de sauvegarde', function () {
