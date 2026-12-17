@@ -1020,3 +1020,10 @@ LOT B5.3c (patchs 0015-0016) : code sur Reglages, couleurs et options de sauvega
 LOT B5.3d (patchs 0017-0018) : telechargement d'une sauvegarde en POST, code a chaque fois.
   <x-backup-download> ; data-download ferme la fenetre apres l'envoi. Toujours sans code : sauvegarde
   manuelle et miroir (copie, restauration des fichiers).
+
+LOT B5.4a (patchs 0019-0020) : suppression en groupe d'articles, cote serveur (interface au lot B5.4b).
+  Route DELETE admin/articles (admin.articles.bulk-destroy), confirm.delete, ids[] (1 a 50, distincts, existants).
+  App\Services\ArticleDeleter : une seule transaction pour tout le lot (delete et deleteMany) ; utilise par
+  ArticleController::destroy et bulkDestroy. Les fichiers (Media, Video, image) sont effaces APRES validation
+  (DB::afterCommit dans les evenements deleting) : une erreur ne retire ni article ni fichier.
+  Baseline Larastan : entrees d'ArticleController deplacees vers ArticleDeleter (a confirmer par le hook).

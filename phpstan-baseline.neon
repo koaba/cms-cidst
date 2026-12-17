@@ -7,33 +7,9 @@ parameters:
 			path: app/Console/Commands/MigrateVideosToMedia.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Article\:\:\$coverMedia\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ArticleController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Article\:\:\$diaporamas\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ArticleController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Article\:\:\$videos\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ArticleController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:media\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/ArticleController.php
-
-		-
 			message: '#^Relation ''diaporamas'' is not found in App\\Models\\Article model\.$#'
 			identifier: larastan.relationExistence
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Admin/ArticleController.php
 
 		-
@@ -209,6 +185,36 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/HomeController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Article\:\:\$coverMedia\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ArticleDeleter.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Article\:\:\$diaporamas\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ArticleDeleter.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Article\:\:\$videos\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ArticleDeleter.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:media\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/ArticleDeleter.php
+
+		-
+			message: '#^Relation ''diaporamas'' is not found in App\\Models\\Article model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ArticleDeleter.php
 
 		-
 			message: '#^Relation ''media'' is not found in App\\Models\\Slider model\.$#'

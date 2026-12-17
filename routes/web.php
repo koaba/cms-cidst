@@ -73,6 +73,7 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin, UserRole::
     Route::get('/admin', [DashboardController::class, 'index'])->name('admin.dashboard');
     Route::get('/admin/guide', GuideController::class)->name('admin.guide');
     Route::get('admin/accueil', [HomeEditorController::class, 'show'])->name('admin.home.show');
+    Route::delete('admin/articles', [AdminArticleController::class, 'bulkDestroy'])->middleware('confirm.delete')->name('admin.articles.bulk-destroy');
     Route::resource('admin/articles', AdminArticleController::class)->names('admin.articles')->middlewareFor('destroy', 'confirm.delete');
     Route::resource('admin/pages', AdminPageController::class)->names('admin.pages')->middlewareFor('destroy', 'confirm.delete');
     Route::get('admin/pages/{page}/builder', [AdminPageBuilderController::class, 'show'])->name('admin.pages.builder.show');

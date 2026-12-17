@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Media extends Model
@@ -212,16 +213,11 @@ class Media extends Model
             }
         });
 
+        // Fichiers effaces apres validation de la transaction en cours : un retour en arriere ne perd rien.
         static::deleting(function ($media) {
-            if ($media->path) {
-                Storage::disk('public')->delete($media->path);
-            }
-            if ($media->thumbnail_path) {
-                Storage::disk('public')->delete($media->thumbnail_path);
-            }
-            foreach ($media->variants ?? [] as $variantPath) {
-                Storage::disk('public')->delete($variantPath);
-            }
+            $paths = array_filter([$media->path, $media->thumbnail_path, ...array_values($media->variants ?? [])]);
+
+            DB::afterCommit(fn () => Storage::disk('public')->delete($paths));
         });
     }
 }

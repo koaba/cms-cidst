@@ -4,20 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Concerns\SavesSeoMeta;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\BulkDeleteArticlesRequest;
 use App\Http\Requests\Admin\StoreArticleRequest;
 use App\Http\Requests\Admin\UpdateArticleRequest;
 use App\Models\Article;
 use App\Models\Category;
-use App\Models\Media;
-use App\Services\MediaOverviewService;
+use App\Services\ArticleDeleter;
 use App\Services\MediaSyncService;
-use App\Traits\HasOrphanMediaCleanup;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class ArticleController extends Controller
 {
-    use HasOrphanMediaCleanup, SavesSeoMeta;
+    use SavesSeoMeta;
 
     public function __construct(private MediaSyncService $mediaSync) {}
 
@@ -105,40 +103,22 @@ class ArticleController extends Controller
         return redirect()->route('admin.articles.index')->with('success', 'Article modifié avec succès.');
     }
 
-    public function destroy(Article $article)
+    public function destroy(Article $article, ArticleDeleter $deleter)
     {
-        $article->load(['diaporamas']);
-
-        DB::transaction(function () use ($article) {
-            // Galerie simple
-            $this->detachAndPruneOrphanMedia($article);
-
-            // Diaporamas : nettoie les médias de chaque diaporama, puis le diaporama lui-même
-            foreach ($article->diaporamas as $diaporama) {
-                $this->detachAndPruneOrphanMedia($diaporama);
-                $diaporama->delete();
-            }
-
-            // Vidéos : le model event `deleting` sur Video supprime le fichier si uploadé
-            foreach ($article->videos as $video) {
-                $video->delete();
-            }
-
-            $image = $article->image;
-            $cover = $article->coverMedia;
-
-            $article->delete();
-
-            if ($cover && ! app(MediaOverviewService::class)->isInUse($cover)) {
-                $cover->delete();
-            }
-
-            if ($image && ! Media::query()->where('path', $image)->exists()) {
-                Storage::disk('public')->delete($image);
-            }
-        });
+        $deleter->delete($article);
 
         return redirect()->route('admin.articles.index')->with('success', 'Article supprimé avec succès.');
+    }
+
+    public function bulkDestroy(BulkDeleteArticlesRequest $request, ArticleDeleter $deleter)
+    {
+        $articles = Article::query()->whereIn('id', $request->validated('ids'))->orderBy('id')->get();
+        $deleter->deleteMany($articles);
+
+        $count = $articles->count();
+
+        return redirect()->route('admin.articles.index')
+            ->with('success', $count === 1 ? '1 article supprimé.' : "{$count} articles supprimés.");
     }
 
     /**

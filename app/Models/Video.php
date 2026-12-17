@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\VideoEmbed;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Video extends Model
@@ -42,7 +43,8 @@ class Video extends Model
 
         static::deleting(function (Video $video) {
             if ($video->source_type === 'upload' && $video->path) {
-                Storage::disk('public')->delete($video->path);
+                $path = $video->path;
+                DB::afterCommit(fn () => Storage::disk('public')->delete($path));
             }
         });
 
