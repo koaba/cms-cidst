@@ -26,10 +26,20 @@ it('rend les suppressions des listes par le composant delete-form', function (st
 
     $this->actingAs(publicationUser())->get(route($route))->assertOk()
         ->assertSee($message, false)
-        ->assertSee('this.delete_code.value = prompt(', false)
-        ->assertDontSee('!this.delete_code', false)
-        ->assertDontSee('this.form.delete_code', false);
+        ->assertSee('data-delete-form', false)
+        ->assertSee('onsubmit="return false"', false)
+        ->assertDontSee('prompt(', false)
+        ->assertDontSee('confirm(', false);
 })->with([
     'articles' => ['admin.articles.index', Article::class, 'Supprimer cet article ?'],
     'pages' => ['admin.pages.index', Page::class, 'Supprimer cette page ?'],
 ]);
+
+it('propose une seule fenetre de suppression avec un code masque', function () {
+    Article::factory()->count(2)->create();
+
+    $html = $this->actingAs(publicationUser())->get(route('admin.articles.index'))->assertOk()->getContent();
+
+    expect(substr_count($html, 'id="delete-dialog"'))->toBe(1)
+        ->and($html)->toMatch('/<input[^>]*id="delete-dialog-code"[^>]*type="password"/');
+});
