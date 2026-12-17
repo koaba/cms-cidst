@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
 it('protege toutes les ecritures sur les utilisateurs', function () {
