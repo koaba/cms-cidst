@@ -1027,3 +1027,10 @@ LOT B5.4a (patchs 0019-0020) : suppression en groupe d'articles, cote serveur (i
   ArticleController::destroy et bulkDestroy. Les fichiers (Media, Video, image) sont effaces APRES validation
   (DB::afterCommit dans les evenements deleting) : une erreur ne retire ni article ni fichier.
   Baseline Larastan : entrees d'ArticleController deplacees vers ArticleDeleter (a confirmer par le hook).
+
+LOT B5.4b (patchs 0021-0022) : interface de la suppression en groupe des articles (/admin/articles).
+  Cases [data-bulk-item] (name="ids[]", attribut form="bulk-delete-form") + case [data-bulk-all] limitee a la
+  page affichee + bouton "Supprimer la sélection" (inactif sans selection). Meme fenetre et meme code que la
+  suppression simple ; resources/js/admin/bulk-select.js (test : bulk-select.test.js, 7 tests JS) met le nombre
+  d'articles dans data-message. La selection ne suit pas d'une page a l'autre (10 articles par page).
+  Tests JS : 158 -> 165. npm run build obligatoire.
