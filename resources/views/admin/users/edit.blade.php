@@ -4,6 +4,7 @@
     <form method="POST" action="{{ route('admin.users.update', $user) }}" class="bg-cidst-surface p-6 rounded shadow max-w-md">
         @csrf
         @method('PUT')
+        <x-code-guard title="Confirmer la modification" message="Enregistrer les changements de cet utilisateur ?" label="Enregistrer" />
 
         <div class="mb-4">
             <label class="block mb-1">Nom</label>
@@ -21,7 +22,7 @@
             <label class="block mb-1">Rôle</label>
             <select name="role" class="select select-bordered w-full">
                 @foreach ($roles as $role)
-                    <option value="{{ $role }}" {{ $user->hasRole($role) ? 'selected' : '' }}>{{ $role }}</option>
+                    <option value="{{ $role }}" {{ old('role', $user->getRoleNames()->first()) === $role ? 'selected' : '' }}>{{ $role }}</option>
                 @endforeach
             </select>
             @error('role') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror

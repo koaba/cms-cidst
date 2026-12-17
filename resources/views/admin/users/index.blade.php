@@ -28,9 +28,10 @@
                     <td>{{ $user->roles->pluck('name')->join(', ') ?: '—' }}</td>
                     <td class="flex gap-2">
                         <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-ghost btn-sm">Modifier</a>
-                        <form method="POST" action="{{ route('admin.users.reset-password', $user) }}" class="flex gap-1 items-center" onsubmit="return this.new_password.value.length >= 8 || alert('8 caractères minimum.')">
+                        <form method="POST" action="{{ route('admin.users.reset-password', $user) }}" class="flex gap-1 items-center">
                             @csrf
                             @method('PATCH')
+                            <x-code-guard title="Confirmer la réinitialisation" :message="'Réinitialiser le mot de passe de '.$user->name.' ?'" label="Réinitialiser" />
                             <input type="password" name="new_password" placeholder="Nouveau mot de passe" class="input input-bordered input-sm w-40" required minlength="8">
                             <button type="submit" class="btn btn-warning btn-sm">Réinitialiser</button>
                         </form>

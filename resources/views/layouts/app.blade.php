@@ -30,8 +30,11 @@
 
             <!-- Page Content -->
             <main>
+                @error('delete_code')<div role="alert" class="alert alert-error max-w-7xl mx-auto mt-4">{{ $message }}</div>@enderror
                 {{ $slot }}
             </main>
         </div>
+
+        <x-admin.delete-dialog />
     </body>
 </html>

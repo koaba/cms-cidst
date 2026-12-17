@@ -23,7 +23,8 @@ class DeleteCodeVerifier
     /** Empreinte du code confirme : changer le code redemande la saisie. */
     private const SESSION_KEY = 'delete_code_confirmed';
 
-    public function isRequiredFor(?User $user): bool
+    /** $always : le Super Admin ressaisit le code, meme deja confirme dans la session. */
+    public function isRequiredFor(?User $user, bool $always = false): bool
     {
         if (! $this->isSuperAdmin($user)) {
             return true;
@@ -31,13 +32,13 @@ class DeleteCodeVerifier
 
         $hash = SiteSetting::current()->delete_code_hash;
 
-        return $hash !== null && session(self::SESSION_KEY) !== $hash;
+        return $hash !== null && ($always || session(self::SESSION_KEY) !== $hash);
     }
 
-    /** Retourne null si la suppression est autorisee, sinon le message d'erreur a afficher. */
-    public function check(Request $request): ?string
+    /** Retourne null si l'action est autorisee, sinon le message d'erreur a afficher. */
+    public function check(Request $request, bool $always = false): ?string
     {
-        if (! $this->isRequiredFor($request->user())) {
+        if (! $this->isRequiredFor($request->user(), $always)) {
             return null;
         }
 

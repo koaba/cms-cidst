@@ -1,5 +1,5 @@
 /**
- * Fenetre unique de suppression. <dialog> + showModal() fournit nativement Echap, le fond
+ * Fenetre unique de confirmation par code (suppressions et formulaires proteges). <dialog> + showModal() fournit nativement Echap, le fond
  * inerte et le retour du focus ; ce module ne gere que le message, le code et l'envoi.
  */
 export function initDeleteDialog(doc) {
@@ -7,6 +7,7 @@ export function initDeleteDialog(doc) {
     if (!dialog) return;
 
     const part = (name) => dialog.querySelector(`[data-delete-${name}]`);
+    const title = part('title');
     const message = part('message');
     const codeRow = part('row');
     const code = part('code');
@@ -15,13 +16,24 @@ export function initDeleteDialog(doc) {
     let form = null;
 
     doc.addEventListener('submit', (event) => {
-        if (!event.target.matches('[data-delete-form]')) return;
+        const isDelete = event.target.matches('[data-delete-form]');
+        const guard = isDelete ? null : event.target.querySelector?.('[data-code-guard]');
+        if (!isDelete && !guard) return;
+
+        const options = (guard ?? event.target).dataset;
+        // Champ surveille inchange (ex. e-mail du profil) : rien a confirmer.
+        const normalize = (value) => value.trim().toLowerCase();
+        if (options.watch && normalize(event.target.elements[options.watch].value) === normalize(options.initial)) return;
         event.preventDefault();
 
         form = event.target;
         const needsCode = Boolean(form.elements.delete_code);
 
-        message.textContent = form.dataset.message;
+        title.textContent = options.title ?? 'Confirmer la suppression';
+        message.textContent = options.message;
+        confirm.textContent = options.actionLabel ?? 'Supprimer';
+        confirm.classList.toggle('btn-error', isDelete);
+        confirm.classList.toggle('btn-primary', !isDelete);
         codeRow.hidden = !needsCode;
         code.required = needsCode;
         code.value = '';

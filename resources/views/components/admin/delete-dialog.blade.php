@@ -1,6 +1,6 @@
 <dialog id="delete-dialog" class="modal modal-bottom sm:modal-middle" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-message">
     <form class="modal-box bg-base-100 text-base-content">
-        <h2 id="delete-dialog-title" class="text-lg font-bold">Confirmer la suppression</h2>
+        <h2 id="delete-dialog-title" data-delete-title class="text-lg font-bold"></h2>
         <p id="delete-dialog-message" data-delete-message class="py-3"></p>
 
         <div data-delete-row>

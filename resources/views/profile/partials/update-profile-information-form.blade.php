@@ -16,6 +16,10 @@
     <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
         @csrf
         @method('patch')
+        @role(\App\Enums\UserRole::SuperAdmin->value)
+            <x-code-guard title="Confirmer le changement d’e-mail" message="Changer l’adresse e-mail de votre compte ?"
+                          label="Enregistrer" watch="email" :initial="$user->email" />
+        @endrole
 
         <div>
             <x-input-label for="name" :value="__('Name')" />

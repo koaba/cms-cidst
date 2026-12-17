@@ -110,8 +110,11 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(f
     Route::resource('admin/messages', AdminContactMessageController::class)->only(['index', 'show', 'destroy'])->names('admin.messages')->middlewareFor('destroy', 'confirm.delete');
     Route::get('admin/messages/{message}/attachments/{attachment}', [AdminContactMessageController::class, 'attachment'])->name('admin.messages.attachments.show');
     Route::get('admin/messages/{message}/attachments/{attachment}/preview', [AdminContactMessageController::class, 'preview'])->name('admin.messages.attachments.preview');
-    Route::resource('admin/users', UserController::class)->names('admin.users')->middlewareFor('destroy', 'confirm.delete');
+    Route::resource('admin/users', UserController::class)->names('admin.users')
+        ->middlewareFor('destroy', 'confirm.delete')
+        ->middlewareFor(['store', 'update'], 'confirm.delete:always');
     Route::patch('admin/users/{user}/reset-password', [UserController::class, 'resetPassword'])
+        ->middleware('confirm.delete:always')
         ->name('admin.users.reset-password');
 });
 

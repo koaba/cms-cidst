@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\DeleteCodeVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,8 +26,15 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, DeleteCodeVerifier $codes): RedirectResponse
     {
+        // Changer l'e-mail d'un Super Admin permet de reprendre le compte par « mot de passe oublie ».
+        if ($request->user()->hasRole(UserRole::SuperAdmin)
+            && $request->validated('email') !== $request->user()->email
+            && ($error = $codes->check($request, always: true)) !== null) {
+            return back()->withInput($request->only('name', 'email'))->withErrors(['delete_code' => $error]);
+        }
+
         $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
