@@ -173,23 +173,18 @@ it('planifie backup:sync-files toutes les 5 minutes', function () {
     expect(scheduledCron('backup:sync-files'))->toBe('*/5 * * * *');
 });
 
-it('reserve la copie miroir au Super Admin et enregistre la demande', function () {
-    $this->post(route('admin.backups.mirror'), ['action' => 'sync'])->assertRedirect(route('login'));
-    $this->actingAs(publicationUser())->post(route('admin.backups.mirror'), ['action' => 'sync'])->assertForbidden();
+it('reserve la copie et la restauration du miroir au Super Admin', function (string $route) {
+    $this->post(route($route))->assertRedirect(route('login'));
+    $this->actingAs(publicationUser())->post(route($route))->assertForbidden();
 
-    $this->actingAs(adminUser())->post(route('admin.backups.mirror'), ['action' => 'restore'])->assertSessionHas('success');
+    expect(app(FileMirror::class)->state()['request'])->toBeNull();
+})->with(['admin.backups.mirror.copy', 'admin.backups.mirror.restore']);
 
-    expect(app(FileMirror::class)->state()['request'])->toBe('restore');
-});
-
-it('refuse une action inconnue et une demande en double', function () {
+it('refuse une demande en double', function () {
     $admin = adminUser();
 
-    $this->actingAs($admin)->post(route('admin.backups.mirror'), ['action' => 'tout-effacer'])->assertSessionHasErrors('action');
-    expect(app(FileMirror::class)->state()['request'])->toBeNull();
-
-    $this->actingAs($admin)->post(route('admin.backups.mirror'), ['action' => 'sync']);
-    $this->actingAs($admin)->post(route('admin.backups.mirror'), ['action' => 'restore'])->assertSessionHas('error');
+    $this->actingAs($admin)->post(route('admin.backups.mirror.copy'))->assertSessionHas('success');
+    $this->actingAs($admin)->post(route('admin.backups.mirror.restore'))->assertSessionHas('error');
 
     expect(app(FileMirror::class)->state()['request'])->toBe('sync');
 });
