@@ -4,7 +4,7 @@
     <form method="POST" action="{{ route('admin.users.update', $user) }}" class="bg-cidst-surface p-6 rounded shadow max-w-md">
         @csrf
         @method('PUT')
-        <x-code-guard title="Confirmer la modification" message="Enregistrer les changements de cet utilisateur ?" label="Enregistrer" />
+        <x-code-guard route="admin.users.update" title="Confirmer la modification" message="Enregistrer les changements de cet utilisateur ?" label="Enregistrer" />
 
         <div class="mb-4">
             <label class="block mb-1">Nom</label>

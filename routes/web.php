@@ -95,7 +95,7 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(f
     Route::put('admin/pdf-documents/settings', AdminPdfDocumentsPageController::class)->name('admin.pdf-documents.settings');
     Route::resource('admin/pdf-documents', AdminPdfDocumentController::class)->names('admin.pdf-documents')->middlewareFor('destroy', 'confirm.delete');
     Route::get('admin/settings', [SiteSettingController::class, 'edit'])->name('admin.settings.edit');
-    Route::put('admin/settings', [SiteSettingController::class, 'update'])->middleware('confirm.delete:code-change')->name('admin.settings.update');
+    Route::put('admin/settings', [SiteSettingController::class, 'update'])->middleware('confirm.delete')->name('admin.settings.update');
     Route::delete('admin/settings/colors', [SiteSettingController::class, 'resetColors'])->middleware('confirm.delete')->name('admin.settings.colors.reset');
     Route::post('admin/accueil', [HomeEditorController::class, 'store'])->name('admin.home.store');
     Route::get('admin/festivals', [FestivalController::class, 'edit'])->name('admin.festivals.edit');
@@ -104,8 +104,8 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(f
     Route::post('admin/backups', [BackupController::class, 'store'])->name('admin.backups.store');
     Route::put('admin/backups/settings', [BackupController::class, 'updateSettings'])->middleware('confirm.delete')->name('admin.backups.settings');
     Route::post('admin/backups/mirror', [BackupController::class, 'mirror'])->name('admin.backups.mirror');
-    Route::post('admin/backups/{backup}/restore', [BackupController::class, 'restore'])->middleware('confirm.delete:always')->name('admin.backups.restore');
-    Route::post('admin/backups/{backup}/download/{file}', [BackupController::class, 'download'])->middleware('confirm.delete:always')->name('admin.backups.download');
+    Route::post('admin/backups/{backup}/restore', [BackupController::class, 'restore'])->middleware('confirm.delete')->name('admin.backups.restore');
+    Route::post('admin/backups/{backup}/download/{file}', [BackupController::class, 'download'])->middleware('confirm.delete')->name('admin.backups.download');
     Route::delete('admin/backups/{backup}', [BackupController::class, 'destroy'])->middleware('confirm.delete')->name('admin.backups.destroy');
     Route::get('admin/audience', AudienceController::class)->name('admin.audience');
     Route::resource('admin/messages', AdminContactMessageController::class)->only(['index', 'show', 'destroy'])->names('admin.messages')->middlewareFor('destroy', 'confirm.delete');
@@ -113,9 +113,9 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(f
     Route::get('admin/messages/{message}/attachments/{attachment}/preview', [AdminContactMessageController::class, 'preview'])->name('admin.messages.attachments.preview');
     Route::resource('admin/users', UserController::class)->names('admin.users')
         ->middlewareFor('destroy', 'confirm.delete')
-        ->middlewareFor(['store', 'update'], 'confirm.delete:always');
+        ->middlewareFor(['store', 'update'], 'confirm.delete');
     Route::patch('admin/users/{user}/reset-password', [UserController::class, 'resetPassword'])
-        ->middleware('confirm.delete:always')
+        ->middleware('confirm.delete')
         ->name('admin.users.reset-password');
 });
 

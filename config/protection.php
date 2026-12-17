@@ -67,9 +67,15 @@ return [
         'admin.backups.mirror' => 'Copie ET restauration des fichiers par la meme route : a scinder au lot B6c (code a chaque fois pour la restauration seulement).',
     ],
 
-    // Routes dont le code est verifie dans le controleur (pas de middleware).
+    // Routes dont la verification est faite dans le controleur (pas de middleware) ; niveau null = pas de code.
     'manuelles' => [
-        'profile.update' => 'Code a chaque fois (DeleteCodeVerifier dans ProfileController) quand un Super Admin change son e-mail.',
-        'profile.destroy' => 'Mot de passe du compte (current_password), pas le code de suppression.',
+        'profile.update' => [
+            'niveau' => 'toujours',
+            'raison' => 'Code verifie dans ProfileController quand un Super Admin change son e-mail.',
+        ],
+        'profile.destroy' => [
+            'niveau' => null,
+            'raison' => 'Mot de passe du compte (current_password), pas le code de suppression.',
+        ],
     ],
 ];

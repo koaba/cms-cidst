@@ -32,7 +32,7 @@
                     reveal(e) { const p = e.target.closest('[role=tabpanel]'); if (p) { this.tab = p.id.replace('panel-', ''); this.$nextTick(() => e.target.reportValidity()) } } }"
           x-on:invalid.capture="reveal($event)">
         @csrf
-        <x-code-guard once when="new_delete_code" title="Confirmer l’enregistrement" label="Enregistrer"
+        <x-code-guard route="admin.settings.update" when="new_delete_code" title="Confirmer l’enregistrement" label="Enregistrer"
                       message="Enregistrer les réglages ? Saisissez le code actuel. Un fichier choisi devra être resélectionné si le code est faux." />
         @method('PUT')
 

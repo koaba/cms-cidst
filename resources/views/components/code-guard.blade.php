@@ -1,7 +1,7 @@
-@props(['title', 'message', 'label', 'once' => false, 'when' => null, 'watch' => null, 'initial' => null, 'download' => false])
+@props(['title', 'message', 'label', 'route', 'when' => null, 'watch' => null, 'initial' => null, 'download' => false])
 @php
     $codes = app(\App\Services\DeleteCodeVerifier::class);
-    $required = $codes->isRequiredFor(auth()->user(), always: ! $once);
+    $required = $codes->isRequiredFor(auth()->user(), always: $codes->levelFor($route) === 'toujours');
     // Deja confirme dans la session : la fenetre ne sert plus que si le champ "when" est rempli.
     $conditional = ! $required && $when && $codes->isRequiredFor(auth()->user(), always: true);
 @endphp

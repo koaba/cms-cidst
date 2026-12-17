@@ -17,7 +17,7 @@
         @csrf
         @method('patch')
         @role(\App\Enums\UserRole::SuperAdmin->value)
-            <x-code-guard title="Confirmer le changement d’e-mail" message="Changer l’adresse e-mail de votre compte ?"
+            <x-code-guard route="profile.update" title="Confirmer le changement d’e-mail" message="Changer l’adresse e-mail de votre compte ?"
                           label="Enregistrer" watch="email" :initial="$user->email" />
         @endrole
 

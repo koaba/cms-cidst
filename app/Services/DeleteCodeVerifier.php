@@ -23,6 +23,16 @@ class DeleteCodeVerifier
     /** Empreinte du code confirme : changer le code redemande la saisie. */
     private const SESSION_KEY = 'delete_code_confirmed';
 
+    /** Niveau de protection d'une route d'apres config/protection.php ; "suppression" si elle n'y figure pas. */
+    public function levelFor(?string $routeName): string
+    {
+        $name = (string) $routeName;
+
+        return config('protection.routes')[$name]
+            ?? config('protection.manuelles')[$name]['niveau']
+            ?? 'suppression';
+    }
+
     /** $always : le Super Admin ressaisit le code, meme deja confirme dans la session. */
     public function isRequiredFor(?User $user, bool $always = false): bool
     {

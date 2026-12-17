@@ -31,7 +31,7 @@ class ProfileController extends Controller
         // Changer l'e-mail d'un Super Admin permet de reprendre le compte par « mot de passe oublie ».
         if ($request->user()->hasRole(UserRole::SuperAdmin)
             && $request->validated('email') !== $request->user()->email
-            && ($error = $codes->check($request, always: true)) !== null) {
+            && ($error = $codes->check($request, always: $codes->levelFor('profile.update') === 'toujours')) !== null) {
             return back()->withInput($request->only('name', 'email'))->withErrors(['delete_code' => $error]);
         }
 

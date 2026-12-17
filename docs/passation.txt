@@ -1044,3 +1044,13 @@ LOT B6a (patchs 0023-0024) : politique de protection centralisee, premiere etape
   libre ; le niveau de la config doit egaler celui du middleware de la route ; aucune route DELETE admin libre.
   A venir : B6b (<x-code-guard route=...>), B6c (scinder le miroir : code a chaque fois pour la restauration),
   puis lot B7 (tests : demande du client).
+
+LOT B6b (patchs 0025-0026) : les niveaux ne sont plus ecrits dans les routes ni dans les vues.
+  Routes : plus de confirm.delete:always ni :code-change, seulement confirm.delete ; le niveau vient de
+  config/protection.php via DeleteCodeVerifier::levelFor($nomDeRoute) (defaut "suppression").
+  <x-code-guard route="nom.de.la.route" ...> remplace l'option once : toujours => code a chaque fois ;
+  suppression et changement-code => une fois par session (+ champ "when" pour changement-code).
+  config 'manuelles' : chaque entree a 'niveau' (toujours ou null) et 'raison' ; profile.update = toujours.
+  Tests : ProtectionPolicyTest verifie aussi que chaque <x-code-guard> des vues cite une route connue de la
+  config et qu'aucune route n'a de parametre de middleware. Ajouter une protection : une ligne dans
+  config/protection.php + middleware confirm.delete sur la route + <x-code-guard route="..."> dans le formulaire.

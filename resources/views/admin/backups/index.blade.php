@@ -64,7 +64,7 @@
             <form method="POST" action="{{ route('admin.backups.settings') }}" x-data="{ freq: @js(old('frequency', $settings['frequency'])) }" class="grid gap-4 sm:grid-cols-2">
                 @csrf
                 @method('PUT')
-                <x-code-guard once title="Confirmer les options de sauvegarde" message="Enregistrer les options de sauvegarde automatique ?" label="Enregistrer" />
+                <x-code-guard route="admin.backups.settings" title="Confirmer les options de sauvegarde" message="Enregistrer les options de sauvegarde automatique ?" label="Enregistrer" />
                 <input type="hidden" name="auto" value="0">
                 <label class="flex items-center gap-3 cursor-pointer sm:col-span-2">
                     <input type="checkbox" name="auto" value="1" class="toggle toggle-primary" @checked(old('auto', $settings['auto']))>
@@ -210,7 +210,7 @@
                             <form method="POST" action="{{ route('admin.backups.restore', $backup) }}" x-data="{ word: '' }"
                                   class="mt-2 flex w-72 max-w-full flex-col gap-2 rounded-lg border border-base-300 bg-base-100 p-3 text-sm shadow md:absolute md:right-0 md:z-10">
                                 @csrf
-                                <x-code-guard title="Confirmer la restauration" label="Restaurer"
+                                <x-code-guard route="admin.backups.restore" title="Confirmer la restauration" label="Restaurer"
                                               message="Restaurer cette sauvegarde ? La base actuelle sera remplacée." />
                                 <p>
                                     La base ET les fichiers actuels seront remplac&eacute;s par ceux de cette sauvegarde. Les modifications faites depuis seront perdues.

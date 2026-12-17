@@ -3,7 +3,7 @@
 
     <form method="POST" action="{{ route('admin.users.store') }}" class="bg-cidst-surface p-6 rounded shadow max-w-md">
         @csrf
-        <x-code-guard title="Confirmer la création" message="Créer cet utilisateur ?" label="Créer" />
+        <x-code-guard route="admin.users.store" title="Confirmer la création" message="Créer cet utilisateur ?" label="Créer" />
 
         <div class="mb-4">
             <label class="block mb-1">Nom</label>
