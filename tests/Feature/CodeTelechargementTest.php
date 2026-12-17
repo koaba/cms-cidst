@@ -14,7 +14,8 @@ it('telecharge en POST avec le code a chaque fois', function () {
     $route = Route::getRoutes()->getByName('admin.backups.download');
 
     expect($route->methods())->toBe(['POST'])
-        ->and($route->gatherMiddleware())->toContain('confirm.delete:always');
+        ->and($route->gatherMiddleware())->toContain('confirm.delete')
+        ->and(config('protection.routes')['admin.backups.download'])->toBe('toujours');
 });
 
 it('refuse le telechargement sans code', function () {

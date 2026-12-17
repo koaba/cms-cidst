@@ -7,13 +7,14 @@ use App\Models\SiteSetting;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
-it('protege les reglages, les options de sauvegarde et la restauration', function (string $name, string $middleware) {
-    expect(Route::getRoutes()->getByName($name)->gatherMiddleware())->toContain($middleware);
+it('protege les reglages, les options de sauvegarde et la restauration', function (string $name, string $level) {
+    expect(Route::getRoutes()->getByName($name)->gatherMiddleware())->toContain('confirm.delete')
+        ->and(config('protection.routes')[$name])->toBe($level);
 })->with([
-    ['admin.settings.update', 'confirm.delete:code-change'],
-    ['admin.settings.colors.reset', 'confirm.delete'],
-    ['admin.backups.settings', 'confirm.delete'],
-    ['admin.backups.restore', 'confirm.delete:always'],
+    ['admin.settings.update', 'changement-code'],
+    ['admin.settings.colors.reset', 'suppression'],
+    ['admin.backups.settings', 'suppression'],
+    ['admin.backups.restore', 'toujours'],
 ]);
 
 it('demande le code une fois par session pour les reglages', function () {

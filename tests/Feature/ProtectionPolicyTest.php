@@ -1,28 +1,20 @@
 <?php
 
 use App\Models\Article;
+use App\Services\DeleteCodeVerifier;
 use Illuminate\Routing\Route as LaravelRoute;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
 const PROTECTION_LEVELS = ['suppression', 'toujours', 'changement-code'];
 
-/** Niveau de protection declare sur la route par le middleware confirm.delete (null = aucun). */
-function protectionLevelOf(LaravelRoute $route): ?string
+/** Middlewares confirm.delete de la route (avec ou sans parametre). */
+function protectionMiddlewaresOf(LaravelRoute $route): array
 {
-    foreach ($route->gatherMiddleware() as $middleware) {
-        $level = match ($middleware) {
-            'confirm.delete' => 'suppression',
-            'confirm.delete:always' => 'toujours',
-            'confirm.delete:code-change' => 'changement-code',
-            default => null,
-        };
-
-        if ($level !== null) {
-            return $level;
-        }
-    }
-
-    return null;
+    return array_values(array_filter(
+        $route->gatherMiddleware(),
+        fn ($middleware) => is_string($middleware) && ($middleware === 'confirm.delete' || str_starts_with($middleware, 'confirm.delete:')),
+    ));
 }
 
 /** Noms des routes d'administration qui modifient des donnees (tout sauf GET et HEAD). */
@@ -41,24 +33,24 @@ it('declare seulement des niveaux valides', function () {
         ->and(array_diff(array_values(config('protection.routes')), PROTECTION_LEVELS))->toBe([]);
 });
 
-it('porte sur chaque route configuree le middleware du niveau indique', function () {
-    $mismatches = [];
+it('met le middleware confirm.delete, sans parametre, sur chaque route configuree', function () {
+    $problems = [];
 
-    foreach (config('protection.routes') as $name => $level) {
+    foreach (array_keys(config('protection.routes')) as $name) {
         $route = Route::getRoutes()->getByName($name);
-        $actual = $route ? protectionLevelOf($route) : 'route absente';
+        $found = $route ? protectionMiddlewaresOf($route) : ['route absente'];
 
-        if ($actual !== $level) {
-            $mismatches[$name] = "config : {$level}, route : {$actual}";
+        if ($found !== ['confirm.delete']) {
+            $problems[$name] = implode(', ', $found) ?: 'aucun middleware';
         }
     }
 
-    expect($mismatches)->toBe([]);
+    expect($problems)->toBe([]);
 });
 
 it('ne laisse aucune route protegee en dehors de la config', function () {
     $outside = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn (LaravelRoute $route) => protectionLevelOf($route) !== null)
+        ->filter(fn (LaravelRoute $route) => protectionMiddlewaresOf($route) !== [])
         ->map(fn (LaravelRoute $route) => $route->getName() ?? $route->uri())
         ->reject(fn (string $name) => array_key_exists($name, config('protection.routes')))
         ->values()
@@ -81,7 +73,7 @@ it('garde les routes libres sans code, existantes et justifiees', function () {
 
         if (! $route) {
             $problems[$name] = 'route absente';
-        } elseif (protectionLevelOf($route) !== null) {
+        } elseif (protectionMiddlewaresOf($route) !== []) {
             $problems[$name] = 'protegee : la retirer de libres';
         } elseif (! is_string($reason) || trim($reason) === '') {
             $problems[$name] = 'raison manquante';
@@ -94,9 +86,10 @@ it('garde les routes libres sans code, existantes et justifiees', function () {
 it('documente les routes dont le code est verifie dans le controleur', function () {
     expect(config('protection.manuelles'))->toBeArray()->not->toBeEmpty();
 
-    foreach (config('protection.manuelles') as $name => $reason) {
+    foreach (config('protection.manuelles') as $name => $entry) {
         expect(Route::getRoutes()->getByName($name))->not->toBeNull()
-            ->and($reason)->toBeString()->not->toBeEmpty();
+            ->and($entry['niveau'])->toBeIn([null, 'toujours'])
+            ->and($entry['raison'])->toBeString()->not->toBeEmpty();
     }
 });
 
@@ -109,7 +102,18 @@ it('ne classe aucune route DELETE admin comme libre', function () {
     expect(array_values(array_intersect($deletes, array_keys(config('protection.libres')))))->toBe([]);
 });
 
-it('lit le niveau dans la config quand la route n en declare pas', function () {
+it('donne le niveau depuis la config, avec "suppression" par defaut', function () {
+    $codes = app(DeleteCodeVerifier::class);
+
+    expect($codes->levelFor('admin.users.store'))->toBe('toujours')
+        ->and($codes->levelFor('admin.settings.update'))->toBe('changement-code')
+        ->and($codes->levelFor('profile.update'))->toBe('toujours')
+        ->and($codes->levelFor('admin.articles.destroy'))->toBe('suppression')
+        ->and($codes->levelFor('route.inconnue'))->toBe('suppression')
+        ->and($codes->levelFor(null))->toBe('suppression');
+});
+
+it('lit le niveau dans la config pour le middleware', function () {
     setDeleteCode('4242');
     $admin = adminUser();
     [$first, $second] = Article::factory()->count(2)->create();
@@ -122,4 +126,28 @@ it('lit le niveau dans la config quand la route n en declare pas', function () {
     $this->actingAs($admin)->delete(route('admin.articles.destroy', $second))->assertSessionHasErrors('delete_code');
 
     expect(Article::find($second->id))->not->toBeNull();
+});
+
+it('declare dans chaque <x-code-guard> une route connue de la config', function () {
+    $known = array_merge(
+        array_keys(config('protection.routes')),
+        array_keys(array_filter(config('protection.manuelles'), fn (array $entry) => $entry['niveau'] !== null)),
+    );
+    $guards = 0;
+    $unknown = [];
+
+    foreach (File::allFiles(resource_path('views')) as $file) {
+        preg_match_all('/<x-code-guard\b[^>]*>/s', $file->getContents(), $tags);
+
+        foreach ($tags[0] as $tag) {
+            $guards++;
+            preg_match('/\sroute="([^"]+)"/', $tag, $route);
+
+            if (! isset($route[1]) || ! in_array($route[1], $known, true)) {
+                $unknown[] = $file->getRelativePathname().' : '.($route[1] ?? 'route manquante');
+            }
+        }
+    }
+
+    expect($guards)->toBeGreaterThan(0)->and($unknown)->toBe([]);
 });
