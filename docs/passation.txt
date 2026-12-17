@@ -32,6 +32,22 @@ CACHE_STORE=database ; QUEUE_CONNECTION=sync en production (aucun worker) ; SESS
 
 2. ETAT AU 16/12/2026
 ---------------------
+MISE A JOUR 16/12 (soir, lot A5e) : master == origin/master == 6db6527 (pas de tag a ce commit ; le tag stable-2026-12-16-suppression-code est pose
+sur le commit de cette mise a jour). Huit commits poses DIRECTEMENT sur master depuis c8ac4b7, sans branche de lot ni fusion (ecart assume, voir
+section 9), tous pousses :
+  0001-0002 0af890d (test rouge) + c32157a : champs de l'administration lisibles en theme Sombre (@tailwindcss/forms peignait les champs en blanc ;
+      regle @layer base dans resources/css/app.css ; test ThemeChampsAdminTest). Ecran : NON confirme.
+  0003-0004 2cf62bc (test rouge) + c7848df : carrousel de la galerie, un seul minuteur (mouseleave en creait un second que la pause n'arretait pas ;
+      clearInterval avant setInterval dans pages/blocks/_galerie.blade.php ; test GalerieCarrouselPauseTest). Ecran : NON confirme.
+  0005-0006 37cc4f3 (test rouge) + 1e036bd : lot B5.1, code de suppression partout (voir section 4, ligne Suppression).
+  0007      24cd8c2 : DeleteConfirmThrottleTest aligne sur la nouvelle regle (le Super Admin n'est plus limite une fois le code confirme).
+  -         6db6527 : Pint, guillemets simples dans GalerieCarrouselPauseTest.
+Resultats vus chez le client : Pest complet 2609 passes + 1 ignore (8919 assertions), 313 s en parallele (4 processus) ; Pint --test PASS (670 fichiers) ;
+npm run build OK. Le hook pre-push a ete rejoue par "git push --dry-run" et a atteint "Tous les tests passent." (ce qui suppose Larastan et tests JS
+verts ; la ligne Larastan elle-meme n'a pas ete collee) ; le push reel a ete fait avec --no-verify (exception decidee par le client, a ne pas reproduire).
+Lot B5.2 (mot de passe de compte pour Utilisateurs et Reglages) : ANNULE par le client ; ses deux commits, appliques en local avant la decision, ont ete
+retires (reset --keep) puis leur branche de sauvegarde supprimee ; ils n'existent pas sur GitHub. Ne pas le re-proposer sans demande explicite.
+Reste a confirmer chez le client a l'ecran : theme Sombre (0001-0002) et carrousel (0003-0004), avec le controle A0 (section 8).
 MISE A JOUR 16/12 : master == origin/master == f744ade (lot A7b, tag stable-2026-12-16-champs-vides-suite), avant cette mise a jour (lot A5d).
 Suite complete du dernier push reussi (A7b, sortie vue) : Pest 2585 passes + 1 ignore (8881 assertions), 450 s, 4 processus ; Larastan vert.
 Le texte ci-dessous (15/12) reste l'historique ; les lots A5b, A7, A5c et A7b sont decrits apres S1.
@@ -564,7 +580,14 @@ Page builder : PageBlock (type, data json, parent_id, slot_index, order), blocs 
 Statistiques : PageView (dedoublonnee 1 h par IP hashee), SiteVisit (visitor_hash = HMAC(IP|navigateur|jour,
   APP_KEY), aucune IP stockee, DNT et Sec-GPC respectes ; audience:prune resume les visites de plus de
   13 mois). Regroupements par date : App\Support\SqlDate::bucket.
-Suppression : middleware confirm.delete (code de suppression exige des non Super Admin) + <x-delete-form>.
+Suppression (lot B5.1, 16/12) : middleware confirm.delete (ConfirmDeleteCode) + DeleteCodeVerifier + <x-delete-form>.
+  Publication : code a CHAQUE suppression. Super Admin : une seule fois par session (cle de session delete_code_confirmed = empreinte du code, donc
+  redemande si le code change) ; libre tant qu'aucun code n'est defini. 5 echecs => blocage de 900 s (cle confirm-delete:<id>). Le code se regle dans
+  Reglages, onglet Securite (8 caracteres minimum, stocke hache dans site_settings.delete_code_hash).
+  Routes destroy sous confirm.delete : articles, pages, sliders, news-tickers, menus, categories, pdf-categories, pdf-documents, messages, users, backups.
+  Le Page Builder renvoie requiresDeleteCode dans sa reponse d'enregistrement ; l'erreur delete_code est affichee une fois dans components/admin/layout.
+  Limite connue : <x-delete-form> saisit le code par prompt() (en clair) ; c'est le seul usage de prompt() dans resources/ (lot B5.3).
+  Risque accepte : une session Super Admin ouverte peut changer le code sans connaitre l'ancien.
 Commandes Artisan (toutes testees) : app:check-environment, app:create-super-admin, backup:process,
   backup:auto, backup:sync-files, backup:restore-files, media:*, contact:prune-*, page-views:prune,
   audience:prune, blocks:audit-phantom-columns, etc.
@@ -743,6 +766,15 @@ PIEGES PLUS ANCIENS :
 -------------------------------------------------------------
 MISE A JOUR 15/12 (fin de journee), ordre retenu ; un lot = une branche = un tag. FAIT le 15/12 : A1 (R1), A2 (R2), A3 (S1), A4 (F1), A5 (passation) et A5b (cette mise a jour).
 MISE A JOUR 16/12 : FAIT le 16/12 : A5b (4b9b9d6), A7 (10f2005, tag stable-2026-12-16-champs-vides), A5c (4d12a65, documentation de A7) et A7b (f744ade, formulaires restants ; voir section 2) et A5d (cette mise a jour).
+MISE A JOUR 16/12 (soir) : FAIT : 0001-0007, B5.1 et A5e (cette mise a jour). Lots de la seance du 16/12 (numerotation du resume technique #27) ; ne pas
+  confondre B4 et B5.x ci-dessous avec la lettre B du bandeau plus bas. Aucun n'est code avant l'accord du client.
+  B5.3 Saisie masquee du code : modale accessible (champ password, focus piege, Echap), un seul composant, remplace prompt() de <x-delete-form>.
+  B5.4 Cases a cocher et "Supprimer la selection" sur les articles : un code pour le lot, transaction, suppression modele par modele (evenements et
+      fichiers), memes autorisations que la suppression simple.
+  B5.5 Meme composant sur les autres listes ; utilisateurs et sauvegardes restent un par un (recommandation).
+  B4  Bandeau : image et bouton dans .news-ticker-track (libelle et pause fixes), option Espacement Serre/Normal/Large (TickerOptions, FormRequest, vue
+      appearance), NewsTicker::durationFor() a adapter, deux directions, cas "bouton seul", reduced-motion et clavier. A CONFIRMER : sens d'"espacement".
+  Revue des themes (Sombre, Clair, fetes) puis des options en general.
   A0. Chez le client, sans code, EN UN SEUL LOT (decision du 15/12) : les controles visuels listes en section 2 ("NON VERIFIE") ; puis voir aussi le
       point 3 ci-dessous (CONTROLE VISUEL AVANT Noel : fetes, Sauvegardes, Clair/Sombre, mobile, Tab, reduction des animations, blocs du Builder).
   A3. S1 - FAIT le 15/12 (f96d104, tag stable-2026-12-15-blocksync-decoupe) : voir section 2.
@@ -833,6 +865,11 @@ Decisions du client (08-10/12) : (1) transferer TOUTES les options de l'editeur 
 
 9. METHODE ET ENVIRONNEMENT
 ---------------------------
+REGLE DU CLIENT (16/12) : ON NE CODE RIEN AVANT SON ACCORD ; on tranche d'abord ensemble. Le lot B5.2 avait ete livre avant decision et a du etre retire.
+Methode de la seance du 16/12 (en vigueur) : l'assistant clone le depot, ecrit un commit test rouge puis un commit code, genere des patchs
+(git format-patch, numerotes sans reutiliser un numero ; prochain : 0009) ; le client les applique (git checkout master ; git am --3way <patchs> ; Pest ;
+npm run build si CSS ou JS). Pint avant tout commit. Les 8 commits du 16/12 sont directement sur master (pas de branche de lot, pas de tag a chaque
+lot) : la methode "un lot = une branche = un tag" ci-dessous reste la reference pour les lots plus gros.
 Methode (un lot = une branche) : feat/<nom> depuis master propre ; test ROUGE d'abord ; implementation
 minimale ; mutation de controle ; Pint, Larastan, Pest complet ; commits fichier par fichier (jamais
 git add .) ; push (le hook rejoue Pint, Larastan, tests JS, Pest complet, ~7 min par push) ; fusion --no-ff,
