@@ -2,7 +2,7 @@
 
 CMS Laravel modulaire, propre et évolutif : design moderne et responsive (mobile-first), administration très personnalisable, SEO natif, portable sur hébergement mutualisé.
 
-> Ce fichier remplace `README.md` (version Laravel par défaut), `ENVIRONMENT.md`, `DEPLOYMENT.md` et `CMS-ROADMAP-RECOMMANDATIONS.md`. Dernière mise à jour : 21/10/2026.
+> Ce fichier remplace `README.md` (version Laravel par défaut), `ENVIRONMENT.md`, `DEPLOYMENT.md` et `CMS-ROADMAP-RECOMMANDATIONS.md`. Dernière mise à jour : 18/12/2026 (HEAD `7ba6abb`).
 > `[non vérifié]` désigne ce qu'aucune sortie ni lecture du code n'a confirmé.
 
 ## Sommaire
@@ -213,39 +213,63 @@ Déjà en place :
 
 ## 10. Feuille de route
 
+> État constaté par lecture du dépôt au HEAD `7ba6abb` (17/12/2026), 323 fichiers `*Test.php`. Un point marqué `[non vérifié]` n'est confirmé que par la présence de fichiers, pas par la lecture de son comportement.
+
+### Livré depuis la dernière mise à jour de cette feuille de route
+
+| Sujet | Constat dans le dépôt |
+|---|---|
+| Migration des `gray-*` | Plus aucune occurrence dans `resources/` et `app/` ; garde `NoHardcodedGrayTest` |
+| Filtres médias (`unused`, `heavy`, `no_alt`) | `MediaOverviewService` et composant `admin/media-overview` |
+| Filtre des robots (visites) | `TrackVisit` (`BOT_PATTERN`) et refus du suivi (`AudienceDoNotTrackTest`) |
+| Purges planifiées | `page-views:prune` (hebdomadaire), `audience:prune` (quotidien), `contact:prune-images` et `contact:prune-messages` (quotidiens) |
+| Polices auto-hébergées | `@fontsource/inter`, `jetbrains-mono` et `space-grotesk` dans `package.json` ; reste `fonts.bunny.net` dans `layouts/app.blade.php` et `layouts/guest.blade.php` |
+| SEO de base | `config/seo.php`, partiels `seo-meta` (canonical) et `seo-jsonld`, `SitemapController`, `RobotsController` ; couverture complète `[non vérifié]` |
+| CI | `tests.yml` : Larastan, `composer audit`, `apt-get` avec 3 tentatives ; `e2e.yml` : Playwright |
+| Tests de bout en bout | Socle Playwright (`tests/e2e/connexion.spec.js`, `npm run test:e2e`), lot B7a |
+| Sous-menus | `menus.parent_id`, composants `menu-dropdown-desktop` et `menu-dropdown-mobile` |
+| Visibilité publique | Trait `App\Concerns\HasPublicVisibility` |
+| Protection par code | `config/protection.php`, composant `code-guard`, suppression en groupe des articles (lot B5.4), niveaux de code lus dans la config (lot B6) |
+| Sauvegardes, contact, festivals | `config/backup.php` et commandes `backup:*` ; `config/contact.php` ; `config/festivals.php`. Détail `[non vérifié]` : à documenter dans les sections 4 et 8 |
+
 ### Chantiers en cours et backlog (ordre proposé)
 
-1. Finir `feat/admin-design-dashboard` : thème personnalisable (bloc `:root`, alignement Tailwind, défauts en base), composants Blade (card, stat, badge, empty-state, page-header), dashboard recomposé avec « À traiter » cliquable, filtres médias `?filter=unused|heavy|no_alt`, colonne « Vues » dans la liste des articles. Ensuite : sidebar (icônes, groupes, `aria-current`), migration des `gray-*` (environ 104 occurrences dans 34 fichiers), mode sombre.
-2. Suppression des médias inutilisés (Super Admin, refus si `isInUse`, boucle sur les modèles).
-3. Suivi des visites : filtre des robots (test d'abord), puis accueil et pages. Seule `blog.show` porte `track.view:article`, donc les chiffres sont incomplets et possiblement gonflés.
-4. Années civiles `?year=2025` (décision en attente ; recommandation : année en cours jusqu'au mois courant, logique dans `DashboardPeriod`).
-5. Polices auto-hébergées, SEO complet (sitemap, JSON-LD, canonical), rapport CSV, purge de `page_views`.
-6. Déploiement, en dernier.
+1. **Dashboard et design admin** (`feat/admin-design-dashboard`, état de la branche `[non vérifié]`). Restent : composants Blade `card`, `stat`, `badge`, `empty-state` et `page-header` (aucun n'existe dans `resources/views/components`), bloc « À traiter » cliquable (absent), colonne « Vues » dans la liste des articles `[non vérifié]`, sidebar (`aria-current` absent de `admin/sidebar.blade.php` ; icônes et groupes `[non vérifié]`). Mode sombre : non prévu pour l'administration (`darkTheme: false`).
+2. **Médias inutilisés** : la commande `media:prune` (`PruneUnusedMedia`) existe mais n'est pas planifiée dans `routes/console.php`, et aucune action Super Admin dans l'interface n'a été constatée `[non vérifié]`. Reste : action Super Admin (refus si `isInUse`, boucle sur les modèles), test d'abord.
+3. **Suivi des visites** : seule `blog.show` porte `track.view:article` (une seule occurrence dans `routes/web.php`). Reste : accueil et pages.
+4. **Années civiles `?year=2025`** : `DashboardPeriod` ne gère que `week`, `month`, `year` (12 mois glissants) et `all`. Décision en attente ; recommandation : année en cours jusqu'au mois courant, logique dans `DashboardPeriod`.
+5. **Polices, SEO et exports** : retirer `fonts.bunny.net` de `layouts/app` et `layouts/guest`, valider les JSON-LD, relire `config/seo.php`, rapport CSV (aucun export CSV dans `app/`).
+6. **Déploiement**, en dernier. La commande `CheckEnvironment` et le battement du planificateur (`scheduler-heartbeat`) sont en place.
 
 ### Dette connue
 
-- `PageController` admin gère encore `image` alors que `pages.image` est supprimée par migration `[non vérifié]`.
-- `resources/views/dashboard.blade.php` probablement orphelin (la route `/dashboard` redirige) `[non vérifié]`.
-- La transaction de `MediaSyncService` / `ArticleController` ne protège pas le disque (fichier supprimé avant un échec possible).
-- `layout.blade.php` : tiroir mobile en JS inline, sans Échap, `aria-expanded` ni focus piégé ; pas de `max-w` sur `<main>`.
-- Safelist héritée de Breeze dans `tailwind.config.js` à auditer.
-- Graphiques : `<canvas height="90">` sans conteneur de hauteur fixe, d'où le graphique écrasé en `?period=all`.
-- `admin/media/index.blade.php` : N+1, `asset('storage/'.$path)` cassé pour vidéos externes et PDF.
-- Sous-menus (dropdown) du module Menus : `parent_id` nullable + logique récursive.
+Résolue depuis la version précédente :
+
+- `resources/views/dashboard.blade.php` : le fichier n'existe plus, la route `/dashboard` redirige vers `admin.dashboard`.
+- `Admin\PageController` : le champ `image` passe par le service d'upload (`Media`) et est exclu des données de la page ; `pages.image` est supprimée par la migration `drop_image_from_pages_table`.
+- Sous-menus du module Menus : en place (voir le tableau ci-dessus).
+
+Toujours ouverte :
+
+- La transaction de `MediaSyncService` / `ArticleController` ne protège pas le disque (fichier supprimé avant un échec possible) `[non vérifié]`.
+- `components/layout.blade.php` : tiroir mobile sans Échap ni `aria-expanded` (aucune occurrence) ; `max-w` sur `<main>` `[non vérifié]`.
+- Safelist héritée de Breeze (`bg-blue-600`, `text-white`) dans `tailwind.config.js` à auditer.
+- Graphiques : `<canvas id="activityChart" height="90">` et `viewsChart` dans `admin/dashboard.blade.php`, sans conteneur de hauteur fixe, d'où le graphique écrasé en `?period=all`.
+- `admin/media/index.blade.php` : N+1 et `asset('storage/'.$path)` cassé pour vidéos externes et PDF `[non vérifié]`.
 
 ### Évolutions futures (ne pas démarrer maintenant)
 
 | Ajout | Phase | Justification | Statut |
 |---|---|---|---|
 | `spatie/laravel-medialibrary` (à évaluer face à la solution maison) | 2 | Conversions, compteur de références, disques multiples déjà gérés | Non démarré |
-| Traits `HasSlug`, `HasPublicVisibility` | 1 | Supprime la duplication observée entre modules | À vérifier |
-| CI/CD (lint, tests, audit) | 1 | Moins cher dès le début qu'en rattrapage | Tests + Pint en place ; Larastan et audit à ajouter |
+| Traits `HasSlug`, `HasPublicVisibility` | 1 | Supprime la duplication observée entre modules | `HasPublicVisibility` livré (`app/Concerns`) ; `HasSlug` absent |
+| CI/CD (lint, tests, audit) | 1 | Moins cher dès le début qu'en rattrapage | En place : Larastan, `composer audit`, Pest, Playwright |
 | 2FA Super Admin | 4 | Standard attendu en contexte institutionnel | Non démarré |
-| Sitemap XML + `robots.txt` dynamique | 3 | Basique SEO | Sitemap partiel |
-| Données structurées Schema.org | 3 | Améliore l'indexation | Non démarré |
+| Sitemap XML + `robots.txt` dynamique | 3 | Basique SEO | En place (`SitemapController`, `RobotsController`) ; couverture `[non vérifié]` |
+| Données structurées Schema.org | 3 | Améliore l'indexation | Partiel (`partials/seo-jsonld`) ; validation à faire |
 | Accessibilité WCAG AA | 3 | Souvent obligatoire en marchés publics / universités | Non démarré |
-| i18n / multi-langue (colonne `locale`) | 1 | Coûteux à ajouter après coup | Non démarré |
-| Health-check | 4 | Supervision externe | Natif `/up` |
+| i18n / multi-langue (colonne `locale`) | 1 | Coûteux à ajouter après coup | Non démarré (aucune colonne `locale` dans les migrations) |
+| Health-check | 4 | Supervision externe | Natif `/up` (`bootstrap/app.php`) |
 | Logs structurés JSON (mode Enterprise) | 4/5 | Ingestion par un outil de supervision | Non démarré |
 | Chiffrement des sauvegardes | 4 | Basique de sécurité | Non démarré |
 | Docker Compose de référence (dev + prod) | 5 | Onboarding et compatibilité hébergement | Non démarré |
