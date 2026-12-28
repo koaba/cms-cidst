@@ -6,11 +6,11 @@
         <div class="flex flex-col gap-3">
             @foreach ($articles as $article)
                 <a href="{{ route('blog.show', $article) }}" class="flex gap-2 items-center group">
-                @if ($article->image)
+                @if ($article->coverUrl())
                     @if ($article->coverMedia)
 <x-media-img :media="$article->coverMedia" :alt="$article->title" sizes="44px" class="w-11 h-11 object-cover rounded flex-shrink-0" />
 @else
-<img src="{{ Storage::url($article->image) }}"
+<img src="{{ $article->coverUrl() }}"
                     alt="{{ $article->title }}"
                     loading="lazy" decoding="async" class="w-11 h-11 object-cover rounded flex-shrink-0">
 @endif

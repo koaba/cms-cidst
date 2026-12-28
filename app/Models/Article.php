@@ -9,6 +9,7 @@ use App\Contracts\HasPublicUrl;
 use App\Traits\HasOrderedMediaCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Article extends Model implements HasPublicUrl
@@ -51,6 +52,19 @@ class Article extends Model implements HasPublicUrl
     public function coverMedia()
     {
         return $this->belongsTo(Media::class, 'cover_media_id');
+    }
+
+    /**
+     * Adresse de l'image a la une : le media lie, sinon l'ancienne colonne image
+     * (repli a retirer avec la colonne).
+     */
+    public function coverUrl(): ?string
+    {
+        /** @var Media|null $cover */
+        $cover = $this->getRelationValue('coverMedia');
+        $path = $cover->path ?? $this->image;
+
+        return $path ? Storage::url($path) : null;
     }
 
     public function diaporamas()

@@ -75,8 +75,8 @@
     <div class="mb-4">
         <label class="block font-medium mb-1">Image à la une</label>
         <input type="file" name="image" accept="image/*" class="w-full border rounded p-2">
-        @if ($editing && $article->image)
-            <img src="{{ Storage::url($article->image) }}" class="w-32 h-32 object-cover rounded border mt-2">
+        @if ($editing && $article->coverUrl())
+            <img src="{{ $article->coverUrl() }}" class="w-32 h-32 object-cover rounded border mt-2">
         @endif
         <x-admin.watermark-checkbox
             name="apply_watermark_cover_image"
