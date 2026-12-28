@@ -9,7 +9,7 @@ class ArticleController extends Controller
 {
     public function index()
     {
-        $articles = Article::listed()
+        $articles = Article::publiclyVisible()
             ->with(['categories', 'user', 'coverMedia'])
             ->orderByDesc('published_at')
             ->paginate(9);
@@ -19,7 +19,7 @@ class ArticleController extends Controller
 
     public function show(Article $article)
     {
-        if (! $article->is_published || $article->published_at > now()) {
+        if (! $article->isPubliclyVisible()) {
             abort(404);
         }
 
@@ -31,7 +31,7 @@ class ArticleController extends Controller
     public function byCategory(Category $category)
     {
         $articles = $category->articles()
-            ->listed()
+            ->publiclyVisible()
             ->with(['categories', 'user', 'coverMedia'])
             ->orderByDesc('published_at')
             ->paginate(9);

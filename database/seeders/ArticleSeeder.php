@@ -26,6 +26,7 @@ class ArticleSeeder extends Seeder
                 'title' => 'Article de demonstration '.$i,
                 'content' => 'Contenu de demonstration pour tester la pagination et l\'affichage des cards. Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
                 'is_published' => true,
+                'published_at' => now(),
                 'user_id' => $user->id,
             ]);
 

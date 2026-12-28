@@ -8,6 +8,7 @@ use App\Models\Page;
 use App\Models\PdfCategory;
 use App\Models\PdfDocument;
 use App\Support\HomePage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -26,7 +27,10 @@ class SitemapUrlBuilder
         // La page d'accueil choisie est servie sur "/", deja listee en tete.
         $pages = Page::publiclyVisible()->with('seo')->get()->reject(fn (Page $page) => HomePage::is($page));
         $documents = PdfDocument::all();
-        $blogCategories = Category::query()->whereHas('articles', fn ($q) => $q->listed())->get();
+        $blogCategories = Category::query()->whereHas('articles', function (Builder $query): void {
+            /** @var Builder<Article> $query */
+            $query->publiclyVisible();
+        })->get();
         $documentCategories = PdfCategory::query()->has('documents')->get();
 
         return collect([['loc' => url('/'), 'lastmod' => null]])
