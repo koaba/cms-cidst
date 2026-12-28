@@ -16,6 +16,8 @@ $editorial = 'Contenu editorial : le code vise les suppressions, pas la creation
 return [
     'routes' => [
         'admin.articles.destroy' => 'suppression',
+        'admin.media.destroy' => 'suppression',
+        'admin.media.prune' => 'suppression',
         'admin.articles.bulk-destroy' => 'suppression',
         'admin.pages.destroy' => 'suppression',
         'admin.sliders.destroy' => 'suppression',

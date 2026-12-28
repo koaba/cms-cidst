@@ -1,6 +1,14 @@
 <x-admin.layout title="Médiathèque">
     <h1 class="text-2xl font-bold mb-6">Médiathèque</h1>
 
+    @if (session('success'))<div class="alert alert-success mb-4">{{ session('success') }}</div>@endif
+    @if ($errors->any())<div class="alert alert-error mb-4">{{ $errors->first() }}</div>@endif
+    @if ($canDelete)
+        <x-delete-form :action="route('admin.media.prune')" message="Supprimer tous les médias inutilisés depuis plus d'une heure ?" class="mb-4">
+            <button type="submit" class="text-cidst-danger">Supprimer les médias inutilisés</button>
+        </x-delete-form>
+    @endif
+
     <form action="{{ route('admin.media.index') }}" method="GET" class="mb-6">
         <div class="flex gap-2 max-w-md">
             <input
@@ -46,6 +54,11 @@
                             </p>
                         @else
                             <p class="text-xs text-cidst-warning mt-1">Non utilisé</p>
+                            @if ($canDelete)
+                                <x-delete-form :action="route('admin.media.destroy', $item)" message="Supprimer ce média ?">
+                                    <button type="submit" class="text-xs text-cidst-danger">Supprimer</button>
+                                </x-delete-form>
+                            @endif
                         @endif
                     </div>
                 </div>

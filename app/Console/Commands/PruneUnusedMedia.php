@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Media;
+use App\Services\MediaOverviewService;
 use Illuminate\Console\Command;
 
 class PruneUnusedMedia extends Command
@@ -11,22 +11,10 @@ class PruneUnusedMedia extends Command
 
     protected $description = 'Supprime les médias de la médiathèque qui ne sont utilisés par aucun contenu';
 
-    public function handle()
+    public function handle(MediaOverviewService $overview): void
     {
-        $unused = Media::query()->unused()->get();
+        $count = $overview->pruneUnused();
 
-        if ($unused->isEmpty()) {
-            $this->info('Aucun média orphelin à supprimer.');
-
-            return;
-        }
-
-        $count = $unused->count();
-
-        foreach ($unused as $media) {
-            $media->delete();
-        }
-
-        $this->info("{$count} média(s) orphelin(s) supprimé(s).");
+        $this->info($count === 0 ? 'Aucun média orphelin à supprimer.' : "{$count} média(s) orphelin(s) supprimé(s).");
     }
 }
