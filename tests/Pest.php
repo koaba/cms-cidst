@@ -108,3 +108,16 @@ function scheduledCron(string $command): ?string
 
     return $event?->expression;
 }
+
+/**
+ * Trie les cles des tableaux associatifs (les listes gardent leur ordre) :
+ * MySQL ne conserve pas l'ordre des cles d'une colonne JSON.
+ */
+function triParCles(array $data): array
+{
+    if (! array_is_list($data)) {
+        ksort($data);
+    }
+
+    return array_map(fn ($value) => is_array($value) ? triParCles($value) : $value, $data);
+}

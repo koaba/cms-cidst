@@ -313,13 +313,13 @@ it('enregistre les reglages de la page', function () {
 
     expect($settings->festivals_enabled)->toBeFalse()
         ->and($settings->festivals_simulated_on->format('Y-m-d'))->toBe('2026-12-25')
-        ->and($settings->festivals_options['noel'])->toBe([
+        ->and(triParCles($settings->festivals_options['noel']))->toBe(triParCles([
             'enabled' => false,
             'placement' => 'strip',
             'logo' => 'star',
             'strip' => ['glass', 'firework'],
             'animated' => false,
-        ]);
+        ]));
 });
 
 it('vide la date simulee quand le champ est vide', function () {

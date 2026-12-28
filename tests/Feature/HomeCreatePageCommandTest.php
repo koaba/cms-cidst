@@ -124,7 +124,7 @@ it('ajoute un bloc sliders avec les valeurs par defaut', function () {
     hcpLance();
 
     $sliders = hcpPage()->blocks()->where('type', 'sliders')->firstOrFail();
-    expect($sliders->data)->toBe(['etiquette' => 'Actualités en images', 'max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5]);
+    expect(triParCles($sliders->data))->toBe(triParCles(['etiquette' => 'Actualités en images', 'max_slides' => 5, 'autoplay' => true, 'autoplay_interval' => 5]));
 });
 
 it('cree la banniere a fond uni, sans image', function () {

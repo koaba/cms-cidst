@@ -8,15 +8,23 @@ use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
-it('produit une expression strftime sous sqlite', function () {
-    expect(DB::connection()->getDriverName())->toBe('sqlite')
-        ->and(SqlDate::bucket('viewed_at', 'Y-m'))->toBe('strftime(\'%Y-%m\', "viewed_at")')
-        ->and(SqlDate::bucket('viewed_at', 'Y-m-d'))->toBe('strftime(\'%Y-%m-%d\', "viewed_at")');
+/** Expression attendue pour le pilote teste (SQLite en local, MySQL en CI). */
+function expressionRegroupement(string $colonne, string $format = '%Y-%m'): string
+{
+    $colonne = DB::getQueryGrammar()->wrap($colonne);
+
+    return DB::connection()->getDriverName() === 'sqlite'
+        ? "strftime('{$format}', {$colonne})"
+        : "DATE_FORMAT({$colonne}, '{$format}')";
+}
+
+it('produit l expression de regroupement du pilote', function () {
+    expect(SqlDate::bucket('viewed_at', 'Y-m'))->toBe(expressionRegroupement('viewed_at'))
+        ->and(SqlDate::bucket('viewed_at', 'Y-m-d'))->toBe(expressionRegroupement('viewed_at', '%Y-%m-%d'));
 });
 
 it('echappe le nom de colonne selon la grammaire', function () {
-    expect(SqlDate::bucket('page_views.viewed_at', 'Y-m'))
-        ->toBe('strftime(\'%Y-%m\', "page_views"."viewed_at")');
+    expect(SqlDate::bucket('page_views.viewed_at', 'Y-m'))->toBe(expressionRegroupement('page_views.viewed_at'));
 });
 
 it('refuse un format non gere', function () {
