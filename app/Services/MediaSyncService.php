@@ -38,8 +38,8 @@ class MediaSyncService
     /**
      * Stocke la nouvelle image à la une si un fichier est envoyé, supprime
      * l'ancienne (en update), applique le filigrane si demandé.
-     * Retourne le chemin stocké, ou null si aucun fichier n'a été envoyé
-     * (dans ce cas, ne pas toucher au champ 'image' de l'article).
+     * Retourne le chemin stocké, à rattacher avec syncCoverMedia(), ou null
+     * si aucun fichier n'a été envoyé (la couverture ne change pas).
      *
      * Note : le filigrane de l'image à la une est piloté par son propre
      * champ apply_watermark_cover_image, indépendant de apply_watermark_images
