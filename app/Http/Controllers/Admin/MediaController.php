@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreMediaRequest;
 use App\Models\Media;
 use App\Models\SiteSetting;
 use App\Services\BlockMediaService;
@@ -56,22 +57,9 @@ class MediaController extends Controller
      * Renvoie l'element au format du selecteur. Le filigrane suit le choix de la
      * requete, a defaut le reglage par defaut du site.
      */
-    public function store(Request $request, BlockMediaService $uploads): JsonResponse
+    public function store(StoreMediaRequest $request, BlockMediaService $uploads): JsonResponse
     {
-        // Le type annonce par le navigateur ne choisit que la regle a appliquer : mimes: et image
-        // controlent le contenu reel du fichier.
-        $file = $request->file('file');
-        $isVideo = $file !== null && (str_starts_with((string) $file->getMimeType(), 'video/')
-            || str_starts_with($file->getClientMimeType(), 'video/'));
-
-        $request->validate([
-            'file' => [
-                'required', 'file',
-                $isVideo ? 'mimes:mp4,webm' : 'image',
-                'max:'.($isVideo ? config('media.max_video_upload_kb') : 5120),
-            ],
-            'apply_watermark' => 'nullable|boolean',
-        ]);
+        $isVideo = $request->isVideo();
 
         $settings = SiteSetting::current();
         $watermark = $request->has('apply_watermark')
