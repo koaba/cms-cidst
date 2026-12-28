@@ -76,15 +76,13 @@ class PublicLayout
             'menu' => $menus[Menu::MAIN],
             'footer_menu' => $menus['footer'],
             'legal_menu' => $menus['legal'],
-            'ticker_articles' => Article::where('is_published', true)
-                ->where('published_at', '<=', now())
+            'ticker_articles' => Article::listed()
                 ->where('published_at', '>=', now()->subDays(config('display.ticker_recent_days')))
                 ->orderByDesc('published_at')
                 ->limit(config('display.max_ticker_articles'))
                 ->get(),
             'tickers' => NewsTicker::where('is_active', true)->orderBy('order')->get(),
-            'sidebar_articles' => Article::where('is_published', true)
-                ->where('published_at', '<=', now())
+            'sidebar_articles' => Article::listed()
                 ->orderByDesc('published_at')
                 ->limit(config('display.max_sidebar_articles'))
                 ->with('coverMedia')
