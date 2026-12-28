@@ -52,3 +52,12 @@ it('vide le cache du sitemap quand une categorie est supprimee', function () {
 
     $this->get(route('sitemap'))->assertDontSee('<loc>'.$url.'</loc>', false);
 });
+
+it('omet une categorie de blog dont le seul article est sans date', function () {
+    $category = Category::factory()->create();
+    Article::factory()->create(['is_published' => true, 'published_at' => null])
+        ->categories()->attach($category);
+
+    $this->get(route('sitemap'))->assertOk()
+        ->assertDontSee('<loc>'.route('blog.category', $category).'</loc>', false);
+});

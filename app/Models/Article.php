@@ -90,4 +90,10 @@ class Article extends Model implements HasPublicUrl
             $article->slug = $slug;
         });
     }
+
+    /** Articles montres dans les listes du blog : publies et dates (un article sans date n'y figure pas). */
+    public function scopeListed($query): void
+    {
+        $query->where('is_published', true)->where('published_at', '<=', now());
+    }
 }
