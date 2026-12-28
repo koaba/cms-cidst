@@ -101,9 +101,9 @@ class Article extends Model implements HasPublicUrl
         });
     }
 
-    /** Articles montres dans les listes du blog : publies et dates (un article sans date n'y figure pas). */
-    public function scopeListed($query): void
+    /** Un article public est forcement date : blog, recherche, sitemap et page article suivent la meme regle. */
+    protected function requiresPublicationDate(): bool
     {
-        $query->where('is_published', true)->where('published_at', '<=', now());
+        return true;
     }
 }

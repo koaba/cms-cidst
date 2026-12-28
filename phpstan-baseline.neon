@@ -457,12 +457,6 @@ parameters:
 			path: app/Services/SitemapUrlBuilder.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Category\>\:\:listed\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/SitemapUrlBuilder.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:publicUrl\(\)\.$#'
 			identifier: method.notFound
 			count: 1

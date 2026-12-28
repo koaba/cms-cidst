@@ -36,7 +36,7 @@ it('ne compte pas les articles programmes ni les brouillons dans la carte Articl
     dcntArticle(['published_at' => now()->addWeek()]);
     dcntArticle(['is_published' => false]);
 
-    expect(dcntStats()['articles'])->toBe(2);
+    expect(dcntStats()['articles'])->toBe(1);
 });
 
 it('ne calcule plus views_30d, lu nulle part', function () {
