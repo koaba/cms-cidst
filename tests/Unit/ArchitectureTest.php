@@ -29,7 +29,6 @@ it('garde la validation dans des FormRequest (dette figee)', function () {
         'Auth/ConfirmablePasswordController.php',
         'Auth/NewPasswordController.php',
         'Auth/PasswordResetLinkController.php',
-        'SearchController.php',
     ];
 
     $found = [];

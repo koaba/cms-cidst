@@ -2,20 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SearchRequest;
 use App\Models\Article;
 use App\Models\Page;
 use App\Support\Like;
-use Illuminate\Http\Request;
 
 class SearchController extends Controller
 {
-    public function index(Request $request)
+    public function index(SearchRequest $request)
     {
-        $validated = $request->validate([
-            'q' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $query = trim($validated['q'] ?? '');
+        $query = $request->term();
 
         $articles = collect();
         $pages = collect();
