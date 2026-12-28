@@ -44,7 +44,9 @@ Route::get('/blog/{article:slug}', [ArticleController::class, 'show'])
     ->name('blog.show');
 Route::get('/blog/categorie/{category:slug}', [ArticleController::class, 'byCategory'])->name('blog.category');
 Route::get('/pages', [PageController::class, 'index'])->name('pages.index');
-Route::get('/pages/{page:slug}', [PageController::class, 'show'])->name('pages.show');
+Route::get('/pages/{page:slug}', [PageController::class, 'show'])
+    ->middleware('track.view:page')
+    ->name('pages.show');
 Route::get('/documents', [PdfDocumentController::class, 'index'])->name('documents.index');
 Route::get('/documents/categorie/{pdfCategory:slug}', [PdfDocumentController::class, 'byCategory'])->name('documents.category');
 Route::get('/documents/{pdfDocument:slug}', [PdfDocumentController::class, 'show'])->name('documents.show');

@@ -24,6 +24,7 @@
                 <th class="p-3 w-10"><input type="checkbox" data-bulk-all aria-label="Tout cocher sur cette page"></th>
                 <th class="p-3">Titre</th>
                 <th class="p-3">Auteur</th>
+                <th class="p-3">Vues</th>
                 <th class="p-3">Statut <x-admin.help term="statut" text="Brouillon : invisible au public. Programmée : visible à la date choisie. Publiée : visible par tous." /></th>
                 <th class="p-3">Actions</th>
             </tr>
@@ -34,6 +35,7 @@
                     <td class="p-3"><input type="checkbox" name="ids[]" value="{{ $article->id }}" form="bulk-delete-form" data-bulk-item aria-label="Sélectionner {{ $article->title }}"></td>
                     <td class="p-3">{{ $article->title }}</td>
                     <td class="p-3">{{ $article->user->name }}</td>
+                    <td class="p-3">{{ $article->page_views_count }}</td>
                     <td class="p-3">
                         {{ $article->is_published ? 'Publié' : 'Brouillon' }}
                     </td>

@@ -21,7 +21,7 @@ class ArticleController extends Controller
 
     public function index()
     {
-        $articles = Article::latest('published_at')->paginate(10);
+        $articles = Article::with('user')->withCount('pageViews')->latest('published_at')->paginate(10);
 
         return view('admin.articles.index', compact('articles'));
     }
