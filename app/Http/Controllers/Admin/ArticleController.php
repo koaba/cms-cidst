@@ -41,9 +41,7 @@ class ArticleController extends Controller
             $validated['user_id'] = auth()->id();
             $validated['published_at'] = $validated['published_at'] ?? now();
 
-            $path = $this->mediaSync->syncCoverImage($request, null);
-            // La couverture vit dans cover_media_id : la colonne image n'est plus ecrite.
-            unset($validated['image']);
+            $path = $this->mediaSync->syncCoverImage($request);
 
             $article = Article::create($validated);
             if ($path) {
@@ -83,10 +81,7 @@ class ArticleController extends Controller
         DB::transaction(function () use ($request, $validated, $article) {
             $validated['published_at'] = $validated['published_at'] ?? $article->published_at ?? now();
 
-            if ($path = $this->mediaSync->syncCoverImage($request, $article)) {
-                // L'ancienne valeur ne doit pas survivre au remplacement.
-                $validated['image'] = null;
-            }
+            $path = $this->mediaSync->syncCoverImage($request);
 
             $article->update($validated);
             if ($path) {

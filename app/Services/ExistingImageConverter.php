@@ -24,7 +24,6 @@ class ExistingImageConverter
     /** Colonnes (hors medias et logo) qui stockent un chemin brut du disque public. */
     private const PATH_COLUMNS = [
         'sliders' => 'image',
-        'articles' => 'image',
         'seo_metas' => 'og_image',
     ];
 
@@ -32,7 +31,7 @@ class ExistingImageConverter
 
     /**
      * Chemins distincts des JPEG et PNG existants sur le disque, references par un media,
-     * le logo du site, un slider, un article ou une image sociale.
+     * le logo du site, un slider ou une image sociale.
      *
      * @return list<string>
      */

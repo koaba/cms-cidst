@@ -10,7 +10,6 @@ beforeEach(fn () => Bus::fake([ProcessMediaImage::class]));
 
 dataset('mcLiens', [
     'couverture' => [fn (Article $article, Media $media) => $article->coverMedia()->associate($media)->save()],
-    'articles.image' => [fn (Article $article, Media $media) => $article->forceFill(['image' => $media->path])->save()],
     'Open Graph' => [fn (Article $article, Media $media) => $article->seo()->create(['og_image' => $media->path])],
 ]);
 

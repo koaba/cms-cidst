@@ -33,7 +33,6 @@ function threeArticlesWithCover(?Category $category = null): void
         $article = Article::factory()->create([
             'is_published' => true,
             'published_at' => now()->subDay(),
-            'image' => 'articles/raw.jpg',
         ]);
         $article->coverMedia()->associate(Media::factory()->create(['type' => 'image', 'path' => "articles/c{$i}.jpg"]))->save();
         $category?->articles()->attach($article);

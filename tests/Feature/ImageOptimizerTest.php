@@ -239,7 +239,7 @@ it('l image de couverture est filigranee puis convertie en WebP', function () {
         'image' => UploadedFile::fake()->createWithContent('cover.jpg', webpJpegBytes()),
     ]);
 
-    $path = app(MediaSyncService::class)->syncCoverImage($request, null);
+    $path = app(MediaSyncService::class)->syncCoverImage($request);
 
     expect($watermarked)->toEndWith('.jpg')
         ->and($path)->toEndWith('.webp')
