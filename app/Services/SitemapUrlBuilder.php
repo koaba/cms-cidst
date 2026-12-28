@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Article;
+use App\Models\Category;
 use App\Models\Page;
+use App\Models\PdfCategory;
 use App\Models\PdfDocument;
 use App\Support\HomePage;
 use Illuminate\Database\Eloquent\Model;
@@ -24,11 +26,15 @@ class SitemapUrlBuilder
         // La page d'accueil choisie est servie sur "/", deja listee en tete.
         $pages = Page::publiclyVisible()->with('seo')->get()->reject(fn (Page $page) => HomePage::is($page));
         $documents = PdfDocument::all();
+        $blogCategories = Category::query()->whereHas('articles', fn ($q) => $q->publiclyVisible())->get();
+        $documentCategories = PdfCategory::query()->has('documents')->get();
 
         return collect([['loc' => url('/'), 'lastmod' => null]])
             ->concat($this->listing(route('blog.index'), $articles))
             ->concat($this->listing(route('pages.index'), $pages))
             ->concat($this->listing(route('documents.index'), $documents))
+            ->concat($this->categories('blog.category', $blogCategories))
+            ->concat($this->categories('documents.category', $documentCategories))
             ->concat($this->entries($this->indexable($articles)))
             ->concat($this->entries($this->indexable($pages)))
             ->concat($this->entries($documents))
@@ -44,6 +50,12 @@ class SitemapUrlBuilder
         $latest = $items->max('updated_at');
 
         return collect($latest ? [['loc' => $url, 'lastmod' => $latest->toAtomString()]] : []);
+    }
+
+    /** Pages de categorie non vides ; le protocole n'exige pas de lastmod. */
+    private function categories(string $route, Collection $categories): Collection
+    {
+        return $categories->toBase()->map(fn (Model $category) => ['loc' => route($route, $category), 'lastmod' => null]);
     }
 
     private function indexable(Collection $items): Collection
