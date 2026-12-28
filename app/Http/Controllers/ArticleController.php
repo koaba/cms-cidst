@@ -9,8 +9,7 @@ class ArticleController extends Controller
 {
     public function index()
     {
-        $articles = Article::where('is_published', true)
-            ->where('published_at', '<=', now())
+        $articles = Article::listed()
             ->with(['categories', 'user', 'coverMedia'])
             ->orderByDesc('published_at')
             ->paginate(9);
@@ -32,8 +31,7 @@ class ArticleController extends Controller
     public function byCategory(Category $category)
     {
         $articles = $category->articles()
-            ->where('is_published', true)
-            ->where('published_at', '<=', now())
+            ->listed()
             ->with(['categories', 'user', 'coverMedia'])
             ->orderByDesc('published_at')
             ->paginate(9);
