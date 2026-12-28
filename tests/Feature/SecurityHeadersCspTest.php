@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\VideoEmbed;
+use Illuminate\Support\Facades\File;
 
 it('envoie le CSP bloquant en mode enforce', function () {
     config(['security.csp.mode' => 'enforce']);
@@ -78,4 +79,13 @@ it('se desactive quand le serveur Vite de developpement tourne', function () {
     }
 
     expect($response->headers->has('Content-Security-Policy'))->toBeFalse();
+});
+
+it('ne charge aucune police depuis un hote externe', function (string $layout) {
+    expect(File::get(resource_path("views/layouts/{$layout}.blade.php")))->not->toContain('fonts.bunny.net');
+})->with(['app', 'guest']);
+
+it('ne declare aucun hote de polices externe dans la CSP', function () {
+    expect(config('security.csp.directives.style-src'))->not->toContain('https://fonts.bunny.net')
+        ->and(config('security.csp.directives.font-src'))->not->toContain('https://fonts.bunny.net');
 });

@@ -29,8 +29,8 @@ return [
         'directives' => [
             'default-src' => ["'self'"],
             'script-src' => ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://cdnjs.cloudflare.com'],
-            'style-src' => ["'self'", "'unsafe-inline'", 'https://fonts.bunny.net'],
-            'font-src' => ["'self'", 'data:', 'https://fonts.bunny.net'],
+            'style-src' => ["'self'", "'unsafe-inline'"],
+            'font-src' => ["'self'", 'data:'],
             'img-src' => ["'self'", 'data:', 'blob:', 'https://img.youtube.com'],
             'media-src' => ["'self'", 'blob:'],
             'connect-src' => ["'self'"],
