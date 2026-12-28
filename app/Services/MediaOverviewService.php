@@ -17,6 +17,9 @@ class MediaOverviewService
 
     public const RECENT_LIMIT = 6;
 
+    /** Les medias crees depuis moins de ce delai (minutes) echappent a la purge depuis l'interface. */
+    public const PRUNE_GRACE_MINUTES = 60;
+
     public function overview(): array
     {
         $counts = ['image' => 0, 'pdf' => 0, 'video' => 0, 'other' => 0];
@@ -115,6 +118,23 @@ class MediaOverviewService
     public function isInUse(Media $media): bool
     {
         return ! Media::query()->whereKey($media->getKey())->unused()->exists();
+    }
+
+    /**
+     * Supprime les medias inutilises un par un : l'evenement deleting retire
+     * fichier, miniature et variantes (une suppression groupee ne le ferait pas).
+     */
+    public function pruneUnused(int $graceMinutes = 0): int
+    {
+        $count = 0;
+        $unused = Media::query()->unused()->where('created_at', '<=', now()->subMinutes($graceMinutes));
+
+        foreach ($unused->lazyById() as $media) {
+            $media->delete();
+            $count++;
+        }
+
+        return $count;
     }
 
     private function heavyImages(): int

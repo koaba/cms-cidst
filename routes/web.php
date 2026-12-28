@@ -91,6 +91,9 @@ Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin, UserRole::
 
 // Accès restreint : Super Admin uniquement (structure du site, réglages)
 Route::middleware(['auth', UserRole::middleware(UserRole::SuperAdmin)])->group(function () {
+    // "unused" avant {media} : sinon il serait lu comme un identifiant de media.
+    Route::delete('admin/media/unused', [AdminMediaController::class, 'prune'])->middleware('confirm.delete')->name('admin.media.prune');
+    Route::delete('admin/media/{media}', [AdminMediaController::class, 'destroy'])->middleware('confirm.delete')->name('admin.media.destroy');
     Route::resource('admin/menus', AdminMenuController::class)->names('admin.menus')->middlewareFor('destroy', 'confirm.delete');
     Route::resource('admin/categories', AdminCategoryController::class)->names('admin.categories')->middlewareFor('destroy', 'confirm.delete');
     Route::resource('admin/pdf-categories', AdminPdfCategoryController::class)->names('admin.pdf-categories')->middlewareFor('destroy', 'confirm.delete');

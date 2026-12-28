@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Models\SiteSetting;
 use App\Services\BlockMediaService;
+use App\Services\MediaOverviewService;
 use App\Support\Like;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class MediaController extends Controller
@@ -30,6 +33,7 @@ class MediaController extends Controller
         return view('admin.media.index', [
             'media' => $media,
             'search' => trim($request->query('q', '')),
+            'canDelete' => $request->user()->hasRole(UserRole::SuperAdmin),
         ]);
     }
 
@@ -84,5 +88,23 @@ class MediaController extends Controller
             'name' => $media->original_name,
             'mime' => $media->mime_type,
         ], 201);
+    }
+
+    public function destroy(Media $media, MediaOverviewService $overview): RedirectResponse
+    {
+        if ($overview->isInUse($media)) {
+            return back()->withErrors(['media' => "Ce média est utilisé par un contenu : retirez-le d'abord."]);
+        }
+
+        $media->delete();
+
+        return back()->with('success', 'Média supprimé.');
+    }
+
+    public function prune(MediaOverviewService $overview): RedirectResponse
+    {
+        $count = $overview->pruneUnused(MediaOverviewService::PRUNE_GRACE_MINUTES);
+
+        return back()->with('success', $count === 0 ? 'Aucun média inutilisé à supprimer.' : "{$count} média(s) inutilisé(s) supprimé(s).");
     }
 }
