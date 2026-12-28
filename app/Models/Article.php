@@ -20,7 +20,7 @@ class Article extends Model implements HasPublicUrl
     use HasPublicVisibility;
     use HasSeo;
 
-    protected $fillable = ['title', 'slug', 'content', 'image', 'user_id', 'is_published', 'published_at', 'gallery_display'];
+    protected $fillable = ['title', 'slug', 'content', 'user_id', 'is_published', 'published_at', 'gallery_display'];
 
     protected $casts = [
         'published_at' => 'datetime',
@@ -54,17 +54,13 @@ class Article extends Model implements HasPublicUrl
         return $this->belongsTo(Media::class, 'cover_media_id');
     }
 
-    /**
-     * Adresse de l'image a la une : le media lie, sinon l'ancienne colonne image
-     * (repli a retirer avec la colonne).
-     */
+    /** Adresse de l'image a la une, ou null sans couverture. */
     public function coverUrl(): ?string
     {
         /** @var Media|null $cover */
         $cover = $this->getRelationValue('coverMedia');
-        $path = $cover->path ?? $this->image;
 
-        return $path ? Storage::url($path) : null;
+        return $cover ? Storage::url($cover->path) : null;
     }
 
     public function diaporamas()

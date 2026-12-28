@@ -21,26 +21,12 @@ function seoGalleryMedia(Article $article, string $path, string $mime, int $orde
     return $media;
 }
 
-it('utilise la couverture quand la colonne image est vide', function () {
+it('utilise la couverture de l article', function () {
     $article = Article::factory()->create();
     $cover = Media::factory()->create(['path' => 'articles/cover.jpg']);
     $article->coverMedia()->associate($cover)->save();
 
     expect(SeoService::image($article->fresh()))->toBe(seoUrl('articles/cover.jpg'));
-});
-
-it('prefere la couverture a la colonne image', function () {
-    $article = Article::factory()->create(['image' => 'articles/ancienne.jpg']);
-    $cover = Media::factory()->create(['path' => 'articles/cover.jpg']);
-    $article->coverMedia()->associate($cover)->save();
-
-    expect(SeoService::image($article->fresh()))->toBe(seoUrl('articles/cover.jpg'));
-});
-
-it('retombe sur la colonne image sans couverture', function () {
-    $article = Article::factory()->create(['image' => 'articles/ancienne.jpg']);
-
-    expect(SeoService::image($article->fresh()))->toBe(seoUrl('articles/ancienne.jpg'));
 });
 
 it('retombe sur la premiere image de la galerie', function () {
@@ -70,8 +56,8 @@ it('renvoie null sans aucun media', function () {
 
     expect(SeoService::image($article->fresh()))->toBeNull();
 });
-it('prefere l image og manuelle a la couverture, a la colonne image et a la galerie', function () {
-    $article = Article::factory()->create(['image' => 'articles/ancienne.jpg']);
+it('prefere l image og manuelle a la couverture et a la galerie', function () {
+    $article = Article::factory()->create();
     $cover = Media::factory()->create(['path' => 'articles/cover.jpg']);
     $article->coverMedia()->associate($cover)->save();
     seoGalleryMedia($article, 'articles/gallery/a.jpg', 'image/jpeg', 0);

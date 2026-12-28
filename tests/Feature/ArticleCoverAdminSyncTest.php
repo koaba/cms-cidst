@@ -26,7 +26,7 @@ function adminArticleWithStoredCover(): Article
         'size' => 1000,
         'type' => 'image',
     ]);
-    $article = Article::factory()->create(['image' => 'articles/old.jpg']);
+    $article = Article::factory()->create();
     $article->coverMedia()->associate($media)->save();
 
     return $article;
@@ -48,7 +48,7 @@ it('cree le media de couverture a la creation de l article', function () {
 });
 
 it('cree le media de couverture a la modification', function () {
-    $article = Article::factory()->create(['image' => null]);
+    $article = Article::factory()->create();
 
     $this->actingAs($this->admin)->put(route('admin.articles.update', $article), [
         'title' => $article->title,

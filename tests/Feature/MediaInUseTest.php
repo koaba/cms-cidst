@@ -48,13 +48,6 @@ it('considere utilise un media couverture d un article', function () {
     expect(inUseOrNull($media))->toBe(true);
 });
 
-it('considere utilise un media dont le chemin est dans articles.image', function () {
-    $media = inUseMedia();
-    Article::factory()->create(['image' => $media->path]);
-
-    expect(inUseOrNull($media))->toBe(true);
-});
-
 it('considere utilise un media dont le chemin est dans seo_metas.og_image', function () {
     $media = inUseMedia();
     $article = Article::factory()->create();

@@ -78,7 +78,7 @@ it('conserve l ancienne couverture remplacee si un slider l utilise encore', fun
         'type' => 'image',
     ]);
 
-    $article = Article::factory()->create(['image' => 'articles/old.jpg']);
+    $article = Article::factory()->create();
     $article->coverMedia()->associate($old)->save();
 
     $slider = Slider::create(['title' => 'S', 'image' => $old->path, 'order' => 0, 'is_active' => true]);
@@ -105,7 +105,7 @@ it('conserve le media et son fichier quand l article supprime etait sa couvertur
         'type' => 'image',
     ]);
 
-    $article = Article::factory()->create(['image' => 'articles/cover-shared.jpg']);
+    $article = Article::factory()->create();
     $article->coverMedia()->associate($media)->save();
 
     $slider = Slider::create(['title' => 'S', 'image' => $media->path, 'order' => 0, 'is_active' => true]);

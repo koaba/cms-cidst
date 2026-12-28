@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\Article;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\SiteSetting;
+use Illuminate\Support\Facades\Queue;
 
 it('affiche les articles publiés récents dans la sidebar', function () {
     Article::factory()->create([
@@ -83,12 +85,13 @@ it('affiche un état vide propre quand aucune actualité n\'existe', function ()
 });
 
 it('affiche la vraie image de couverture, pas un média attaché quelconque', function () {
-    Article::factory()->create([
+    Queue::fake();
+    $article = Article::factory()->create([
         'title' => 'Article avec couverture',
         'is_published' => true,
         'published_at' => now()->subDay(),
-        'image' => 'articles/vraie-couverture.jpg',
     ]);
+    $article->coverMedia()->associate(Media::factory()->create(['path' => 'articles/vraie-couverture.jpg', 'type' => 'image']))->save();
 
     $response = $this->get('/pages');
 

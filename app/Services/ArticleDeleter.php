@@ -3,11 +3,9 @@
 namespace App\Services;
 
 use App\Models\Article;
-use App\Models\Media;
 use App\Traits\HasOrphanMediaCleanup;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Supprime des articles avec leurs medias, diaporamas, videos et couverture.
@@ -48,17 +46,12 @@ class ArticleDeleter
             $video->delete();
         }
 
-        $image = $article->image;
         $cover = $article->coverMedia;
 
         $article->delete();
 
         if ($cover && ! $this->mediaOverview->isInUse($cover)) {
             $cover->delete();
-        }
-
-        if ($image && ! Media::query()->where('path', $image)->exists()) {
-            DB::afterCommit(fn () => Storage::disk('public')->delete($image));
         }
     }
 }

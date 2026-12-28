@@ -65,14 +65,13 @@ class Media extends Model
             ->where('pdf_status_at', '<', now()->subSeconds((int) config('services.pdf_compression.timeout', 300) + 300));
     }
 
-    /** Media sans aucun usage : ni pivot, ni couverture, ni articles.image, ni image Open Graph. */
+    /** Media sans aucun usage : ni pivot, ni couverture, ni image Open Graph. */
     public function scopeUnused(Builder $query): void
     {
         $query->doesntHave('mediables')
             ->whereNotIn('id', Article::query()->whereNotNull('cover_media_id')->select('cover_media_id'))
-            ->where(fn (Builder $q) => $q->whereNull('path')->orWhere(fn (Builder $q) => $q
-                ->whereNotIn('path', Article::query()->whereNotNull('image')->select('image'))
-                ->whereNotIn('path', SeoMeta::query()->whereNotNull('og_image')->select('og_image'))));
+            ->where(fn (Builder $q) => $q->whereNull('path')
+                ->orWhereNotIn('path', SeoMeta::query()->whereNotNull('og_image')->select('og_image')));
     }
 
     /**
@@ -99,14 +98,13 @@ class Media extends Model
                 ->keyBy(fn (Model $model) => $model->getKey());
         }
 
-        // Usages sans pivot : couverture et ancienne colonne image des articles, image Open Graph.
+        // Usages sans pivot : couverture des articles, image Open Graph.
         $paths = $media->pluck('path')->filter()->all();
-        $articles = Article::query()->whereIn('cover_media_id', $media->modelKeys())->orWhereIn('image', $paths)->get();
+        $articles = Article::query()->whereIn('cover_media_id', $media->modelKeys())->get();
         $metas = SeoMeta::query()->with('seoable')->whereIn('og_image', $paths)->get();
 
         foreach ($media as $item) {
-            $direct = $articles->filter(fn (Article $article) => (int) $article->cover_media_id === $item->id
-                || ($item->path && $article->image === $item->path));
+            $direct = $articles->filter(fn (Article $article) => (int) $article->cover_media_id === $item->id);
             $shared = $item->path
                 ? $metas->where('og_image', $item->path)->map(fn (SeoMeta $meta) => $meta->seoable)
                 : [];

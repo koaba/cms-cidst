@@ -106,7 +106,7 @@ it('invalide le cache quand les reglages du site changent', function () {
 
 it('invalide la sidebar quand le media de couverture change', function () {
     $media = Media::factory()->create(['path' => 'articles/ancien.jpg', 'type' => 'image']);
-    $article = publishedArticle(['image' => 'articles/raw.jpg']);
+    $article = publishedArticle();
     $article->coverMedia()->associate($media)->save();
     freshRequest('/pages')->assertSee('ancien');
 

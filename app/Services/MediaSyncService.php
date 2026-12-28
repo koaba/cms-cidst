@@ -36,8 +36,8 @@ class MediaSyncService
     /* ------------------------------------------------------------------ */
 
     /**
-     * Stocke la nouvelle image à la une si un fichier est envoyé, supprime
-     * l'ancienne (en update), applique le filigrane si demandé.
+     * Stocke la nouvelle image à la une si un fichier est envoyé et applique
+     * le filigrane si demandé.
      * Retourne le chemin stocké, à rattacher avec syncCoverMedia(), ou null
      * si aucun fichier n'a été envoyé (la couverture ne change pas).
      *
@@ -46,14 +46,10 @@ class MediaSyncService
      * (qui ne gouverne que la galerie) — les deux étaient auparavant fusionnés
      * sur un seul champ partagé, ce qui empêchait de les régler séparément.
      */
-    public function syncCoverImage(Request $request, ?Article $article): ?string
+    public function syncCoverImage(Request $request): ?string
     {
         if (! $request->hasFile('image')) {
             return null;
-        }
-
-        if ($article && $article->image && ! Media::query()->where('path', $article->image)->exists()) {
-            Storage::disk('public')->delete($article->image);
         }
 
         $path = $request->file('image')->store('articles', 'public');

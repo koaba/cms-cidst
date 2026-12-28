@@ -142,10 +142,10 @@ it('convertit aussi un PNG', function () {
     Storage::disk('public')->assertMissing('pages/logo.png');
 });
 
-it('reecrit toutes les references au chemin : slider, article, image sociale et logo', function () {
+it('reecrit toutes les references au chemin : slider, image sociale et logo', function () {
     $path = cvtPut('shared/photo.jpg', cvtJpeg());
     $slider = Slider::factory()->create(['image' => $path]);
-    $article = Article::factory()->create(['image' => $path]);
+    $article = Article::factory()->create();
     $seo = new SeoMeta(['og_image' => $path]);
     $seo->seoable_type = Article::class;
     $seo->seoable_id = $article->id;
@@ -155,7 +155,6 @@ it('reecrit toutes les references au chemin : slider, article, image sociale et 
     $this->artisan('media:convert-webp --force')->assertSuccessful();
 
     expect($slider->fresh()->image)->toBe('shared/photo.webp')
-        ->and($article->fresh()->image)->toBe('shared/photo.webp')
         ->and($seo->fresh()->og_image)->toBe('shared/photo.webp')
         ->and(SiteSetting::query()->first()->logo_path)->toBe('shared/photo.webp');
     Storage::disk('public')->assertMissing($path);
@@ -311,7 +310,7 @@ it('vide le cache des pages publiques seulement quand un fichier a ete converti'
 });
 
 it('vide aussi le cache du layout public, dont la sidebar affiche les images d articles', function () {
-    Article::factory()->create(['image' => cvtPut('pages/une.jpg', cvtJpeg())]);
+    cvtMedia(cvtPut('pages/une.jpg', cvtJpeg()));
     Cache::forever(PublicLayout::CACHE_KEY, 'avant');
 
     $this->artisan('media:convert-webp --force')->assertSuccessful();

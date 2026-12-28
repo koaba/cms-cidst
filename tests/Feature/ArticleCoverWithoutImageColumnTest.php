@@ -15,7 +15,7 @@ beforeEach(function () {
 
 function articleSansColonneImage(): Article
 {
-    $article = Article::factory()->create(['published_at' => now()->subDay(), 'image' => null]);
+    $article = Article::factory()->create(['published_at' => now()->subDay()]);
     $media = Media::factory()->create(['path' => 'articles/seule-couverture.jpg', 'type' => 'image']);
     $article->coverMedia()->associate($media)->save();
 

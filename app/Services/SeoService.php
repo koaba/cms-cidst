@@ -63,10 +63,6 @@ class SeoService
             return Storage::disk('public')->url($model->coverMedia->path);
         }
 
-        if (! empty($model->image)) {
-            return Storage::disk('public')->url($model->image);
-        }
-
         if (method_exists($model, 'media')) {
             $firstMedia = $model->relationLoaded('media')
                 ? $model->media->first(fn ($media) => str_starts_with((string) $media->mime_type, 'image/'))
