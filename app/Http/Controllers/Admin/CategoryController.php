@@ -3,18 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CategoryRequest;
 use App\Models\Category;
 use App\Services\MediaSyncService;
 use App\Traits\HasOrphanMediaCleanup;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
     use HasOrphanMediaCleanup;
-
-    private const MAX_PDFS = 10;
 
     public function __construct(private MediaSyncService $mediaSync) {}
 
@@ -30,11 +27,9 @@ class CategoryController extends Controller
         return view('admin.categories.create');
     }
 
-    public function store(Request $request)
+    public function store(CategoryRequest $request)
     {
-        $validated = $this->validateCategory($request);
-
-        $category = Category::create(['name' => $validated['name']]);
+        $category = Category::create(['name' => $request->validated('name')]);
 
         $this->syncPdfs($request, $category);
 
@@ -48,11 +43,9 @@ class CategoryController extends Controller
         return view('admin.categories.edit', compact('category'));
     }
 
-    public function update(Request $request, Category $category)
+    public function update(CategoryRequest $request, Category $category)
     {
-        $validated = $this->validateCategory($request, $category);
-
-        $category->update(['name' => $validated['name']]);
+        $category->update(['name' => $request->validated('name')]);
 
         $this->syncPdfs($request, $category, isUpdate: true);
 
@@ -75,38 +68,6 @@ class CategoryController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
-
-    private function validateCategory(Request $request, ?Category $category = null): array
-    {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'pdfs' => 'nullable|array|max:'.config('media.max_pdfs'),
-            'pdfs.*' => 'file|mimes:pdf|max:'.config('media.max_pdf_upload_kb'),
-            'apply_watermark_pdfs' => 'nullable|boolean',
-            'existing_media' => 'nullable|array',
-            'existing_media.*' => 'integer|exists:media,id',
-            'delete_pdfs' => 'nullable|array',
-            'delete_pdfs.*' => [
-                'integer',
-                $category
-                    ? Rule::exists('mediables', 'media_id')
-                        ->where('mediable_type', Category::class)
-                        ->where('mediable_id', $category->id)
-                    : 'exists:media,id',
-            ],
-        ]);
-
-        $validator->after(function ($validator) use ($request, $category) {
-            $currentCount = $category ? $category->media()->count() : 0;
-            $toDelete = count((array) $request->input('delete_pdfs'));
-            $incoming = count($request->file('pdfs', [])) + count((array) $request->input('existing_media'));
-            if (($currentCount - $toDelete + $incoming) > config('media.max_pdfs')) {
-                $validator->errors()->add('pdfs', 'Une catégorie ne peut pas avoir plus de '.config('media.max_pdfs').' documents PDF.');
-            }
-        });
-
-        return $validator->validate();
-    }
 
     private function syncPdfs(Request $request, Category $category, bool $isUpdate = false): void
     {

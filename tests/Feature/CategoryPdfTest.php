@@ -153,3 +153,18 @@ it('refuse la creation d\'une categorie sans nom', function () {
     $response->assertSessionHasErrors(['name']);
     $this->assertDatabaseCount('categories', 0);
 });
+
+it('refuse un depassement du nombre maximal de PDF sur une categorie', function () {
+    Storage::fake('public');
+    config(['media.max_pdfs' => 1]);
+    $files = [
+        UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'),
+        UploadedFile::fake()->create('b.pdf', 10, 'application/pdf'),
+    ];
+
+    $this->actingAs(actingAsAdminCategory())
+        ->post('/admin/categories', ['name' => 'Trop de PDF', 'pdfs' => $files])
+        ->assertSessionHasErrors('pdfs');
+
+    expect(Category::count())->toBe(0);
+});

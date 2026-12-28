@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\SliderRequest;
 use App\Models\Media;
 use App\Models\Slider;
-use App\Rules\SafeLinkUrl;
 use App\Services\MediaUploader;
 use App\Traits\HasOrphanMediaCleanup;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class SliderController extends Controller
 {
@@ -31,9 +30,9 @@ class SliderController extends Controller
         return view('admin.sliders.create', compact('remainingSlots'));
     }
 
-    public function store(Request $request)
+    public function store(SliderRequest $request)
     {
-        $validated = $this->validateSlider($request);
+        $validated = $request->validated();
 
         if (Slider::count() >= config('display.max_sliders')) {
             return back()
@@ -59,9 +58,9 @@ class SliderController extends Controller
         return view('admin.sliders.edit', compact('slider'));
     }
 
-    public function update(Request $request, Slider $slider)
+    public function update(SliderRequest $request, Slider $slider)
     {
-        $validated = $this->validateSlider($request, isUpdate: true);
+        $validated = $request->validated();
 
         $validated['is_active'] = $request->boolean('is_active');
         $validated['order'] = $validated['order'] ?? 0;
@@ -95,28 +94,6 @@ class SliderController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
-
-    private function validateSlider(Request $request, bool $isUpdate = false): array
-    {
-        $validator = Validator::make($request->all(), [
-            'title' => 'required|string|max:255',
-            'subtitle' => 'nullable|string|max:255',
-            'image' => 'nullable|image|max:2048',
-            'existing_media_id' => 'nullable|integer|exists:media,id',
-            'link_url' => ['nullable', 'string', 'max:255', new SafeLinkUrl],
-            'order' => 'nullable|integer',
-            'is_active' => 'boolean',
-        ]);
-
-        $validator->after(function ($validator) use ($request, $isUpdate) {
-            $hasNewImage = $request->hasFile('image') || $request->filled('existing_media_id');
-            if (! $isUpdate && ! $hasNewImage) {
-                $validator->errors()->add('image', 'Une image est requise : uploadez un fichier ou choisissez-en une depuis la médiathèque.');
-            }
-        });
-
-        return $validator->validate();
-    }
 
     /**
      * Retourne [path, Media] selon que l'image vient d'un upload direct
