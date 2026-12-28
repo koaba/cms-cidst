@@ -19,6 +19,18 @@ parameters:
 			path: app/Http/Controllers/Admin/ArticleController.php
 
 		-
+			message: '#^Relation ''pageViews'' is not found in App\\Models\\Article model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ArticleController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Article model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ArticleController.php
+
+		-
 			message: '#^Relation ''videoMedia'' is not found in App\\Models\\Article model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
@@ -28,12 +40,6 @@ parameters:
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:media\(\)\.$#'
 			identifier: method.notFound
 			count: 2
-			path: app/Http/Controllers/Admin/CategoryController.php
-
-		-
-			message: '#^Constant App\\Http\\Controllers\\Admin\\CategoryController\:\:MAX_PDFS is unused\.$#'
-			identifier: classConstant.unused
-			count: 1
 			path: app/Http/Controllers/Admin/CategoryController.php
 
 		-
@@ -187,42 +193,6 @@ parameters:
 			path: app/Http/Controllers/HomeController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Article\:\:\$coverMedia\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/ArticleDeleter.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Article\:\:\$diaporamas\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/ArticleDeleter.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Article\:\:\$videos\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/ArticleDeleter.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:media\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: app/Services/ArticleDeleter.php
-
-		-
-			message: '#^Relation ''diaporamas'' is not found in App\\Models\\Article model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/ArticleDeleter.php
-
-		-
-			message: '#^Relation ''media'' is not found in App\\Models\\Slider model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Support/PublicSliders.php
-
-		-
 			message: '#^Relation ''category'' is not found in App\\Models\\PdfDocument model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
@@ -319,6 +289,36 @@ parameters:
 			path: app/Models/PageBlock.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\Article\:\:\$coverMedia\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ArticleDeleter.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Article\:\:\$diaporamas\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ArticleDeleter.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Article\:\:\$videos\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ArticleDeleter.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:media\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/ArticleDeleter.php
+
+		-
+			message: '#^Relation ''diaporamas'' is not found in App\\Models\\Article model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ArticleDeleter.php
+
+		-
 			message: '#^Relation ''pageViews'' is not found in App\\Models\\Article model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
@@ -379,12 +379,6 @@ parameters:
 			path: app/Services/PageBuilder/BlockApplier.php
 
 		-
-			message: '#^Parameter \#1 \$block of method App\\Services\\PageBuilder\\BlockApplier\:\:deleteWithChildren\(\) expects App\\Models\\PageBlock, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/PageBuilder/BlockApplier.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\PageBlock\:\:\$media\.$#'
 			identifier: property.notFound
 			count: 2
@@ -399,6 +393,12 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
 			identifier: property.notFound
+			count: 1
+			path: app/Services/PageBuilder/BlockApplier.php
+
+		-
+			message: '#^Parameter \#1 \$block of method App\\Services\\PageBuilder\\BlockApplier\:\:deleteWithChildren\(\) expects App\\Models\\PageBlock, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Services/PageBuilder/BlockApplier.php
 
@@ -457,6 +457,12 @@ parameters:
 			path: app/Services/SitemapUrlBuilder.php
 
 		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Category\>\:\:listed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/SitemapUrlBuilder.php
+
+		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:publicUrl\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -465,6 +471,18 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/SitemapUrlBuilder.php
+
+		-
+			message: '#^Relation ''articles'' is not found in App\\Models\\Category model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/SitemapUrlBuilder.php
+
+		-
+			message: '#^Relation ''documents'' is not found in App\\Models\\PdfCategory model\.$#'
+			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/SitemapUrlBuilder.php
 
@@ -509,6 +527,12 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Support/PublicPageCache.php
+
+		-
+			message: '#^Relation ''media'' is not found in App\\Models\\Slider model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Support/PublicSliders.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: \(object\{content\: string, link_url\: string\|null\}&stdClass\), Closure\(App\\Models\\NewsTicker\)\: \(object\{content\: string, link_url\: string\|null\}&stdClass\) given\.$#'
