@@ -23,7 +23,6 @@ beforeEach(function () {
 
 it('garde la validation dans des FormRequest (dette figee)', function () {
     $debt = [
-        'Admin/BackupController.php',
         'Admin/MediaController.php',
         'Auth/ConfirmablePasswordController.php',
         'Auth/NewPasswordController.php',
