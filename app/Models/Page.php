@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasPageViews;
 use App\Concerns\HasPublicVisibility;
 use App\Concerns\HasSeo;
 use App\Contracts\HasPublicUrl;
@@ -15,7 +16,7 @@ use Illuminate\Support\Str;
 
 class Page extends Model implements HasPublicUrl
 {
-    use HasFactory, HasPublicVisibility, HasSeo;
+    use HasFactory, HasPageViews, HasPublicVisibility, HasSeo;
 
     protected $fillable = ['title', 'slug', 'content', 'user_id', 'is_published', 'published_at'];
 
