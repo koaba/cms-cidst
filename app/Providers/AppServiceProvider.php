@@ -3,11 +3,13 @@
 namespace App\Providers;
 
 use App\Models\Article;
+use App\Models\Category;
 use App\Models\Media;
 use App\Models\Menu;
 use App\Models\NewsTicker;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Models\PdfCategory;
 use App\Models\PdfDocument;
 use App\Models\SeoMeta;
 use App\Models\SiteSetting;
@@ -56,6 +58,8 @@ class AppServiceProvider extends ServiceProvider
             $model::observe(PublicPageCacheObserver::class);
         }
 
+        Category::observe(SitemapCacheObserver::class);
+        PdfCategory::observe(SitemapCacheObserver::class);
         Page::observe(SitemapCacheObserver::class);
         Article::observe(SitemapCacheObserver::class);
         PdfDocument::observe(SitemapCacheObserver::class);
