@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\BackupScope;
 use App\Enums\BackupStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StartBackupRequest;
 use App\Http\Requests\Admin\UpdateBackupSettingsRequest;
 use App\Models\Backup;
 use App\Models\ContactMessage;
@@ -17,7 +18,6 @@ use App\Services\Backup\RestoreRequest;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -54,10 +54,8 @@ class BackupController extends Controller
         ]);
     }
 
-    public function store(Request $request, RestoreRequest $restore): RedirectResponse
+    public function store(StartBackupRequest $request, RestoreRequest $restore): RedirectResponse
     {
-        $request->validate(['scope' => ['nullable', Rule::enum(BackupScope::class)]]);
-
         if ($restore->isActive()) {
             return back()->with('error', 'Une restauration est en attente ou en cours : les sauvegardes sont suspendues.');
         }
