@@ -81,9 +81,9 @@ it('enregistre un bloc sliders depuis le builder avec des valeurs numeriques', f
         'data' => ['max_slides' => '3', 'autoplay' => true, 'autoplay_interval' => '6', 'design' => ['padding' => 'lg']],
     ]])->assertOk();
 
-    expect($this->page->blocks()->firstOrFail()->data)->toBe([
+    expect(triParCles($this->page->blocks()->firstOrFail()->data))->toBe(triParCles([
         'max_slides' => 3, 'autoplay' => true, 'autoplay_interval' => 6, 'design' => ['padding' => 'lg'],
-    ]);
+    ]));
 });
 
 it('refuse un nombre de diapositives invalide sur le bon champ du builder', function () {
