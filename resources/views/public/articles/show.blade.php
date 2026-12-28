@@ -2,18 +2,18 @@
     <a href="{{ route('blog.index') }}" class="text-cidst-primary hover:underline">&larr; Retour au blog</a>
     <h1 class="text-3xl font-display font-bold mt-4 mb-2 text-cidst-text">{{ $article->title }}</h1>
     <p class="text-cidst-muted mb-6">{{ $article->published_at?->format('d/m/Y') }} - {{ $article->user->name }}</p>
-           @if ($article->image)
+           @if ($article->coverUrl())
     <script type="application/json" id="diaporama-data-featured">
         {!! json_encode([[
-            'url' => Storage::url($article->image),
-            'thumbnail_url' => Storage::url($article->image),
+            'url' => $article->coverUrl(),
+            'thumbnail_url' => $article->coverUrl(),
             'alt' => $article->title,
         ]], JSON_HEX_TAG | JSON_HEX_AMP) !!}
     </script>
     @if ($article->coverMedia)
 <x-media-img :media="$article->coverMedia" :alt="$article->title" :priority="true" sizes="(min-width: 768px) 768px, 100vw" onclick="openLightbox('featured', 0)" class="w-full aspect-video max-h-[500px] object-cover rounded mb-6 cursor-pointer" />
 @else
-<img src="{{ Storage::url($article->image) }}" alt="{{ $article->title }}"
+<img src="{{ $article->coverUrl() }}" alt="{{ $article->title }}"
          onclick="openLightbox('featured', 0)"
          fetchpriority="high" decoding="async" class="w-full aspect-video max-h-[500px] object-cover rounded mb-6 cursor-pointer">
 @endif
