@@ -70,8 +70,7 @@ class Media extends Model
     {
         $query->doesntHave('mediables')
             ->whereNotIn('id', Article::query()->whereNotNull('cover_media_id')->select('cover_media_id'))
-            ->where(fn (Builder $q) => $q->whereNull('path')
-                ->orWhereNotIn('path', SeoMeta::query()->whereNotNull('og_image')->select('og_image')));
+            ->whereNotIn('id', SeoMeta::query()->whereNotNull('og_media_id')->select('og_media_id'));
     }
 
     /**
@@ -99,15 +98,13 @@ class Media extends Model
         }
 
         // Usages sans pivot : couverture des articles, image Open Graph.
-        $paths = $media->pluck('path')->filter()->all();
         $articles = Article::query()->whereIn('cover_media_id', $media->modelKeys())->get();
-        $metas = SeoMeta::query()->with('seoable')->whereIn('og_image', $paths)->get();
+        $metas = SeoMeta::query()->with('seoable')->whereIn('og_media_id', $media->modelKeys())->get();
 
         foreach ($media as $item) {
             $direct = $articles->filter(fn (Article $article) => (int) $article->cover_media_id === $item->id);
-            $shared = $item->path
-                ? $metas->where('og_image', $item->path)->map(fn (SeoMeta $meta) => $meta->seoable)
-                : [];
+            $shared = $metas->filter(fn (SeoMeta $meta) => (int) $meta->og_media_id === $item->id)
+                ->map(fn (SeoMeta $meta) => $meta->seoable);
 
             $item->preloadedUsages = collect($item->mediables)
                 ->map(fn ($pivot) => $models[$pivot->mediable_type][$pivot->mediable_id] ?? null)

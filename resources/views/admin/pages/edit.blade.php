@@ -50,4 +50,6 @@
             <a href="{{ route('admin.pages.index') }}" class="btn btn-ghost">Annuler</a>
         </div>
     </form>
+
+    <x-admin.media-picker />
 </x-admin.layout>

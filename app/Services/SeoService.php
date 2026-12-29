@@ -54,7 +54,7 @@ class SeoService
 
     public static function image(Model $model): ?string
     {
-        $manual = $model->seo?->og_image;
+        $manual = $model->seo?->ogMedia?->path;
         if ($manual) {
             return Storage::disk('public')->url($manual);
         }
