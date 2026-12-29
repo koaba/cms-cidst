@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\ImageMedia;
 use App\Rules\SafeLinkUrl;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,7 +25,7 @@ class SliderRequest extends FormRequest
             'title' => 'required|string|max:255',
             'subtitle' => 'nullable|string|max:255',
             'image' => 'nullable|image|max:2048',
-            'existing_media_id' => 'nullable|integer|exists:media,id',
+            'existing_media_id' => ['nullable', 'integer', new ImageMedia],
             'link_url' => ['nullable', 'string', 'max:255', new SafeLinkUrl],
             'order' => 'nullable|integer',
             'is_active' => 'boolean',
