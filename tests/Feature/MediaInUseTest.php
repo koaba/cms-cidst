@@ -34,7 +34,7 @@ it('considere un media sans aucun usage comme non utilise', function () {
 
 it('considere utilise un media rattache par le pivot mediables', function () {
     $media = inUseMedia();
-    $slider = Slider::create(['title' => 'S', 'image' => $media->path, 'order' => 0, 'is_active' => true]);
+    $slider = Slider::create(['title' => 'S', 'order' => 0, 'is_active' => true]);
     $slider->media()->attach($media->id, ['order' => 0]);
 
     expect(inUseOrNull($media))->toBe(true);

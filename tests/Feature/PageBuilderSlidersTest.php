@@ -28,7 +28,6 @@ function pbslSliders(int $count, int $inactive = 0): void
     foreach (range(1, $count + $inactive) as $i) {
         Slider::create([
             'title' => 'Diapo numero '.$i,
-            'image' => 'sliders/pbsl-'.$i.'.jpg',
             'order' => $i,
             'is_active' => $i <= $count,
         ]);

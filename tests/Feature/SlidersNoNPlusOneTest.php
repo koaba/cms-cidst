@@ -16,7 +16,7 @@ function seedSlidersForQueryCount(int $count): void
 {
     foreach (range(1, $count) as $i) {
         $path = 'sliders/query-count-'.$i.'.jpg';
-        $slider = Slider::create(['title' => 'Slide '.$i, 'image' => $path, 'order' => $i, 'is_active' => true]);
+        $slider = Slider::create(['title' => 'Slide '.$i, 'order' => $i, 'is_active' => true]);
         $slider->media()->attach(
             Media::factory()->create(['path' => $path, 'type' => 'image', 'width' => 2000, 'height' => 1000]),
             ['order' => 0]

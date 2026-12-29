@@ -33,7 +33,6 @@ it('ne supprime pas un media encore couverture d un article quand son slider est
 
     $slider = Slider::create([
         'title' => 'Slider partage',
-        'image' => $media->path,
         'order' => 0,
         'is_active' => true,
     ]);
@@ -81,7 +80,7 @@ it('conserve l ancienne couverture remplacee si un slider l utilise encore', fun
     $article = Article::factory()->create();
     $article->coverMedia()->associate($old)->save();
 
-    $slider = Slider::create(['title' => 'S', 'image' => $old->path, 'order' => 0, 'is_active' => true]);
+    $slider = Slider::create(['title' => 'S', 'order' => 0, 'is_active' => true]);
     $slider->media()->attach($old->id, ['order' => 0]);
 
     $this->actingAs($this->admin)->put(route('admin.articles.update', $article), [
@@ -108,7 +107,7 @@ it('conserve le media et son fichier quand l article supprime etait sa couvertur
     $article = Article::factory()->create();
     $article->coverMedia()->associate($media)->save();
 
-    $slider = Slider::create(['title' => 'S', 'image' => $media->path, 'order' => 0, 'is_active' => true]);
+    $slider = Slider::create(['title' => 'S', 'order' => 0, 'is_active' => true]);
     $slider->media()->attach($media->id, ['order' => 0]);
 
     $this->actingAs($this->admin)->delete(route('admin.articles.destroy', $article))->assertSessionHasNoErrors();
