@@ -67,7 +67,7 @@ it('conserve un media utilise sans pivot', function (Closure $lier) {
     Storage::disk('public')->assertExists('media/couverture.jpg');
 })->with([
     'couverture (cover_media_id)' => [fn (Article $article, Media $media) => $article->coverMedia()->associate($media)->save()],
-    'image Open Graph' => [fn (Article $article, Media $media) => $article->seo()->create(['og_image' => $media->path])],
+    'image Open Graph' => [fn (Article $article, Media $media) => $article->seo()->create(['og_media_id' => $media->id])],
 ]);
 
 it('ne fait rien sur une mediatheque vide', function () {

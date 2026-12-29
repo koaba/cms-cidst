@@ -19,6 +19,8 @@
             @error('seo.canonical_url') <p class="text-cidst-danger text-sm">{{ $message }}</p> @enderror
         </div>
 
+        @include('admin.partials.og-image-field')
+
         <label class="label cursor-pointer justify-start gap-3">
             <input type="hidden" name="seo[no_index]" value="0">
             <input type="checkbox" name="seo[no_index]" value="1" class="checkbox"

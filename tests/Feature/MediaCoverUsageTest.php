@@ -10,7 +10,7 @@ beforeEach(fn () => Bus::fake([ProcessMediaImage::class]));
 
 dataset('mcLiens', [
     'couverture' => [fn (Article $article, Media $media) => $article->coverMedia()->associate($media)->save()],
-    'Open Graph' => [fn (Article $article, Media $media) => $article->seo()->create(['og_image' => $media->path])],
+    'Open Graph' => [fn (Article $article, Media $media) => $article->seo()->create(['og_media_id' => $media->id])],
 ]);
 
 it('affiche dans la mediatheque l article qui utilise un media sans pivot', function (Closure $lier) {

@@ -61,16 +61,16 @@ it('prefere l image og manuelle a la couverture et a la galerie', function () {
     $cover = Media::factory()->create(['path' => 'articles/cover.jpg']);
     $article->coverMedia()->associate($cover)->save();
     seoGalleryMedia($article, 'articles/gallery/a.jpg', 'image/jpeg', 0);
-    $article->seo()->create(['og_image' => 'seo/manuelle.jpg']);
+    $article->seo()->create(['og_media_id' => Media::factory()->create(['path' => 'seo/manuelle.jpg'])->id]);
 
     expect(SeoService::image($article->fresh()))->toBe(seoUrl('seo/manuelle.jpg'));
 });
 
-it('ignore une og_image manuelle vide', function () {
+it('ignore une image de partage non choisie', function () {
     $article = Article::factory()->create();
     $cover = Media::factory()->create(['path' => 'articles/cover.jpg']);
     $article->coverMedia()->associate($cover)->save();
-    $article->seo()->create(['og_image' => null]);
+    $article->seo()->create(['og_media_id' => null]);
 
     expect(SeoService::image($article->fresh()))->toBe(seoUrl('articles/cover.jpg'));
 });
