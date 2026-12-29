@@ -109,3 +109,16 @@ it('s arrete sans rien modifier si un fichier manque', function () {
     expect(fn () => ogMigration()->up())->toThrow(RuntimeException::class, 'seo/absente.jpg')
         ->and(Schema::hasColumn('seo_metas', 'og_media_id'))->toBeFalse();
 })->skip(fn () => DB::connection()->getDriverName() !== 'sqlite', 'DDL hors transaction sur MySQL');
+
+it('deplie le bloc SEO par un element natif, ouvert en cas d erreur', function () {
+    $url = route('admin.articles.edit', Article::factory()->create());
+
+    $this->actingAs(adminUser())->get($url)
+        ->assertSee('<details class="collapse collapse-arrow bg-base-200 mt-6"', false)
+        ->assertSee('<summary class="collapse-title font-medium">Référencement (SEO)</summary>', false)
+        ->assertDontSee('mt-6" open', false);
+
+    $this->from($url)->followingRedirects()
+        ->put(str_replace('/edit', '', $url), ['title' => 'T', 'content' => 'C', 'seo' => ['canonical_url' => 'faux']])
+        ->assertSee('mt-6" open', false);
+});

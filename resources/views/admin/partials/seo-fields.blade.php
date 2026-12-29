@@ -1,6 +1,6 @@
-<div class="collapse collapse-arrow bg-base-200 mt-6">
-    <input type="checkbox" />
-    <div class="collapse-title font-medium">Référencement (SEO)</div>
+{{-- <details> natif : toute la barre est cliquable, au clavier aussi. --}}
+<details class="collapse collapse-arrow bg-base-200 mt-6" {{ $errors->has('seo.*') ? 'open' : '' }}>
+    <summary class="collapse-title font-medium">Référencement (SEO)</summary>
     <div class="collapse-content flex flex-col gap-4">
         <input type="text" name="seo[meta_title]"
                value="{{ old('seo.meta_title', $model?->seo?->meta_title) }}"
@@ -28,4 +28,4 @@
             <span class="label-text">Ne pas indexer (noindex, retirée du sitemap)</span>
         </label>
     </div>
-</div>
+</details>
