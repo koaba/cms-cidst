@@ -22,7 +22,7 @@ class SliderController extends Controller
 
     public function index()
     {
-        $sliders = Slider::orderBy('order')->get();
+        $sliders = Slider::with('media')->orderBy('order')->get();
 
         return view('admin.sliders.index', compact('sliders'));
     }

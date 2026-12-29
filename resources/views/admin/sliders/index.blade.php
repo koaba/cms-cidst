@@ -23,7 +23,13 @@
         <tbody>
             @foreach($sliders as $slider)
                 <tr class="border-b">
-                    <td class="p-2"><img src="{{ Storage::url($slider->image) }}" class="w-20 h-12 object-cover"></td>
+                    <td class="p-2">
+                        @if($cover = $slider->cover())
+                            <x-media-img :media="$cover" :alt="$slider->title" sizes="5rem" class="w-20 h-12 object-cover" />
+                        @else
+                            <span class="text-sm text-base-content/60">Aucune image</span>
+                        @endif
+                    </td>
                     <td class="p-2">{{ $slider->title }}</td>
                     <td class="p-2">{{ $slider->order }}</td>
                     <td class="p-2">{{ $slider->is_active ? 'Actif' : 'Inactif' }}</td>
