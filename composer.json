@@ -90,6 +90,11 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-2q83-1815-s24b": "TCPDF < 7 : SSRF sur ressources distantes. Seul usage : filigrane avec logo local (WatermarkService). A retirer a la migration vers TCPDF 7."
+            }
         }
     },
     "minimum-stability": "stable",
