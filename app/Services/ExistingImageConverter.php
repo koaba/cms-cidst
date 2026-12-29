@@ -21,16 +21,11 @@ class ExistingImageConverter
 {
     private const EXTENSIONS = ['jpg', 'jpeg', 'png'];
 
-    /** Colonnes (hors medias et logo) qui stockent un chemin brut du disque public. */
-    private const PATH_COLUMNS = [
-        'sliders' => 'image',
-    ];
-
     public function __construct(private ImageOptimizer $optimizer) {}
 
     /**
      * Chemins distincts des JPEG et PNG existants sur le disque, references par un media,
-     * le logo du site ou un slider.
+     * ou le logo du site.
      *
      * @return list<string>
      */
@@ -40,10 +35,6 @@ class ExistingImageConverter
 
         $paths = Media::query()->where('type', 'image')->whereNotNull('path')->pluck('path')
             ->merge(DB::table('site_settings')->whereNotNull('logo_path')->pluck('logo_path'));
-
-        foreach (self::PATH_COLUMNS as $table => $column) {
-            $paths = $paths->merge(DB::table($table)->whereNotNull($column)->pluck($column));
-        }
 
         return $paths
             ->map(fn ($path) => (string) $path)
@@ -114,10 +105,6 @@ class ExistingImageConverter
             ] + $dimensions);
 
             $converted[] = ['media' => $media, 'stale' => $stale];
-        }
-
-        foreach (self::PATH_COLUMNS as $table => $column) {
-            DB::table($table)->where($column, $old)->update([$column => $new]);
         }
 
         // Par le modele : l'enregistrement vide le cache des reglages du site.

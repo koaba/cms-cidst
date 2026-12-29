@@ -69,7 +69,7 @@ it('affiche le petit titre au-dessus du titre d un bloc colonnes', function () {
 });
 
 it('affiche le petit titre d un bloc sliders quand il a des diapositives', function () {
-    Slider::create(['title' => 'Diapo', 'image' => 'sliders/pbet-1.jpg', 'order' => 1, 'is_active' => true]);
+    Slider::create(['title' => 'Diapo', 'order' => 1, 'is_active' => true]);
     $this->page->blocks()->create(['type' => 'sliders', 'data' => ['etiquette' => 'Actualites en images'], 'order' => 0]);
 
     $this->get(route('pages.show', $this->page))->assertOk()->assertSee('// Actualites en images', false);

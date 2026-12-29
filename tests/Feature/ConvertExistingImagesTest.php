@@ -142,20 +142,21 @@ it('convertit aussi un PNG', function () {
 
 it('reecrit toutes les references au chemin : slider et logo', function () {
     $path = cvtPut('shared/photo.jpg', cvtJpeg());
-    $slider = Slider::factory()->create(['image' => $path]);
+    $slider = Slider::factory()->create();
+    $slider->media()->attach(cvtMedia($path), ['order' => 0]);
     SiteSetting::current()->update(['logo_path' => $path]);
 
     $this->artisan('media:convert-webp --force')->assertSuccessful();
 
-    expect($slider->fresh()->image)->toBe('shared/photo.webp')
+    expect($slider->fresh()->cover()->path)->toBe('shared/photo.webp')
         ->and(SiteSetting::query()->first()->logo_path)->toBe('shared/photo.webp');
     Storage::disk('public')->assertMissing($path);
 });
 
 it('convertit un fichier cite une seule fois meme s il est reference partout', function () {
     $path = cvtPut('shared/photo.jpg', cvtJpeg());
-    cvtMedia($path);
-    Slider::factory()->create(['image' => $path]);
+    Slider::factory()->create()->media()->attach(cvtMedia($path), ['order' => 0]);
+    SiteSetting::current()->update(['logo_path' => $path]);
 
     $this->artisan('media:convert-webp --force')
         ->expectsOutputToContain('1 image(s) convertie(s)')
@@ -294,7 +295,7 @@ it('vide le cache des pages publiques seulement quand un fichier a ete converti'
     $this->artisan('media:convert-webp --force')->assertSuccessful();
     expect(Cache::get('public.pages.version'))->toBe('avant');
 
-    Slider::factory()->create(['image' => cvtPut('pages/seul.jpg', cvtJpeg())]);
+    cvtMedia(cvtPut('pages/seul.jpg', cvtJpeg()));
     Cache::forever('public.pages.version', 'avant');
 
     $this->artisan('media:convert-webp --force')->assertSuccessful();

@@ -19,7 +19,7 @@ function sliderImageMedia(string $path, string $mime = 'image/jpeg'): Media
 
 function sliderAvecImage(Media $media): Slider
 {
-    $slider = Slider::factory()->create(['image' => $media->path]);
+    $slider = Slider::factory()->create();
     $slider->media()->attach($media->id, ['order' => 0]);
 
     return $slider;
@@ -52,7 +52,6 @@ it("supprime l'ancienne image devenue inutilisee", function () {
     choisirImageSlider($slider, $new)->assertRedirect(route('admin.sliders.index'));
 
     expect($slider->media()->pluck('media.id')->all())->toBe([$new->id])
-        ->and($slider->fresh()->image)->toBe('sliders/nouvelle.jpg')
         ->and(Media::find($old->id))->toBeNull();
     Storage::disk('public')->assertMissing('sliders/ancienne.jpg');
 });

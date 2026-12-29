@@ -28,13 +28,9 @@ it('cree un slider via upload direct de fichier', function () {
 
     $slider = Slider::where('title', 'Slider test')->first();
     expect($slider)->not->toBeNull();
-    expect($slider->image)->not->toBeNull();
-
-    Storage::disk('public')->assertExists($slider->image);
-
-    $media = Media::where('path', $slider->image)->first();
+    $media = $slider->cover();
     expect($media)->not->toBeNull();
-    expect($slider->media()->where('media.id', $media->id)->exists())->toBeTrue();
+    Storage::disk('public')->assertExists($media->path);
 });
 
 it('cree un slider via selection depuis la mediatheque', function () {
@@ -63,7 +59,7 @@ it('cree un slider via selection depuis la mediatheque', function () {
 
     $slider = Slider::where('title', 'Slider depuis mediatheque')->first();
     expect($slider)->not->toBeNull();
-    expect($slider->image)->toBe($path);
+    expect($slider->cover()->id)->toBe($media->id);
 });
 
 it('refuse la creation d\'un slider sans image', function () {

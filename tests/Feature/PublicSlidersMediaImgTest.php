@@ -15,7 +15,7 @@ beforeEach(function () {
 function sliderWithMedia(string $title, int $order, ?array $mediaAttributes): Slider
 {
     $path = 'sliders/'.strtolower($title).'.jpg';
-    $slider = Slider::create(['title' => $title, 'image' => $path, 'order' => $order, 'is_active' => true]);
+    $slider = Slider::create(['title' => $title, 'order' => $order, 'is_active' => true]);
 
     if ($mediaAttributes !== null) {
         $slider->media()->attach(Media::factory()->create($mediaAttributes + ['path' => $path, 'type' => 'image']), ['order' => 0]);
@@ -56,14 +56,12 @@ it("affiche le carrousel de l'accueil via srcset, premier slide prioritaire", fu
         ->not->toContain('fetchpriority="high"');
 });
 
-it('lit les images par la mediatheque, jamais par la colonne', function (string $route) {
+it('lit les images par la mediatheque', function (string $route) {
     $slider = sliderWithMedia('Alpha', 0, ['path' => 'sliders/mediatheque.jpg']);
-    $slider->update(['image' => 'sliders/colonne.jpg']);
 
     $this->actingAs(adminUser())->get(route($route, $route === 'admin.sliders.edit' ? $slider : []))
         ->assertOk()
-        ->assertSee('sliders/mediatheque.jpg', false)
-        ->assertDontSee('sliders/colonne.jpg', false);
+        ->assertSee('sliders/mediatheque.jpg', false);
 })->with(['home', 'sliders.index', 'admin.sliders.index', 'admin.sliders.edit']);
 
 it("n'affiche aucune image pour un slider sans media", function (string $url) {

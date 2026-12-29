@@ -222,7 +222,7 @@ it('refuse de creer la page sans aucun utilisateur', function () {
 it('donne une page d accueil complete une fois publiee et choisie', function () {
     adminUser();
     hcpReglages();
-    Slider::create(['title' => 'Diapo de test', 'image' => 'sliders/hcp.jpg', 'order' => 1, 'is_active' => true]);
+    Slider::create(['title' => 'Diapo de test', 'order' => 1, 'is_active' => true]);
     hcpLance();
 
     $page = hcpPage();

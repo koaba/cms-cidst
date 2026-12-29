@@ -10,7 +10,7 @@ class Slider extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['title', 'subtitle', 'image', 'link_url', 'order', 'is_active'];
+    protected $fillable = ['title', 'subtitle', 'link_url', 'order', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];
 

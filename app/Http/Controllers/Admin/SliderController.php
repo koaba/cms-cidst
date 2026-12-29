@@ -36,7 +36,7 @@ class SliderController extends Controller
 
     public function store(SliderRequest $request)
     {
-        $validated = $request->validated();
+        $validated = $request->safe()->except(['image', 'existing_media_id']);
 
         if (Slider::count() >= config('display.max_sliders')) {
             return back()
@@ -46,10 +46,8 @@ class SliderController extends Controller
 
         $media = $this->resolveImage($request);
 
-        $validated['image'] = $media->path;
         $validated['is_active'] = $request->boolean('is_active');
         $validated['order'] = $validated['order'] ?? 0;
-        unset($validated['existing_media_id']);
 
         $slider = Slider::create($validated);
         $slider->media()->attach($media->id, ['order' => 0]);
@@ -64,16 +62,15 @@ class SliderController extends Controller
 
     public function update(SliderRequest $request, Slider $slider)
     {
-        $validated = $request->validated();
+        $validated = $request->safe()->except(['image', 'existing_media_id']);
 
         $validated['is_active'] = $request->boolean('is_active');
         $validated['order'] = $validated['order'] ?? 0;
 
         if ($request->hasFile('image') || $request->filled('existing_media_id')) {
-            $validated['image'] = $this->replaceImage($slider, $this->resolveImage($request))->path;
+            $this->replaceImage($slider, $this->resolveImage($request));
         }
 
-        unset($validated['existing_media_id']);
         $slider->update($validated);
 
         return redirect()->route('admin.sliders.index')->with('success', 'Slider mis à jour.');
@@ -98,7 +95,7 @@ class SliderController extends Controller
      * Attache la nouvelle image AVANT de purger l'ancienne : rechoisir l'image
      * actuelle ne doit pas supprimer son fichier.
      */
-    private function replaceImage(Slider $slider, Media $media): Media
+    private function replaceImage(Slider $slider, Media $media): void
     {
         $previous = $slider->media()->get();
 
@@ -109,8 +106,6 @@ class SliderController extends Controller
                 $old->delete();
             }
         }
-
-        return $media;
     }
 
     /** Image envoyee par le formulaire, ou choisie dans la mediatheque. */
