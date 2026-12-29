@@ -48,7 +48,7 @@ it('considere utilise un media couverture d un article', function () {
     expect(inUseOrNull($media))->toBe(true);
 });
 
-it('considere utilise un media dont le chemin est dans seo_metas.og_image', function () {
+it('considere utilise un media choisi comme image de partage', function () {
     $media = inUseMedia();
     $article = Article::factory()->create();
     $article->seo()->create(['og_media_id' => $media->id]);
