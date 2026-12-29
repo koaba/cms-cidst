@@ -21,10 +21,6 @@ function expectedRawImgCounts(): array
         'components/news-ticker.blade.php' => 1,
         // Logo du filigrane, decoratif (alt vide, aria-hidden).
         'components/watermark-overlay.blade.php' => 1,
-        // Repli des sliders sans media (teste dans PublicSlidersMediaImgTest).
-        'welcome.blade.php' => 1,
-        'public/sliders/index.blade.php' => 1,
-        'pages/blocks/_sliders.blade.php' => 1,
         // show : miniature PDF, miniature YouTube externe, lightbox rempli en JavaScript.
         'public/articles/show.blade.php' => 3,
         // Miniatures de PDF deja reduites, taille fixe.

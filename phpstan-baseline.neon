@@ -187,12 +187,6 @@ parameters:
 			path: app/Http/Controllers/Auth/VerifyEmailController.php
 
 		-
-			message: '#^Relation ''media'' is not found in App\\Models\\Slider model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/HomeController.php
-
-		-
 			message: '#^Relation ''category'' is not found in App\\Models\\PdfDocument model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
@@ -209,12 +203,6 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/PdfDocumentController.php
-
-		-
-			message: '#^Relation ''media'' is not found in App\\Models\\Slider model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/SliderController.php
 
 		-
 			message: '#^Match arm comparison between ''image'' and ''image'' is always true\.$#'
@@ -521,12 +509,6 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Support/PublicPageCache.php
-
-		-
-			message: '#^Relation ''media'' is not found in App\\Models\\Slider model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Support/PublicSliders.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: \(object\{content\: string, link_url\: string\|null\}&stdClass\), Closure\(App\\Models\\NewsTicker\)\: \(object\{content\: string, link_url\: string\|null\}&stdClass\) given\.$#'

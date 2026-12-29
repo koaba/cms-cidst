@@ -56,16 +56,21 @@ it("affiche le carrousel de l'accueil via srcset, premier slide prioritaire", fu
         ->not->toContain('fetchpriority="high"');
 });
 
-it("garde l'image brute d'un slider sans media, premier slide prioritaire", function () {
+it('lit les images par la mediatheque, jamais par la colonne', function (string $route) {
+    $slider = sliderWithMedia('Alpha', 0, ['path' => 'sliders/mediatheque.jpg']);
+    $slider->update(['image' => 'sliders/colonne.jpg']);
+
+    $this->actingAs(adminUser())->get(route($route, $route === 'admin.sliders.edit' ? $slider : []))
+        ->assertOk()
+        ->assertSee('sliders/mediatheque.jpg', false)
+        ->assertDontSee('sliders/colonne.jpg', false);
+})->with(['home', 'sliders.index', 'admin.sliders.index', 'admin.sliders.edit']);
+
+it("n'affiche aucune image pour un slider sans media", function (string $url) {
     sliderWithMedia('Alpha', 0, null);
 
-    $tag = sliderImgTag($this->get('/')->assertOk()->getContent(), 'sliders/alpha.jpg');
-
-    expect($tag)
-        ->toContain('src="'.Storage::url('sliders/alpha.jpg').'"')
-        ->toContain('fetchpriority="high"')
-        ->not->toContain('srcset=');
-});
+    expect(sliderImgTag($this->get($url)->assertOk()->getContent(), 'sliders/alpha.jpg'))->toBe('');
+})->with(['/', '/sliders']);
 
 it('affiche la page publique des sliders via srcset, en lazy', function () {
     sliderWithMedia('Alpha', 0, ['width' => 2000, 'height' => 1000, 'variants' => [480 => 'sliders/variants/alpha-480.webp']]);

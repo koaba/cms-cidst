@@ -17,7 +17,11 @@
 
         <div>
             <label class="block font-semibold">Image actuelle</label>
-            <img src="{{ Storage::url($slider->image) }}" class="w-32 mb-2 rounded border">
+            @if($cover = $slider->cover())
+                <x-media-img :media="$cover" :alt="$slider->title" sizes="8rem" class="w-32 mb-2 rounded border" />
+            @else
+                <p class="text-sm text-base-content/60 mb-2">Aucune image</p>
+            @endif
         </div>
 
         <div>

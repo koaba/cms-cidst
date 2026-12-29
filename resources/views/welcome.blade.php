@@ -104,23 +104,8 @@
                                 <a href="{{ \App\Support\SafeUrl::sanitize($slider->link_url) }}" class="block w-full h-full">
                             @endif
 
-                          @php $sliderMedia = $slider->media->first(); @endphp
-@if($sliderMedia)
-    <x-media-img
-        :media="$sliderMedia"
-        :alt="$slider->title"
-        :priority="$index === 0"
-        sizes="100vw"
-        class="w-full h-full object-cover"
-    />
-                            @else
-                                <img
-                                    src="{{ Storage::url($slider->image) }}"
-                                    alt="{{ $slider->title }}"
-                                    class="w-full h-full object-cover"
-                                    decoding="async"
-                                    @if($index === 0) fetchpriority="high" @else loading="lazy" @endif
-                                >
+                            @if($cover = $slider->cover())
+                                <x-media-img :media="$cover" :alt="$slider->title" :priority="$index === 0" sizes="100vw" class="w-full h-full object-cover" />
                             @endif
 
                             <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-6">
