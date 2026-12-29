@@ -3,6 +3,7 @@
 use App\Models\Article;
 use App\Models\Media;
 use App\Models\Page;
+use App\Models\SeoMeta;
 use App\Services\ArticleDeleter;
 use App\Services\MediaOverviewService;
 use App\Services\SeoService;
@@ -19,6 +20,21 @@ beforeEach(function () {
 function ogMigration(): object
 {
     return require database_path('migrations/2026_12_29_100000_add_og_media_id_to_seo_metas_table.php');
+}
+
+/** Revient au schema d'avant l'etape 3a : og_image presente, og_media_id absente. */
+function ogSchemaAvant(): void
+{
+    (require database_path('migrations/2026_12_30_100000_drop_og_image_from_seo_metas_table.php'))->down();
+    ogMigration()->down();
+}
+
+function ancienneLigne(string $chemin): SeoMeta
+{
+    $meta = Article::factory()->create()->seo()->make();
+    $meta->forceFill(['og_image' => $chemin])->save();
+
+    return $meta;
 }
 
 function ogImageMedia(array $attributes = []): Media
@@ -89,11 +105,11 @@ it('libere l image quand l article est supprime', function () {
 });
 
 it('rattache les anciens chemins a la mediatheque', function () {
-    ogMigration()->down();
+    ogSchemaAvant();
     $known = ogImageMedia();
     Storage::disk('public')->put('seo/orpheline.jpg', 'x');
-    $first = Article::factory()->create()->seo()->create(['og_image' => 'seo/partage.jpg']);
-    $second = Article::factory()->create()->seo()->create(['og_image' => 'seo/orpheline.jpg']);
+    $first = ancienneLigne('seo/partage.jpg');
+    $second = ancienneLigne('seo/orpheline.jpg');
 
     ogMigration()->up();
 
@@ -103,8 +119,8 @@ it('rattache les anciens chemins a la mediatheque', function () {
 })->skip(fn () => DB::connection()->getDriverName() !== 'sqlite', 'DDL hors transaction sur MySQL');
 
 it('s arrete sans rien modifier si un fichier manque', function () {
-    ogMigration()->down();
-    Article::factory()->create()->seo()->create(['og_image' => 'seo/absente.jpg']);
+    ogSchemaAvant();
+    ancienneLigne('seo/absente.jpg');
 
     expect(fn () => ogMigration()->up())->toThrow(RuntimeException::class, 'seo/absente.jpg')
         ->and(Schema::hasColumn('seo_metas', 'og_media_id'))->toBeFalse();

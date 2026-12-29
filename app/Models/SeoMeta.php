@@ -11,7 +11,6 @@ class SeoMeta extends Model
     protected $fillable = [
         'meta_title',
         'meta_description',
-        'og_image',
         'og_media_id',
         'canonical_url',
         'no_index',

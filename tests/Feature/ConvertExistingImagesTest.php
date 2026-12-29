@@ -1,8 +1,6 @@
 <?php
 
-use App\Models\Article;
 use App\Models\Media;
-use App\Models\SeoMeta;
 use App\Models\SiteSetting;
 use App\Models\Slider;
 use App\Services\ImageOptimizer;
@@ -142,20 +140,14 @@ it('convertit aussi un PNG', function () {
     Storage::disk('public')->assertMissing('pages/logo.png');
 });
 
-it('reecrit toutes les references au chemin : slider, image sociale et logo', function () {
+it('reecrit toutes les references au chemin : slider et logo', function () {
     $path = cvtPut('shared/photo.jpg', cvtJpeg());
     $slider = Slider::factory()->create(['image' => $path]);
-    $article = Article::factory()->create();
-    $seo = new SeoMeta(['og_image' => $path]);
-    $seo->seoable_type = Article::class;
-    $seo->seoable_id = $article->id;
-    $seo->save();
     SiteSetting::current()->update(['logo_path' => $path]);
 
     $this->artisan('media:convert-webp --force')->assertSuccessful();
 
     expect($slider->fresh()->image)->toBe('shared/photo.webp')
-        ->and($seo->fresh()->og_image)->toBe('shared/photo.webp')
         ->and(SiteSetting::query()->first()->logo_path)->toBe('shared/photo.webp');
     Storage::disk('public')->assertMissing($path);
 });
